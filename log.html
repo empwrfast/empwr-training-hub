@@ -117,7 +117,7 @@ body{max-width:900px}
     <input id="search" placeholder="Start typing your name" autocomplete="off">
     <div id="results"></div>
   </div>
-  <div class="card" style="font-size:13px">Logging for someone else? Use the Coach Board. Forgot your PIN? Ask a coach to reset it.</div>
+  <div class="card" style="font-size:13px">Logging for someone else? Use the Coach Board. Your code is the last 4 digits of your cell.</div>
 </section>
 
 <!-- STEP 1B: PIN (keeps each member's progress private on the shared iPad) -->
@@ -335,9 +335,9 @@ async function pinGate(m){
   if (st.error) return true;
   return new Promise(resolve => {
     let mode = st.data === 'none' ? 'new' : 'enter', first = '', cur = '';
-    const msg = { enter: `Hey ${m.first}, punch in your PIN.`, new: `Hey ${m.first}, pick a 4-digit PIN. You'll use it every time on this iPad.`, confirm: 'Punch it in once more to confirm.' };
+    const msg = { enter: `Hey ${m.first}, punch in the last 4 digits of your cell number.`, new: `Hey ${m.first}, we don't have your cell number on file. Pick a 4-digit PIN for now. You'll use it every time on this iPad.`, confirm: 'Punch it in once more to confirm.' };
     const draw = (note) => { $('pinMsg').innerHTML = note || msg[mode]; $('pinDots').textContent = '●'.repeat(cur.length) + '○'.repeat(4 - cur.length); };
-    if (st.data === 'locked') { show('stepPin'); $('pinPad').innerHTML = ''; draw('Too many tries. Wait 10 minutes or ask a coach to reset your PIN.'); $('pinBack').onclick = () => { show('stepWho'); resolve(false); }; return; }
+    if (st.data === 'locked') { show('stepPin'); $('pinPad').innerHTML = ''; draw('Too many tries. Wait 10 minutes or ask a coach.'); $('pinBack').onclick = () => { show('stepWho'); resolve(false); }; return; }
     $('pinPad').innerHTML = [1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => k === '' ? '<span></span>' : `<button class="main" style="margin:0;font-size:30px;background:var(--onyx)" data-k="${k}">${k}</button>`).join('');
     $('pinPad').querySelectorAll('button').forEach(b => b.onclick = async () => {
       const k = b.dataset.k; if (k === '⌫') { cur = cur.slice(0, -1); return draw(); }
@@ -351,8 +351,8 @@ async function pinGate(m){
       }
       const r = await sb.rpc('check_member_pin', { p_member: String(m.id), p_pin: cur }); cur = '';
       if (r.data === 'ok') return resolve(true);
-      if (r.data === 'locked') { $('pinPad').innerHTML = ''; return draw('Too many tries. Wait 10 minutes or ask a coach to reset your PIN.'); }
-      draw('Wrong PIN. Try again.');
+      if (r.data === 'locked') { $('pinPad').innerHTML = ''; return draw('Too many tries. Wait 10 minutes or ask a coach.'); }
+      draw('That doesn't match. Try again.');
     });
     $('pinBack').onclick = () => { show('stepWho'); $('search').value = ''; $('results').innerHTML = ''; resolve(false); };
     show('stepPin'); draw();

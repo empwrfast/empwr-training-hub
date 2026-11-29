@@ -112,8 +112,8 @@ button{font:inherit;cursor:pointer}
   </div>
   <button class="main" id="startBtn" disabled>Start Logging</button>
   <div class="card" id="pinCard" style="margin-top:18px">
-    <b>Reset A Member's iPad PIN</b>
-    <div style="font-size:13px;color:var(--mute);margin:4px 0 8px">They pick a new one next time they tap their name.</div>
+    <b>Reset A Member's iPad Code</b>
+    <div style="font-size:13px;color:var(--mute);margin:4px 0 8px">Clears lockouts and any old PIN. Their code goes back to the last 4 digits of their cell.</div>
     <input id="pinQ" placeholder="Type a member's name" autocomplete="off"><div id="pinRes"></div><div id="pinOk" style="font-size:14px;font-weight:700;margin-top:6px"></div>
   </div>
 </section>
@@ -672,7 +672,7 @@ let pinT; $('pinQ').oninput = e => { clearTimeout(pinT); pinT = setTimeout(async
 $('pinRes').onclick = async e => { const b = e.target.closest('button'); if (!b) return;
   const r = await sb.rpc('clear_member_pin', { p_member: String(b.dataset.id) });
   $('pinRes').innerHTML = ''; $('pinQ').value = '';
-  $('pinOk').textContent = r.error ? 'Could not reset. Is this device signed in?' : `Done. ${b.dataset.n} picks a new PIN next time.`; };
+  $('pinOk').textContent = r.error ? 'Could not reset. Is this device signed in?' : `Done. ${b.dataset.n} is reset to the last 4 of their cell.`; };
 
 // done sets: once a set has reps plus a weight (or bodyweight, once touched) the box goes dark so it's clear it's logged
 function markDone(){ document.querySelectorAll('.st').forEach(b => { const w = b.querySelector('[data-w]'), r = b.querySelector('[data-r]'), r2 = b.querySelector('[data-r2]'); if (!w || !r) return;
