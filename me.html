@@ -24,8 +24,8 @@ h2{font-family:'Mr Dafoe';font-weight:400;font-size:32px;margin:-4px 0 10px;colo
 h3{font-family:'Bebas Neue';font-size:24px;letter-spacing:.04em;margin-bottom:8px}
 .card{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
 .hidden{display:none!important}
-#tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;padding:8px 0}
-#tabs button{flex:1;white-space:nowrap;font-family:'Bebas Neue';font-size:18px;letter-spacing:.05em;padding:10px 4px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+#tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:4px;padding:8px 0}
+#tabs button{flex:1;white-space:nowrap;font-family:'Bebas Neue';font-size:16px;letter-spacing:.04em;padding:10px 2px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 #tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tile{background:var(--ink);color:#fff;border-radius:10px;padding:12px;text-align:center}
@@ -51,6 +51,14 @@ svg text{font-family:Montserrat,sans-serif}
 .tip{font-size:13px;font-weight:700;min-height:18px;margin-top:4px}
 button.main{font-family:'Bebas Neue';font-size:22px;letter-spacing:.05em;width:100%;padding:12px;border:0;border-radius:10px;background:var(--red);color:#fff;cursor:pointer;margin-top:10px}
 input{font:inherit;width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chiprow button{font:800 13px Montserrat,sans-serif;padding:8px 12px;border-radius:20px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chiprow button.on{background:var(--red);border-color:var(--red);color:#fff}
+.sec{font-family:'Bebas Neue';font-size:18px;letter-spacing:.05em;color:var(--red);margin:14px 0 2px}
+.pi{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.pi .lb{font-weight:800;min-width:30px;color:var(--mute)}
+.pi .nt{font-size:12px;color:var(--mute)}
+.pi .mine{margin-top:4px}
 footer{text-align:center;margin-top:24px}footer img{height:34px}
 </style></head>
 <body>
@@ -69,9 +77,9 @@ footer{text-align:center;margin-top:24px}footer img{height:34px}
   <h1 id="hi">My Progress</h1><h2>Your Weights, Weeks And PRs</h2>
   <nav id="tabs">
     <button data-t="over" class="on">Overview</button><button data-t="lifts">Lifts</button>
-    <button data-t="hist">History</button><button data-t="feel">Check-In</button>
+    <button data-t="prog">Program</button><button data-t="hist">History</button><button data-t="feel">Check-In</button>
   </nav>
-  <div id="over"></div><div id="lifts" class="hidden"></div><div id="hist" class="hidden"></div><div id="feel" class="hidden"></div>
+  <div id="over"></div><div id="lifts" class="hidden"></div><div id="prog" class="hidden"></div><div id="hist" class="hidden"></div><div id="feel" class="hidden"></div>
 </section>
 
 <footer><img src="pitter-patter-red.svg" alt="Pitter Patter Make It Matter"></footer>
@@ -94,7 +102,7 @@ $('theme').onclick = () => { document.body.classList.toggle('dark'); localStorag
 $('out').onclick = () => EMPWR.signOut();
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['over','lifts','hist','feel'].forEach(t => $(t).classList.toggle('hidden', t !== b.dataset.t)); scrollTo(0, 0); });
+  ['over','lifts','prog','hist','feel'].forEach(t => $(t).classList.toggle('hidden', t !== b.dataset.t)); scrollTo(0, 0); });
 
 // Simple single-series bar chart (one hue, values on tap)
 function bars(id, pts, unit) {
@@ -126,7 +134,7 @@ let D = null;
 async function load(member) {
   $('app').classList.remove('hidden');
   $('hi').textContent = `${member.first_name}'s Progress`;
-  ['over','lifts','hist','feel'].forEach(t => $(t).innerHTML = '<div class="card">Loading...</div>');
+  ['over','lifts','prog','hist','feel'].forEach(t => $(t).innerHTML = '<div class="card">Loading...</div>');
   const mid = member.id;
   const [sl, wl, pr, rc] = await Promise.all([
     sb.from('set_logs').select('exercise_id,set_number,weight,reps,workout_log_id,created_at').eq('member_id', mid).order('created_at').limit(20000),
@@ -144,7 +152,7 @@ async function load(member) {
     ex: Object.fromEntries((ex.data || []).map(e => [e.id, e])),
     ses: Object.fromEntries((ses.data || []).map(s => [s.id, s])),
     fam: Object.fromEntries((fam.data || []).map(f => [f.id, f.name])) };
-  renderOverview(); renderLifts(); renderHistory(); renderFeel();
+  renderOverview(); renderLifts(); renderHistory(); renderFeel(); renderProgram();
 }
 
 function sessionsWithDates() {
@@ -237,6 +245,69 @@ function renderFeel() {
     ${K.map(([k, n]) => `<div class="row"><span class="nm">${n}</span><span class="r"><b>${last4.length ? avg(last4, k).toFixed(1) : '·'}</b> / 5</span></div>`).join('')}</div>
     <div class="card"><h3>Check-In Score</h3><div class="sub">All four added up (20 is best). Your last ${recent.length} check-ins.</div>${bars('cf', recent, 'points')}</div>`;
 }
+
+// ===== PROGRAM: every day of a block, weeks 1 to 4, so members can repeat any workout =====
+const P = { blocks: [], ses: [], b: null, d: null, w: 1, items: {} };
+const DAYORD = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const secName = t => String(t || '').replace(/\[|\]/g, '').replace(/\s+/g, ' ').trim();
+const rx = r => { const p = String(r || '').split('|').map(x => x.trim()); return p.length > 1 ? (p[0] && p[1] ? `${p[0]} × ${p[1]}` : (p[0] || p[1])) : (r || '').trim(); };
+const isLbl = t => /^([A-Z]\d+\)|[ivx]+\))$/i.test(String(t || '').trim());
+async function renderProgram() {
+  const today = ymd(new Date());
+  const { data: bl } = await sb.from('program_blocks').select('id,name,start_date,end_date').order('start_date');
+  P.blocks = (bl || []).filter(b => b.start_date <= today);
+  if (!P.blocks.length) { $('prog').innerHTML = '<div class="card">No programming yet.</div>'; return; }
+  const past = P.blocks.filter(b => b.end_date < today);
+  if (P.b == null) P.b = (past[past.length - 1] || P.blocks[P.blocks.length - 1]).id;   // default: the last finished phase
+  await loadBlock();
+}
+async function loadBlock() {
+  const { data: ss } = await sb.from('program_sessions').select('id,week,day,title,slot').eq('block_id', P.b).order('week');
+  P.ses = ss || [];
+  const days = [...new Set(P.ses.map(s => s.day + '|' + s.slot))].sort((a, b) => DAYORD.indexOf(a.split('|')[0]) - DAYORD.indexOf(b.split('|')[0]) || a.localeCompare(b));
+  if (!days.includes(P.d)) P.d = days[0];
+  const weeks = [...new Set(P.ses.map(s => s.week))].sort((a, b) => a - b);
+  if (!weeks.includes(P.w)) P.w = weeks[0];
+  const ids = P.ses.map(s => s.id);
+  const { data: it } = ids.length ? await sb.from('program_items').select('*').in('session_id', ids).order('item_order') : { data: [] };
+  P.items = {}; (it || []).forEach(x => (P.items[x.session_id] ||= []).push(x));
+  const exIds = [...new Set((it || []).map(x => x.exercise_id).filter(id => id && !D.ex[id]))];
+  if (exIds.length) { const { data: ex } = await sb.from('exercises').select('id,name,family_id').in('id', exIds); (ex || []).forEach(e => D.ex[e.id] = e); }
+  P.days = days; P.weeks = weeks; drawProgram();
+}
+function drawProgram() {
+  const b = P.blocks.find(x => x.id === P.b) || {}, multiSlot = new Set(P.days.map(d => d.split('|')[0])).size < P.days.length;
+  const dayLbl = d => { const [dd, sl] = d.split('|'); return multiSlot ? `${dd} ${fmtSlot(sl)}` : dd; };
+  const s = P.ses.find(x => x.day + '|' + x.slot === P.d && x.week === P.w);
+  const items = (s && P.items[s.id]) || [];
+  const log = s && D.logs.find(l => l.session_id === s.id);
+  const mySets = log ? D.sets.filter(x => x.workout_log_id === log.id) : [];
+  let html = `<div class="card"><h3>The Program</h3><div class="sub">Every day from a phase, weeks 1 to 4. Repeat any workout, anywhere.</div>
+    <div class="chiprow">${P.blocks.slice().reverse().map(x => `<button data-pb="${x.id}" class="${x.id === P.b ? 'on' : ''}">${esc(x.name)}${x.end_date >= ymd(new Date()) ? ' (Now)' : ''}</button>`).join('')}</div>
+    <div class="sub" style="margin:2px 0 6px">${short(b.start_date + 'T12:00')} to ${short(b.end_date + 'T12:00')}</div>
+    <div class="chiprow">${P.days.map(d => `<button data-pd="${d}" class="${d === P.d ? 'on' : ''}">${esc(dayLbl(d))}</button>`).join('')}</div>
+    <div class="chiprow">${P.weeks.map(w => `<button data-pw="${w}" class="${w === P.w ? 'on' : ''}">Week ${w}</button>`).join('')}</div></div>`;
+  if (!s) html += '<div class="card">Nothing programmed for this day and week.</div>';
+  else {
+    html += `<div class="card"><h3>${esc(s.title || '')}</h3>${log ? `<div class="sub">You did this one on ${day(log.created_at)}. Your numbers are under each lift.</div>` : ''}`;
+    let sec = null;
+    items.forEach(x => {
+      const nm = (D.ex[x.exercise_id] || {}).name; if (!nm) return;
+      if (secName(x.intensity) !== sec) { sec = secName(x.intensity); html += `<div class="sec">${esc(sec)}</div>`; }
+      const mine = mySets.filter(y => y.exercise_id === x.exercise_id).sort((a, c) => a.set_number - c.set_number);
+      const pres = rx(x.reps);
+      html += `<div class="pi"><span class="lb">${isLbl(x.tempo) ? esc(x.tempo.trim()) : ''}</span><span><b>${esc(nm)}</b>${pres ? ` <span class="nt">· ${esc(pres)}</span>` : ''}
+        ${x.coach_note ? `<div class="nt">${esc(x.coach_note)}</div>` : ''}
+        ${mine.length ? `<div class="chips mine">${mine.map(y => `<span>${+y.weight ? fmtW(y.weight) : 'BW'} × ${y.reps}</span>`).join('')}</div>` : ''}</span></div>`;
+    });
+    html += '</div>';
+  }
+  $('prog').innerHTML = html;
+  $('prog').querySelectorAll('[data-pb]').forEach(x => x.onclick = () => { P.b = +x.dataset.pb; $('prog').innerHTML = '<div class="card">Loading...</div>'; loadBlock(); });
+  $('prog').querySelectorAll('[data-pd]').forEach(x => x.onclick = () => { P.d = x.dataset.pd; drawProgram(); });
+  $('prog').querySelectorAll('[data-pw]').forEach(x => x.onclick = () => { P.w = +x.dataset.pw; drawProgram(); });
+}
+const fmtSlot = sl => { if (!sl) return ''; const [h, m] = sl.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
 
 // Coach view: staff can open any active member
 let qt; $('q').oninput = e => { clearTimeout(qt); qt = setTimeout(async () => {
