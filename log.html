@@ -47,6 +47,7 @@ button.sec{background:var(--ink)}
 .sugg{font-size:14px;margin-bottom:8px}
 .sugg b{color:var(--red)}
 .set{display:grid;grid-template-columns:40px 1fr 1fr;gap:8px;align-items:center;margin:6px 0}
+.set.ms,.sethdr.ms{grid-template-columns:40px 1fr}
 .set span{font-family:'Bebas Neue';font-size:22px;text-align:center}
 .set.done input{background:#12161F;color:#fff;border-color:#12161F}.set.done input::placeholder{color:#9aa0a8}.set.done span{color:#2FA84F}body.dark .set.done input{background:#000;border-color:#2FA84F}
 .pr{color:var(--red);font-weight:800}
@@ -313,7 +314,7 @@ document.addEventListener('click', e => { const x = e.target.closest('.set .xs')
 // pounds moved: weight x reps on working sets (warm-ups not counted), x2 for each-side reps
 const fmt = n => Math.round(n).toLocaleString('en-CA');
 function updVol(){ let total = 0; const rows = [];
-  document.querySelectorAll('.ex[data-mult]').forEach(card => { const m = +card.dataset.mult || 1; let v = 0;
+  document.querySelectorAll('.ex[data-mult]').forEach(card => { if (card.dataset.ms) return; const m = +card.dataset.mult || 1; let v = 0;
     const sd = card.classList.contains('sd');
     card.querySelectorAll('.set').forEach(r => { const w = parseFloat(r.querySelector('[data-w]').value), r2 = r.querySelector('[data-r2]');
       const n = (parseInt(r.querySelector('[data-r]').value) || 0) + (sd && r2 ? parseInt(r2.value) || 0 : 0); if (w && n) v += w * n * (sd ? 1 : m); });
@@ -397,21 +398,22 @@ async function showProgress(back){
   // weeks
   const W = {}; sets.forEach(x => { const k = monday(x.created_at).getTime(); (W[k] ||= []).push(x); });
   const weeks = Object.keys(W).map(Number).sort((a, b) => a - b), lastW = weeks.slice(-8);
-  const vol = k => W[k].reduce((a, x) => a + (+x.weight || 0) * (+x.reps || 0), 0), maxV = Math.max(1, ...lastW.map(vol));
-  const total = sets.reduce((a, x) => a + (+x.weight || 0) * (+x.reps || 0), 0), sess = new Set(sets.map(x => x.workout_log_id)).size;
+  const msOf = x => MEAS(nm[x.exercise_id]), lbx = x => msOf(x) ? 0 : (+x.weight || 0) * (+x.reps || 0);
+  const vol = k => W[k].reduce((a, x) => a + lbx(x), 0), maxV = Math.max(1, ...lastW.map(vol));
+  const total = sets.reduce((a, x) => a + lbx(x), 0), sess = new Set(sets.map(x => x.workout_log_id)).size;
   // lifts: top set each week
   const byEx = {}; sets.forEach(x => { const k = monday(x.created_at).getTime(), o = ((byEx[x.exercise_id] ||= {})[k] ||= { w: -1, r: 0 });
-    if (+x.weight > o.w || (+x.weight === o.w && +x.reps > o.r)) { o.w = +x.weight; o.r = +x.reps; } });
+    const mt = (msOf(x) || {}).k === 'time'; if (o.w < 0 || (mt ? +x.weight < o.w : +x.weight > o.w || (+x.weight === o.w && +x.reps > o.r))) { o.w = +x.weight; o.r = +x.reps; } });
   const lastSeen = id => Math.max(...Object.keys(byEx[id]).map(Number));
   const lifts = Object.keys(byEx).sort((a, b) => lastSeen(b) - lastSeen(a)).map(id => { const ks = Object.keys(byEx[id]).map(Number).sort((a, b) => a - b), f = byEx[id][ks[0]], l = byEx[id][ks[ks.length - 1]];
     const up = l.w - f.w;
-    return `<div class="lift"><div class="nm">${nm[id] || 'Exercise'}${ks.length > 1 && up > 0 && !isInertia(f.w) ? ` <span class="up">+${up} lb</span>` : ''}</div>
-      <div class="chips">${ks.slice(-6).map(k => `<span><em>Wk Of ${wkLbl(new Date(k))}</em>${wtx(byEx[id][k].w)} × ${byEx[id][k].r}</span>`).join('')}</div></div>`; }).join('');
+    return `<div class="lift"><div class="nm">${nm[id] || 'Exercise'}${ks.length > 1 && up > 0 && !isInertia(f.w) && !MEAS(nm[id]) ? ` <span class="up">+${up} lb</span>` : ''}</div>
+      <div class="chips">${ks.slice(-6).map(k => `<span><em>Wk Of ${wkLbl(new Date(k))}</em>${MEAS(nm[id]) ? measTxt(MEAS(nm[id]), byEx[id][k].w) : `${wtx(byEx[id][k].w)} × ${byEx[id][k].r}`}</span>`).join('')}</div></div>`; }).join('');
   const label = { heaviest: 'Heaviest', est_5rm: 'Est. 5RM', session_volume: 'Best Volume' };
   $('prog').innerHTML = `
     <div class="card pgk"><div><b>${sess}</b><span>Sessions Logged</span></div><div><b>${weeks.length}</b><span>Weeks Training</span></div><div><b>${fmt(total)}</b><span>Total lb Moved</span></div></div>
     ${lastW.length ? `<div class="card"><h3>Pounds Moved Per Week</h3>${lastW.map(k => `<div class="wk"><span>${wkLbl(new Date(k))}</span><i style="width:${Math.max(3, vol(k) / maxV * 100) * .62}%"></i><b>${fmt(vol(k))}</b></div>`).join('')}</div>` : ''}
-    ${P.length ? `<div class="card"><h3>🔥 Your PRs</h3>${P.slice(0, 15).map(p => `<div class="prr"><span><b>${nm[p.exercise_id] || 'Exercise'}</b><br>${label[p.pr_type] || p.pr_type}</span><span style="text-align:right"><b>${p.pr_type === 'heaviest' ? fmtW(p.value) : +p.value}</b><br>${new Date(p.achieved_on + 'T12:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }).replace(/\./g, '')}</span></div>`).join('')}</div>` : ''}
+    ${P.length ? `<div class="card"><h3>🔥 Your PRs</h3>${P.filter(p => prShow(nm[p.exercise_id], p)).slice(0, 15).map(p => `<div class="prr"><span><b>${nm[p.exercise_id] || 'Exercise'}</b><br>${label[p.pr_type] || p.pr_type}</span><span style="text-align:right"><b>${p.pr_type === 'heaviest' ? fmtW(p.value) : +p.value}</b><br>${new Date(p.achieved_on + 'T12:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }).replace(/\./g, '')}</span></div>`).join('')}</div>` : ''}
     ${lifts ? `<div class="card"><h3>Your Lifts, Week By Week</h3><div style="font-size:12px;color:var(--mute,#8a8f98);margin-bottom:4px">Top set each week. Most recent lifts first.</div>${lifts}</div>` : ''}`;
 }
 
@@ -537,6 +539,13 @@ async function loadSession(){
       ${it.video_url?`<div class="meta"><a href="${it.video_url}" target="_blank">Video</a></div>`:''}`;
     if (isCardio(it)) return `<div class="card ex cardioex${gapSet.has(idx)?' gap':''}" data-idx="${idx}">${head}${cardioHtml(it)}</div>`;
     const lift = it.sets && !/^(REACTIVE|RUN)/i.test(it.intensity||'');
+    const ms = MEAS(it.exercise);
+    if (ms && lift) { const Lm = lastSets[it.exercise_id], nS = Math.max(1, it.sets || 3);
+      return `<div class="card ex${gapSet.has(idx)?' gap':''}" data-idx="${idx}" data-o="0" data-mult="1" data-prev="0" data-ms="1">${head}
+      <div class="sugg"><span class="lastln">${Lm ? `Last time: ${Lm.sets.map(x => measTxt(ms, x.weight)).join(' · ')}` : 'First time logging this one. Go all out.'}</span></div>
+      <div class="sethdr ms"><span></span><span>${ms.k === 'time' ? 'Time (seconds)' : 'Max Watts'}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}</span><input type="number" inputmode="decimal" step="any" placeholder="${ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
+      <div class="vol" data-vol></div><button class="addset">+ Add A Set</button>
+      <input type="text" class="exnote" placeholder="Setup Note (optional)" maxlength="140" value="${(lastNote[it.exercise_id]||'').replace(/"/g,'&quot;')}" data-note></div>`; }
     const opts = optsOf(it), md = modeOf(it, 0);
     const L = lastSets[exIdOf(it, 0)];
     const pct = rule.load_pct/100;
@@ -616,7 +625,7 @@ $('saveBtn').onclick = async () => {
   const vs = updVol();
   $('saved').innerHTML = `<h3>Saved. Nice Work, ${member.first}.</h3>` +
     (vs.total ? `<div class="sumbox"><div class="sumh">Your Lift Summary</div>${vs.rows.map(r=>`<div class="sumr"><span>${r.name}</span><b>${fmt(r.lb)} lb</b></div>`).join('')}<div class="sumr tot"><span>Total Moved Today</span><b>${fmt(vs.total)} lb</b></div></div>` : '') +
-    (newPr && newPr.length ? newPr.map(p=>`<div class="pr">🔥 New ${label[p.pr_type]} PR: ${p.exercises.name} ${p.value}</div>`).join('') : '<div>Logged. See you next session.</div>') +
+    (newPr && newPr.filter(p => prShow((p.exercises||{}).name, p)).length ? newPr.filter(p => prShow((p.exercises||{}).name, p)).map(p=>`<div class="pr">🔥 New ${MEAS((p.exercises||{}).name) ? 'Max Watts' : label[p.pr_type]} PR: ${p.exercises.name} ${MEAS((p.exercises||{}).name) ? measTxt(MEAS((p.exercises||{}).name), p.value) : p.value}</div>`).join('') : '<div>Logged. See you next session.</div>') +
     `<button class="main sec" onclick="showProgress('stepSession')">See My Progress</button><button class="main" onclick="location.reload()">Next Person</button>`;
   $('saved').classList.remove('hidden'); $('saveBtn').classList.add('hidden');
 };

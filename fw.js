@@ -8,6 +8,14 @@ const isInertia = v => +v > 0 && +v < 0.3 && !!wCombo(v);
 const fwTxt = v => `${wCombo(v)} · ${(+v).toFixed(3)} kg·m²`;
 const fmtW = v => isInertia(v) ? fwTxt(v) : +v;            // history: show wheels for flywheel sets, lb otherwise
 const wVal = inp => { const v = (inp && inp.value) || ''; return /[A-Z]/.test(v) ? wSum(v) : parseFloat(v); };
+// lifts measured by power or time, not lb x reps. Saved in the weight column with reps 1; never counted in lb, 5RM or volume.
+const MEAS = n => /ECHO\s*BIKE\s*SPRINT/i.test(n || '') ? { k: 'watts', u: 'W', ph: 'Max W', lbl: 'Max Watts' }
+  : /^\s*SKI\s*ERG\s*$/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time' } : null;
+const measTxt = (m, v) => m.k === 'time' ? `${+(+v).toFixed(1)}s` : `${Math.round(+v)}W`;
+const measBest = (m, a, b) => a == null ? b : m.k === 'time' ? Math.min(a, b) : Math.max(a, b);
+const setTxt = (name, w, r) => { const m = MEAS(name); return m ? measTxt(m, w) : `${+w ? fmtW(w) : 'BW'} × ${r}`; };
+// PRs: watts lifts show only Max Watts; time lifts are tracked as best time on the lift itself (the DB "heaviest" would be the slowest)
+const prShow = (name, p) => { const m = MEAS(name); return !m || (m.k === 'watts' && p.pr_type === 'heaviest'); };
 // arm workouts offered at the end of every session, next to the cardio choices. Add more here.
 const ARMS = [{ name: 'Arm Farm 7 Exercise Circuit', video: 'https://youtu.be/9QGdVTqBz6I' },
   { name: 'Iso Ladder 1 To 7 (Biceps, Triceps, Shoulders, Glutes)', video: 'https://youtu.be/6DLPX4OM2OM', how: '1 rep + 1s hold, 2 reps + 2s hold, 3 reps + 3s hold, up to 7 reps + 7s hold. Best for biceps; works for triceps, shoulders and glute exercises.' },

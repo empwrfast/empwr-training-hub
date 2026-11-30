@@ -477,12 +477,12 @@ async function loadLast(){ try {
     const exIds = lifts.map(l => idBy[l.exercise]).filter(Boolean);
     let h = [];
     if (exIds.length) { const r = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,workout_log_id,created_at').in('member_id', ids).in('exercise_id', exIds).order('created_at', { ascending: false }).limit(3000); h = r.data || []; }
-    const best = {}, wl = {};
+    const best = {}, wl = {}, nmBy = Object.fromEntries(Object.entries(idBy).map(([n, i]) => [i, n]));
     h.forEach(r => { if (new Date(r.created_at) >= t0) return; const k = r.member_id + '|' + r.exercise_id;
       if (!(k in wl)) wl[k] = r.workout_log_id; if (wl[k] !== r.workout_log_id) return;
-      if (!best[k] || +r.weight > +best[k].weight) best[k] = r; });
+      const mt = (MEAS(nmBy[r.exercise_id]) || {}).k === 'time'; if (!best[k] || (mt ? +r.weight < +best[k].weight : +r.weight > +best[k].weight)) best[k] = r; });
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
-      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? `${isInertia(b.weight) ? wCombo(b.weight) : +b.weight} × ${b.reps}` : '<span class="ltnew">New</span>'; }) }));
+      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : +b.weight} × ${b.reps}`) : '<span class="ltnew">New</span>'; }) }));
   }
   // RESILIENCY (cardio) columns: last distance / cals / time, from their last logged workout
   const cp = pages.find(p => /^RESILIENCY/i.test(p.nm)), cardio = cp ? cp.items.filter(r => (r.exercise || '').trim()) : [];

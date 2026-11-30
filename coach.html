@@ -314,6 +314,7 @@ const setBox = (s, w, r, md = {}) => `<div class="st"><span>${s}</span>${md.bw ?
   ? `<i>L</i><input type="number" inputmode="numeric" placeholder="reps" value="${r}" data-r><i>R</i><input type="number" inputmode="numeric" placeholder="reps" value="${r}" data-r2>`
   : `<input type="number" inputmode="numeric" placeholder="reps" value="${r}" data-r>`}${s > 1 ? '<i class="xs" title="Remove this set">✕</i>' : ''}</div>`;
 function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeOf(it, oi), o = optsOf(it), L = (last[p.id] || {})[exIdOf(it, oi)];
+  const ms = MEAS(it.exercise); if (ms) return measRow(p, it, n, L, ms);
   const mx = isMax(it), W1 = (wk1[p.id] || {})[exIdOf(it, oi)];
   const w = s => { if (mx && W1) return it.max_30 && s === n - 1 ? Math.max(0, W1 - 10) : W1; if (!L) return ''; const x = L[s] || L[L.length - 1]; return x && x.weight ? +x.weight : ''; };
   const r = md.bw ? '' : (parseInt(repsOf(it)) || '');
@@ -322,6 +323,11 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
   const box = s => setBox(s + 1, w(s), rAt(s), md).replace(mx && s === n - 1 ? /placeholder="reps"/g : /$^/, it.max_30 ? 'placeholder="30s"' : `placeholder="${rg[0]}-${rg[1]}" data-min="${rg[0]}"`);
   return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw)}</small></div>
     <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it)}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
+// Echo Bike Sprint = max watts, Ski Erg = time per rep. One box per set, no reps.
+function measRow(p, it, n, L, ms){ const lx = s => L && (L[s] || L[L.length - 1]);
+  const box = s => `<div class="st"><span>${s + 1}</span><input type="number" inputmode="decimal" step="any" placeholder="${lx(s) ? +lx(s).weight : ''}" data-w title="${ms.lbl}"><i>${ms.u}</i><input type="hidden" data-r value="1"></div>`;
+  return `<div class="mrow" data-m="${p.id}" data-o="0"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${L ? 'Last: ' + L.map(x => measTxt(ms, x.weight)).join(', ') : 'No history yet'}</small></div>
+    <div><div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 async function loadHist(memberIds){ const ids = [...new Set(items.flatMap(i => [i.exercise_id, ...(optsOf(i) || []).map(o => o.id)]).filter(Boolean))]; if (!ids.length || !memberIds.length) return;
   const { data: hist } = await sb.from('set_logs').select('member_id,exercise_id,set_number,weight,reps,workout_log_id,created_at')
     .in('member_id', memberIds).in('exercise_id', ids).order('created_at', { ascending: false }).limit(3000);
@@ -493,7 +499,7 @@ $('board').addEventListener('click', e => { const b = e.target.closest('.opt but
 $('board').addEventListener('input', totals);
 
 // pounds moved per member per exercise
-function totals(){ document.querySelectorAll('.ex').forEach(card => { const m = +card.dataset.mult || 1;
+function totals(){ document.querySelectorAll('.ex').forEach(card => { const m = +card.dataset.mult || 1; if (MEAS((items[+card.dataset.idx] || {}).exercise)) return;
   card.querySelectorAll('.mrow').forEach(row => { let v = 0; row.querySelectorAll('.st').forEach(st => { const r2 = st.querySelector('[data-r2]');
     const w = parseFloat(st.querySelector('[data-w]').value), r = (parseInt(st.querySelector('[data-r]').value) || 0) + (r2 ? parseInt(r2.value) || 0 : 0);
     if (w && r) v += w * r * (r2 ? 1 : m); });
@@ -597,7 +603,7 @@ $('saveAll').onclick = async () => {
       let w = wVal(st.querySelector('[data-w]')); const r = parseInt(st.querySelector('[data-r]').value) || 0, r2 = r2el ? parseInt(r2el.value) || 0 : 0;
       if (!(r || r2) || !exId) return; if (!w) { if (!mx.bw && (st.querySelector('[data-w]').value || '').trim() !== '0') return; w = 0; }   // chin-ups: blank weight = bodyweight; 0 = bodyweight on anything
       const reps = r2el ? (r && r2 ? Math.min(r, r2) : r || r2) : r;
-      P.sets.push({ exercise_id: exId, set_number: ++n, weight: w, reps, st }); if (!isInertia(w)) P.lb += w * (r + r2) * (r2el ? 1 : m);
+      P.sets.push({ exercise_id: exId, set_number: ++n, weight: w, reps, st }); if (!isInertia(w) && !MEAS(it.exercise)) P.lb += w * (r + r2) * (r2el ? 1 : m);
       if (r2el) (P.sides ||= []).push({ exercise_id: exId, set: n, left: r || null, right: r2 || null }); });
       row.querySelectorAll('.wst').forEach((x, i) => { const w = parseFloat(x.querySelector('[data-ww]').value), r = parseInt(x.querySelector('[data-wr]').value);
         if (w || r) (P.wu ||= []).push({ exercise_id: exId, exercise: opt ? opt.name : it.exercise, set: i + 1, weight: w || null, reps: r || null }); });
