@@ -131,6 +131,15 @@ aside{gap:1.4vh}
 .weekSel,.blockSel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
+/* Resiliency: numbered machines, one protocol, then the finisher */
+.res{display:flex;flex-direction:column;gap:2.4vh;padding-top:1.2vh}
+.res .rsub{font-family:'Mr Dafoe';color:var(--red);font-size:7vh;line-height:1.05}
+.res .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vh 1.2vw}
+.res .rm{background:var(--card);border-left:1vh solid var(--red);border-radius:1.2vh;padding:1.6vh 1.4vw;display:flex;align-items:center;gap:1.4vw;font-family:'Bebas Neue';font-size:5.4vh;letter-spacing:.03em;line-height:1}
+.res .rm b{color:var(--red);font-size:7vh;font-weight:400;min-width:3vw}
+.res .rproto{background:var(--onyx);color:#fff;border-radius:1.4vh;padding:2.2vh 2vw;display:flex;align-items:baseline;gap:2.4vw;flex-wrap:wrap;font-family:'Bebas Neue';letter-spacing:.04em;line-height:1}
+.res .rproto span{font-size:4.4vh;opacity:.75}.res .rproto b{font-size:7.5vh;font-weight:400}.res .rproto b.s{color:var(--red)}
+.res .rfin{font-family:'Bebas Neue';font-size:5.6vh;letter-spacing:.04em;line-height:1}.res .rfin em{font-family:'Mr Dafoe';font-style:normal;color:var(--red);font-size:7vh;letter-spacing:0;margin-right:1vw}
 </style></head>
 <body>
 <header>
@@ -245,7 +254,8 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
     rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
       const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
-      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; });
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1];
+      const g = n.match(/^goal:\s*(.+)$/i); if (g) r.goal = g[1].trim(); });
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -327,6 +337,15 @@ function releaseHtml(list){
     by('SET').map(s=>`<div class="setlbl">${s.exercise}</div>`).join('') +
     `<div class="wucols">${sec(1,'Turf Drills', by('TURF'))}${sec(2,'Lunges, Hips + Crawl', by('FLOOR').sort(crawlLast).concat(rest))}</div>`;
 }
+// Resiliency page: the machines as a numbered list, the protocol once, then the finisher
+const resName = s => titleCase(String(s || '').split('•')[0].trim()).replace(/^True ?Form Runner$/i, 'True Form').replace(/Woodway\s*(4|Four)\s*Front/i, 'Woodway 4Front');
+const RES_ORD = ['ECHO', 'SKI', 'TRUE', 'WOODWAY', 'ROW', 'VERSA'], resRank = r => { const k = RES_ORD.findIndex(w => String(r.exercise || '').toUpperCase().startsWith(w)); return k < 0 ? 99 : k; };
+function resHtml(items){ const ms = items.filter(r => !r.arm && (r.exercise || '').trim()).sort((x, y) => resRank(x) - resRank(y));
+  const r0 = ms[0] || {}, task = String(r0.exercise || '').split('•').slice(1).map(s => s.trim()).filter(Boolean).join(', ').replace(/\bON\b/g, 'On').replace(/\bOFF\b/g, 'Off');
+  const goal = (ms.find(r => r.goal) || {}).goal || '';
+  return `<div class="res">${goal ? `<div class="rsub">${goal}</div>` : ''}<div class="rgrid">${ms.map((r, i) => `<div class="rm"><b>${i + 1}</b><span>${resName(r.exercise)}</span></div>`).join('')}</div>
+    <div class="rproto"><span>Machine Of Choice</span><b>${task}</b>${r0.sets ? `<b class="s">${r0.sets} Sets</b>` : ''}</div>
+    <div class="rfin"><em>When Complete</em>Arm Or Glute Finisher</div></div>`; }
 function draw(){
   const el = document.getElementById('lifts');
   if (!pages.length){ el.innerHTML = '<div class="empty">No session programmed for today.</div>'; return; }
@@ -343,7 +362,7 @@ function draw(){
   el.innerHTML =
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
-    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : groupHtml(pg.items, (r,gap)=>`<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
+    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>`<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${r.exercise}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
       <div class="scheme">${scheme(r)}</div></div>`))+
     `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
