@@ -92,6 +92,7 @@ button{font:inherit;cursor:pointer}
 .weekSel,.blockSel{font:inherit;color:#fff;background:var(--ink);border-radius:6px;padding:3px 6px;border:0;cursor:pointer;letter-spacing:inherit}
 .slotSel{font:inherit;color:#fff;background:var(--ink);border:0;border-radius:6px;padding:3px 6px;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:10px;letter-spacing:.02em;text-transform:none;white-space:nowrap}
 </style></head>
 <body>
 <header>
@@ -195,7 +196,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
       // each exercise can carry its own reps in its note (e.g. DEADLIFT x20, FLY x15e); otherwise the shared weekly reps
       const { data: gx } = await sb.from('exercises').select('id,name').in('id', [...new Set(grp.map(x => x.exercise_id))]), idOf = Object.fromEntries((gx || []).map(e => [e.name, e.id]));
-      const own = id => { const n = String((grp.find(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')) || {}).coach_note || '').trim(); return n ? n.replace(/^x\s*/i, '') : ''; };
+      const own = id => { const n = String((grp.find(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')) || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); return m ? m[1] : ''; };
       inRows.forEach(r => { r.sets = S; r.reps = own(idOf[r.exercise]) || R; });
       const have = new Set(inRows.map(r => r.exercise)), extra = [];
       for (const x of grp) { if (x.exercise_id === mainId || extra.some(e => e.exercise_id === x.exercise_id)) continue; extra.push({ ...x, sets: S, reps: own(x.exercise_id) || R, item_order: main.item_order }); }
@@ -220,6 +221,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     // arm workouts: offered at the end alongside the cardio choices (the list lives in fw.js)
     { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
       if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', sets: null, reps: ' | 2-3 sets', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
+    // "Heavy" / "Fast" cues from the sheet's notes column, shown next to the lift
+    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '') && /\b(heavy|fast)\b/i.test(p.coach_note || ''));
+      if (x) { const c = x.coach_note.match(/\b(heavy|fast)\b/i)[1]; r.cue = c[0].toUpperCase() + c.slice(1).toLowerCase(); } });
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -417,7 +421,7 @@ async function load(){
 
   const card = idx => { const it = items[idx], mult = multOf(it), rg = maxRange(it, it.max_base);
     return `<div class="card ex" data-idx="${idx}" data-mult="${mult}">
-      <div class="exhead">${isCardio(it) ? `<h3>Choose Your Machine <span style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:600;color:var(--mute)">${esc(cardioTask(it.exercise))}</span></h3>` : `<h3><span class="lbl">${esc(it.tempo || '')}</span>${esc(it.exercise)}</h3><b>${esc(schemeOf(it))}</b>`}</div>
+      <div class="exhead">${isCardio(it) ? `<h3>Choose Your Machine <span style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:600;color:var(--mute)">${esc(cardioTask(it.exercise))}</span></h3>` : `<h3><span class="lbl">${esc(it.tempo || '')}</span>${esc(it.exercise)}${it.cue ? `<span class="cue">${it.cue}</span>` : ''}</h3><b>${esc(schemeOf(it))}</b>`}</div>
       ${it.max_30 ? `<div class="rule">Week 1 Top Weight. 2 x ${it.max_base || MAX_BASE}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb${mult === 2 ? '. Each Side' : ''}.</div>` : isMax(it) ? `<div class="rule">Week 1 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, Then 1 x Max Reps (Min ${rg[0]}, Max ${rg[1]})${mult === 2 ? '. Each Side' : ''}.</div>` : ''}
       ${picked.length > 1 ? '<button class="fille" title="Copy the first filled-in person to everyone (only empty boxes)">Apply To Everyone ↓</button>' : ''}
       ${picked.map(p => isCardio(it) ? cardioRow(p, it) : rowHtml(p, it)).join('')}

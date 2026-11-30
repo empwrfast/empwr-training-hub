@@ -102,6 +102,7 @@ body{max-width:900px}
 .or{font-family:'Mr Dafoe';font-weight:400;color:var(--fg);font-size:32px;text-align:center;line-height:1}
 .weekSel,.blockSel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:10px;letter-spacing:.02em;text-transform:none;white-space:nowrap}
 </style></head>
 <body>
 <header>
@@ -223,7 +224,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
       // each exercise can carry its own reps in its note (e.g. DEADLIFT x20, FLY x15e); otherwise the shared weekly reps
       const { data: gx } = await sb.from('exercises').select('id,name').in('id', [...new Set(grp.map(x => x.exercise_id))]), idOf = Object.fromEntries((gx || []).map(e => [e.name, e.id]));
-      const own = id => { const n = String((grp.find(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')) || {}).coach_note || '').trim(); return n ? n.replace(/^x\s*/i, '') : ''; };
+      const own = id => { const n = String((grp.find(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')) || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); return m ? m[1] : ''; };
       inRows.forEach(r => { r.sets = S; r.reps = own(idOf[r.exercise]) || R; });
       const have = new Set(inRows.map(r => r.exercise)), extra = [];
       for (const x of grp) { if (x.exercise_id === mainId || extra.some(e => e.exercise_id === x.exercise_id)) continue; extra.push({ ...x, sets: S, reps: own(x.exercise_id) || R, item_order: main.item_order }); }
@@ -248,6 +249,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     // arm workouts: offered at the end alongside the cardio choices (the list lives in fw.js)
     { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
       if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', sets: null, reps: ' | 2-3 sets', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
+    // "Heavy" / "Fast" cues from the sheet's notes column, shown next to the lift
+    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '') && /\b(heavy|fast)\b/i.test(p.coach_note || ''));
+      if (x) { const c = x.coach_note.match(/\b(heavy|fast)\b/i)[1]; r.cue = c[0].toUpperCase() + c.slice(1).toLowerCase(); } });
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -529,7 +533,7 @@ async function loadSession(){
       wuLast = tg;
       return head + `<div class="card ex" data-idx="${idx}"><div class="exhead"><h3>${it.exercise.replace(/\bx\d+( each side)?/gi, m=>`<span style="color:var(--red)">${m}</span>`)}</h3><b>${schemeOf(it)}</b></div></div>`;
     }
-    const head = `<div class="exhead"><h3><span class="lbl">${it.tempo||''}</span>${it.exercise}</h3><b>${schemeOf(it)}</b></div>
+    const head = `<div class="exhead"><h3><span class="lbl">${it.tempo||''}</span>${it.exercise}${it.cue ? `<span class="cue">${it.cue}</span>` : ''}</h3><b>${schemeOf(it)}</b></div>
       ${it.video_url?`<div class="meta"><a href="${it.video_url}" target="_blank">Video</a></div>`:''}`;
     if (isCardio(it)) return `<div class="card ex cardioex${gapSet.has(idx)?' gap':''}" data-idx="${idx}">${head}${cardioHtml(it)}</div>`;
     const lift = it.sets && !/^(REACTIVE|RUN)/i.test(it.intensity||'');
