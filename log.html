@@ -264,7 +264,8 @@ const isCardio = it => /^RESILIENCY/i.test((it.intensity||'').trim());
 // default distance unit per machine at EMPWR
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
 const cardioHtml = it => { const n = it.exercise, u = unitFor(n);
-  if (it.arm) return `<div class="cardio"><label>Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label></div>`;
+  if (it.arm) { const a = (typeof ARMS !== 'undefined' ? ARMS : []).find(x => n.toUpperCase().includes(x.name.toUpperCase())) || {};
+    return `${a.how ? `<div class="meta" style="font-weight:600">${a.how}</div>` : ''}<div class="cardio"><label>Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label><label>Weight<input type="number" inputmode="decimal" placeholder="lb" data-c="weight"></label><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label></div>`; }
   const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(n), incl = /treadmill|woodway|4\s*front/i.test(n);
   const spd = u==='mi' ? 'mph' : 'km/h';
   return `<div class="cardio"><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label><label>Distance<span class="du"><input type="number" inputmode="decimal" placeholder="0" data-c="distance"><select data-c="unit">${['m','km','mi','ft'].map(x=>`<option${x===u?' selected':''}>${x}</option>`).join('')}</select></span></label>${tm ? `<label>Speed (${spd})<input type="number" inputmode="decimal" placeholder="${spd}" data-c="speed"></label>${incl ? `<label>Incline %<input type="number" inputmode="decimal" placeholder="%" data-c="incline"></label>` : `<label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>`}` : /echo|bike/i.test(n) ? `<label>Avg Watts<input type="number" inputmode="numeric" placeholder="W" data-c="watts"></label><label>Max Watts<input type="number" inputmode="numeric" placeholder="W" data-c="max_watts"></label><label>Cadence (rpm)<input type="number" inputmode="numeric" placeholder="rpm" data-c="cadence"></label><label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>` : `<label>Avg Watts<input type="number" inputmode="numeric" placeholder="W" data-c="watts"></label><label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>`}</div>`; };
@@ -570,7 +571,7 @@ $('saveBtn').onclick = async () => {
       if (w||r) extra.warmup_sets.push({exercise_id: it.exercise_id, exercise: it.exercise, set: s+1, weight: w||null, reps: r||null}); });
     const c = card.querySelector('.cardio'); if (c) { const o = {exercise_id: it.exercise_id, exercise: it.exercise};
       c.querySelectorAll('[data-c]').forEach(f=>{ if (f.value) o[f.dataset.c] = f.tagName==='SELECT' ? f.value : (f.dataset.c==='time' ? f.value : parseFloat(f.value)); });
-      if (o.rounds || o.time || o.distance || o.watts || o.max_watts || o.cadence || o.cals || o.speed) extra.cardio.push(o); }
+      if (o.rounds || o.weight || o.time || o.distance || o.watts || o.max_watts || o.cadence || o.cals || o.speed) extra.cardio.push(o); }
     const nt = card.querySelector('[data-note]'); if (nt && nt.value.trim()) (extra.notes ||= []).push({exercise_id: it.exercise_id, exercise: it.exercise, note: nt.value.trim()}); });
   const rows = [], sides = [], choices = [];
   document.querySelectorAll('.ex').forEach(card=>{

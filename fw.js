@@ -9,7 +9,8 @@ const fwTxt = v => `${wCombo(v)} · ${(+v).toFixed(3)} kg·m²`;
 const fmtW = v => isInertia(v) ? fwTxt(v) : +v;            // history: show wheels for flywheel sets, lb otherwise
 const wVal = inp => { const v = (inp && inp.value) || ''; return /[A-Z]/.test(v) ? wSum(v) : parseFloat(v); };
 // arm workouts offered at the end of every session, next to the cardio choices. Add more here.
-const ARMS = [{ name: 'Arm Farm 7 Exercise Circuit', video: 'https://youtu.be/9QGdVTqBz6I' }];
+const ARMS = [{ name: 'Arm Farm 7 Exercise Circuit', video: 'https://youtu.be/9QGdVTqBz6I' },
+  { name: 'Iso Ladder 1 To 7 (Biceps, Triceps, Shoulders, Glutes)', video: 'https://youtu.be/6DLPX4OM2OM', how: '1 rep + 1s hold, 2 reps + 2s hold, 3 reps + 3s hold, up to 7 reps + 7s hold. Best for biceps; works for triceps, shoulders and glute exercises.' }];
 (function(){
   const st = document.createElement('style');
   st.textContent = '.fwi{cursor:pointer;font-weight:800!important;font-size:15px!important;caret-color:transparent}.fwi::placeholder{font-weight:600}'
