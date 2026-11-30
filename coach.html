@@ -222,8 +222,10 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
       if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', sets: null, reps: ' | 2-3 sets', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
     // "Heavy" / "Fast" cues from the sheet's notes column, shown next to the lift
-    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '') && /\b(heavy|fast)\b/i.test(p.coach_note || ''));
-      if (x) { const c = x.coach_note.match(/\b(heavy|fast)\b/i)[1]; r.cue = c[0].toUpperCase() + c.slice(1).toLowerCase(); } });
+    // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
+    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
+      const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; });
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -325,7 +327,7 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
     <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it)}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 // Echo Bike Sprint = max watts, Ski Erg = time per rep. One box per set, no reps.
 function measRow(p, it, n, L, ms){ const lx = s => L && (L[s] || L[L.length - 1]);
-  const box = s => `<div class="st"><span>${s + 1}</span><input type="number" inputmode="decimal" step="any" placeholder="${lx(s) ? +lx(s).weight : ''}" data-w title="${ms.lbl}"><i>${ms.u}</i><input type="hidden" data-r value="1"></div>`;
+  const box = s => `<div class="st"><span>${s + 1}</span><input type="number" inputmode="decimal" step="any" placeholder="${lx(s) ? +lx(s).weight : ''}" data-w title="${ms.lbl}"><i>${ms.u}</i><input type="hidden" data-r value="1">${s > 0 ? '<i class="xs" title="Remove this set">✕</i>' : ''}</div>`;
   return `<div class="mrow" data-m="${p.id}" data-o="0"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${L ? 'Last: ' + L.map(x => measTxt(ms, x.weight)).join(', ') : 'No history yet'}</small></div>
     <div><div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 async function loadHist(memberIds){ const ids = [...new Set(items.flatMap(i => [i.exercise_id, ...(optsOf(i) || []).map(o => o.id)]).filter(Boolean))]; if (!ids.length || !memberIds.length) return;
@@ -436,7 +438,8 @@ async function load(){
   const blockHtml = b => { let h = ''; const L = b.idx;
     if (L.length > 1 && L.every(ix => isCardio(items[ix]))) return card(L[0]);   // Resiliency "choose 1": one card, machine per person
     for (let k = 0; k < L.length; k++) { const lbl = items[L[k]].tempo;
-      if (lbl && items[L[k + 1]] && items[L[k + 1]].tempo === lbl && L[k + 1] !== undefined) {
+      if (items[L[k]].pick) { if (k === 0 || !items[L[k - 1]].pick) h += `<div class="chz">Choose ${items[L[k]].pick} (fill in whichever they did)</div>`; }
+      else if (lbl && items[L[k + 1]] && items[L[k + 1]].tempo === lbl && L[k + 1] !== undefined) {
         h += `<div class="chz">Choose 1 (fill in whichever they did)</div>`; }
       h += card(L[k]); }
     return h; };

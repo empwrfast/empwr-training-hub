@@ -251,8 +251,10 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
       if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', sets: null, reps: ' | 2-3 sets', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
     // "Heavy" / "Fast" cues from the sheet's notes column, shown next to the lift
-    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '') && /\b(heavy|fast)\b/i.test(p.coach_note || ''));
-      if (x) { const c = x.coach_note.match(/\b(heavy|fast)\b/i)[1]; r.cue = c[0].toUpperCase() + c.slice(1).toLowerCase(); } });
+    // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
+    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
+      const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; });
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -515,7 +517,10 @@ async function loadSession(){
     }
     for (let k=0;k<L.length;k++){ const it=items[L[k]], lbl=it.tempo||'', le=letterOf(it);
       const gap = prev!==null && le && le!==prev; prev = le||prev;
-      if (lbl && !WU.has(lbl) && L[k+1]!==undefined && items[L[k+1]].tempo===lbl){
+      if (it.pick && L[k+1]!==undefined && items[L[k+1]].pick){
+        const grp=[L[k]]; while(L[k+1]!==undefined && items[L[k+1]].pick) grp.push(L[++k]);
+        html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose ${it.pick}</div>${grp.map(card).join('<div class="or">or</div>')}</div>`;
+      } else if (lbl && !WU.has(lbl) && L[k+1]!==undefined && items[L[k+1]].tempo===lbl){
         const grp=[L[k]]; while(L[k+1]!==undefined && items[L[k+1]].tempo===lbl) grp.push(L[++k]);
         html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose 1</div>${grp.map(card).join('<div class="or">or</div>')}</div>`;
       } else { if (gap) gapSet.add(L[k]); html += card(L[k]); gapSet.delete(L[k]); }
@@ -543,7 +548,7 @@ async function loadSession(){
     if (ms && lift) { const Lm = lastSets[it.exercise_id], nS = Math.max(1, it.sets || 3);
       return `<div class="card ex${gapSet.has(idx)?' gap':''}" data-idx="${idx}" data-o="0" data-mult="1" data-prev="0" data-ms="1">${head}
       <div class="sugg"><span class="lastln">${Lm ? `Last time: ${Lm.sets.map(x => measTxt(ms, x.weight)).join(' · ')}` : 'First time logging this one. Go all out.'}</span></div>
-      <div class="sethdr ms"><span></span><span>${ms.k === 'time' ? 'Time (seconds)' : 'Max Watts'}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}</span><input type="number" inputmode="decimal" step="any" placeholder="${ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
+      <div class="sethdr ms"><span></span><span>${ms.k === 'time' ? 'Time (seconds)' : 'Max Watts'}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
       <div class="vol" data-vol></div><button class="addset">+ Add A Set</button>
       <input type="text" class="exnote" placeholder="Setup Note (optional)" maxlength="140" value="${(lastNote[it.exercise_id]||'').replace(/"/g,'&quot;')}" data-note></div>`; }
     const opts = optsOf(it), md = modeOf(it, 0);

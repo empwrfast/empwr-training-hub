@@ -242,8 +242,10 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
       if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', sets: null, reps: ' | 2-3 sets', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
     // "Heavy" / "Fast" cues from the sheet's notes column, shown next to the lift
-    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '') && /\b(heavy|fast)\b/i.test(p.coach_note || ''));
-      if (x) { const c = x.coach_note.match(/\b(heavy|fast)\b/i)[1]; r.cue = c[0].toUpperCase() + c.slice(1).toLowerCase(); } });
+    // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
+    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
+      const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; });
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -296,7 +298,10 @@ function groupHtml(list, card){
   for (let k = 0; k < list.length; k++){
     const r = list[k], lbl = r.tempo || '', L = letterOf(r);
     const gap = prev !== null && L && L !== prev; prev = L || prev;
-    if (lbl && list[k+1] && list[k+1].tempo === lbl){
+    if (r.pick && list[k+1] && list[k+1].pick){
+      const grp = [r]; while (list[k+1] && list[k+1].pick){ grp.push(list[++k]); }
+      html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose ${r.pick}</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;
+    } else if (lbl && list[k+1] && list[k+1].tempo === lbl){
       const grp = [r]; while (list[k+1] && list[k+1].tempo === lbl){ grp.push(list[++k]); }
       html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose 1</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;
     } else html += card(r, gap);
