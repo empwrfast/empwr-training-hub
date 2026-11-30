@@ -133,7 +133,7 @@ aside{gap:1.4vh}
 .cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
 /* Resiliency: numbered machines, one protocol, then the finisher */
 .res{display:flex;flex-direction:column;gap:2.4vh;padding-top:1.2vh}
-.res .rsub{font-family:'Mr Dafoe';color:var(--red);font-size:7vh;line-height:1.05}
+.res .rsub{font-family:'Bebas Neue';color:var(--red);font-size:6.4vh;letter-spacing:.04em;line-height:1}
 .res .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vh 1.2vw}
 .res .rm{background:var(--card);border-left:1vh solid var(--red);border-radius:1.2vh;padding:1.6vh 1.4vw;display:flex;align-items:center;gap:1.4vw;font-family:'Bebas Neue';font-size:5.4vh;letter-spacing:.03em;line-height:1}
 .res .rm b{color:var(--red);font-size:7vh;font-weight:400;min-width:3vw}
@@ -358,7 +358,7 @@ function draw(){
     const lo = rg ? +rg[1] : Math.round((it.max_base || 6) * 1.5), hi = rg ? +rg[2] : lo + 2;
     return `Use Your Week 1 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || 6}, Then 1 x Max Reps (Min ${lo}, Max ${hi})${uni ? '. One Side, Go Do The Rest, Then Come Back For The Other Side' : ''}.`; };
   const pg = pages[pageIdx];
-  el.classList.toggle('many', pg.items.length > 6 && pg.nm !== 'RELEASE');
+  el.classList.toggle('many', pg.items.length > 6 && pg.nm !== 'RELEASE' && !/^RESILIENCY/i.test(pg.nm));
   el.innerHTML =
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
