@@ -226,6 +226,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       const all = (await toRows(opts.map(o => ({ ...o, sets: o.sets || 1 })), me)).map(r => ({ ...r, intensity: inten || r.intensity }));
       const kept = rows.filter(r => !isR(r)), pos = at < 0 ? kept.length : at;
       rows = [...kept.slice(0, pos), ...all, ...kept.slice(pos)]; }
+    // arm workouts: offered at the end alongside the cardio choices (the list lives in fw.js)
+    { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
+      if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;

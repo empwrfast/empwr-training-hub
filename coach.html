@@ -206,6 +206,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       const all = (await toRows(opts.map(o => ({ ...o, sets: o.sets || 1 })), me)).map(r => ({ ...r, intensity: inten || r.intensity }));
       const kept = rows.filter(r => !isR(r)), pos = at < 0 ? kept.length : at;
       rows = [...kept.slice(0, pos), ...all, ...kept.slice(pos)]; }
+    // arm workouts: offered at the end alongside the cardio choices (the list lives in fw.js)
+    { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
+      if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -345,7 +348,7 @@ const isCardio = it => /^RESILIENCY/i.test((it.intensity || '').trim()) && !!(it
 // default distance unit per machine at EMPWR
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
 // cardio machines at EMPWR: coach can switch someone to another machine (fields + units follow the machine)
-const MACHINES = [['Versa Climber', /versa/i], ['Echo Bike', /echo|bike/i], ['Ski Erg', /ski/i], ['Rower', /\brow/i], ['True Form Runner', /true\s*form/i], ['Woodway 4Front', /woodway|4\s*front/i], ['Treadmill', /treadmill/i]];
+const MACHINES = [['Versa Climber', /versa/i], ['Echo Bike', /echo|bike/i], ['Ski Erg', /ski/i], ['Rower', /\brow/i], ['True Form Runner', /true\s*form/i], ['Woodway 4Front', /woodway|4\s*front/i], ['Treadmill', /treadmill/i], ...(typeof ARMS !== 'undefined' ? ARMS : []).map(a => ['Arms: ' + a.name, new RegExp(a.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')])];
 // the task without the machine name: "ROWING MACHINE • 2 min max dist" -> "2 min max dist"
 const cardioTask = n => { n = String(n || ''); return (n.includes('•') ? n.split('•').slice(1).join('•') : n.replace(/^(echo bike|rowing machine|rower|versa climber|ski erg|run|bike)\s*/i, '')).trim(); };
 const machOf = n => (MACHINES.find(([, rx]) => rx.test(n || '')) || [''])[0];
@@ -353,6 +356,9 @@ const machOf = n => (MACHINES.find(([, rx]) => rx.test(n || '')) || [''])[0];
 const progMachs = n => /^\s*run\b/i.test(n || '') ? ['True Form Runner', 'Woodway 4Front', 'Treadmill'] : [machOf(n)].filter(Boolean);
 let CARDIO_OPTS = [];   // the programmed "choose 1" cardio options for this session
 function cardioRow(p, it, mach){ const prog = new Set((CARDIO_OPTS.length ? CARDIO_OPTS : [it]).flatMap(o => progMachs(o.exercise))); mach = mach || progMachs(it.exercise)[0] || machOf(it.exercise); const n = mach || it.exercise, u = unitFor(n), f = (k, ph, lab) => `<label class="cf">${lab}<input type="${k === 'time' ? 'text' : 'number'}" inputmode="${k === 'time' ? 'numeric' : 'decimal'}" placeholder="${ph}" data-c="${k}"></label>`;
+  if (/^ARMS\b/i.test(n)) { const a = (typeof ARMS !== 'undefined' ? ARMS : []).find(x => n.toUpperCase().includes(x.name.toUpperCase()));
+    return `<div class="mrow crow" data-m="${p.id}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.</div>
+    <div class="cgrid"><label class="cf">Machine<select data-c="machine">${MACHINES.map(([m]) => `<option value="${m}"${m === mach ? ' selected' : ''}>${m}${prog.has(m) ? ' (Programmed)' : ''}</option>`).join('')}</select></label><label class="cf">Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label>${f('time', 'min:sec', 'Time')}${a && a.video ? `<a href="${a.video}" target="_blank" style="align-self:end;font-weight:700">Video</a>` : ''}</div>${noteBox()}</div>`; }
   const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(n), incl = /treadmill|woodway|4\s*front/i.test(n), bike = /echo|bike/i.test(n), spd = u === 'mi' ? 'mph' : 'km/h';
   const extra = tm ? f('speed', spd, 'Speed') + (incl ? f('incline', '%', 'Incline') : f('cals', 'cal', 'Cals'))
     : bike ? f('watts', 'W', 'Avg W') + f('max_watts', 'W', 'Max W') + f('cadence', 'rpm', 'RPM') + f('cals', 'cal', 'Cals') : f('watts', 'W', 'Avg W') + f('cals', 'cal', 'Cals');
@@ -561,7 +567,7 @@ $('saveAll').onclick = async () => {
   const per = {}; picked.forEach(p => per[p.id] = { sets: [], lb: 0, cardio: [] });
   document.querySelectorAll('.crow').forEach(row => { const it = items[+row.closest('.ex').dataset.idx], o = { exercise_id: it.exercise_id, exercise: it.exercise };
     row.querySelectorAll('[data-c]').forEach(f => { if (f.value && f.dataset.c !== 'unit' && f.dataset.c !== 'machine') o[f.dataset.c] = f.dataset.c === 'time' ? f.value : parseFloat(f.value); });
-    if (Object.keys(o).length > 2) { o.unit = row.querySelector('[data-c=unit]').value; const mc = (row.querySelector('[data-c=machine]') || {}).value;
+    if (Object.keys(o).length > 2) { o.unit = (row.querySelector('[data-c=unit]') || {}).value; const mc = (row.querySelector('[data-c=machine]') || {}).value;
       if (mc) { o.machine = mc; const hit = CARDIO_OPTS.find(x => progMachs(x.exercise).includes(mc));
         if (hit) { o.exercise = hit.exercise; o.exercise_id = hit.exercise_id; } else o.switched_from = CARDIO_OPTS.map(x => x.exercise).join(' / ') || it.exercise; }
       per[row.dataset.m].cardio.push(o); } });

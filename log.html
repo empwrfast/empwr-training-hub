@@ -234,6 +234,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       const all = (await toRows(opts.map(o => ({ ...o, sets: o.sets || 1 })), me)).map(r => ({ ...r, intensity: inten || r.intensity }));
       const kept = rows.filter(r => !isR(r)), pos = at < 0 ? kept.length : at;
       rows = [...kept.slice(0, pos), ...all, ...kept.slice(pos)]; }
+    // arm workouts: offered at the end alongside the cardio choices (the list lives in fw.js)
+    { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
+      if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
     return { data: rows };
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
@@ -261,6 +264,7 @@ const isCardio = it => /^RESILIENCY/i.test((it.intensity||'').trim());
 // default distance unit per machine at EMPWR
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
 const cardioHtml = it => { const n = it.exercise, u = unitFor(n);
+  if (it.arm) return `<div class="cardio"><label>Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label></div>`;
   const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(n), incl = /treadmill|woodway|4\s*front/i.test(n);
   const spd = u==='mi' ? 'mph' : 'km/h';
   return `<div class="cardio"><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label><label>Distance<span class="du"><input type="number" inputmode="decimal" placeholder="0" data-c="distance"><select data-c="unit">${['m','km','mi','ft'].map(x=>`<option${x===u?' selected':''}>${x}</option>`).join('')}</select></span></label>${tm ? `<label>Speed (${spd})<input type="number" inputmode="decimal" placeholder="${spd}" data-c="speed"></label>${incl ? `<label>Incline %<input type="number" inputmode="decimal" placeholder="%" data-c="incline"></label>` : `<label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>`}` : /echo|bike/i.test(n) ? `<label>Avg Watts<input type="number" inputmode="numeric" placeholder="W" data-c="watts"></label><label>Max Watts<input type="number" inputmode="numeric" placeholder="W" data-c="max_watts"></label><label>Cadence (rpm)<input type="number" inputmode="numeric" placeholder="rpm" data-c="cadence"></label><label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>` : `<label>Avg Watts<input type="number" inputmode="numeric" placeholder="W" data-c="watts"></label><label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>`}</div>`; };
@@ -352,7 +356,7 @@ async function pinGate(m){
       const r = await sb.rpc('check_member_pin', { p_member: String(m.id), p_pin: cur }); cur = '';
       if (r.data === 'ok') return resolve(true);
       if (r.data === 'locked') { $('pinPad').innerHTML = ''; return draw('Too many tries. Wait 10 minutes or ask a coach.'); }
-      draw('That doesn't match. Try again.');
+      draw('That doesn\'t match. Try again.');
     });
     $('pinBack').onclick = () => { show('stepWho'); $('search').value = ''; $('results').innerHTML = ''; resolve(false); };
     show('stepPin'); draw();
@@ -566,7 +570,7 @@ $('saveBtn').onclick = async () => {
       if (w||r) extra.warmup_sets.push({exercise_id: it.exercise_id, exercise: it.exercise, set: s+1, weight: w||null, reps: r||null}); });
     const c = card.querySelector('.cardio'); if (c) { const o = {exercise_id: it.exercise_id, exercise: it.exercise};
       c.querySelectorAll('[data-c]').forEach(f=>{ if (f.value) o[f.dataset.c] = f.tagName==='SELECT' ? f.value : (f.dataset.c==='time' ? f.value : parseFloat(f.value)); });
-      if (o.time || o.distance || o.watts || o.max_watts || o.cadence || o.cals || o.speed) extra.cardio.push(o); }
+      if (o.rounds || o.time || o.distance || o.watts || o.max_watts || o.cadence || o.cals || o.speed) extra.cardio.push(o); }
     const nt = card.querySelector('[data-note]'); if (nt && nt.value.trim()) (extra.notes ||= []).push({exercise_id: it.exercise_id, exercise: it.exercise, note: nt.value.trim()}); });
   const rows = [], sides = [], choices = [];
   document.querySelectorAll('.ex').forEach(card=>{
