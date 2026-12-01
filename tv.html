@@ -528,4 +528,16 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
   st.textContent = '.ltwrap{overflow:hidden}.lt{width:100%;border-collapse:separate;border-spacing:0 calc(.7vh*var(--lk,1))}.lt th{font-family:"Bebas Neue";font-size:calc(2.4vh*var(--lk,1));letter-spacing:.04em;text-align:left;opacity:.75;padding:0 1vw;font-weight:400}.lt th b{color:var(--red);font-weight:400}.lt td{background:var(--card);font-family:"Bebas Neue";font-size:calc(3.6vh*var(--lk,1));letter-spacing:.03em;padding:calc(.8vh*var(--lk,1)) 1vw;white-space:nowrap}.lt td.ltn{border-left:.6vh solid var(--red);border-radius:1vh 0 0 1vh}.lt td:last-child{border-radius:0 1vh 1vh 0}.ltnew{opacity:.45}';
   document.head.appendChild(st); })();
 </script>
+<script>
+// Coach Board remote: a coach's laptop can flip these pages (warm-up, jumps, every page) from the Coach Board tab
+(function(){ const ch = sb.channel('empwr-tv-remote');
+  const names = () => { const n = {}, tot = {}; pages.forEach(p => { const b = p.nm === 'RELEASE' ? 'WARM-UP' : p.nm; tot[b] = (tot[b] || 0) + 1; });
+    return pages.map(p => { const b = p.nm === 'RELEASE' ? 'WARM-UP' : p.nm; n[b] = (n[b] || 0) + 1; return tot[b] > 1 ? `${b} ${n[b]}` : b; }); };
+  let t = null; const send = () => { clearTimeout(t); t = setTimeout(() => { try { ch.send({ type: 'broadcast', event: 'state', payload: { pages: names(), idx: pageIdx } }); } catch (e) {} }, 150); };
+  const d0 = draw; draw = function(){ const r = d0.apply(this, arguments); send(); return r; };
+  ch.on('broadcast', { event: 'nav' }, ({ payload: p }) => { if (!p || !pages.length) return;
+      if (p.j != null) { pageIdx = Math.max(0, Math.min(pages.length - 1, +p.j)); draw(); } else if (p.d) go(+p.d); })
+    .on('broadcast', { event: 'ping' }, send).subscribe(s => { if (s === 'SUBSCRIBED') send(); });
+})();
+</script>
 </body></html>
