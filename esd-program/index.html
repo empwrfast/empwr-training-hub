@@ -56,7 +56,7 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 .wk p{margin:2px 0;font-size:14px}
 .wk b{color:var(--red)}
 .fig{position:relative;height:200px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.sel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.sel button{min-height:40px;font-size:13px;flex:1}
+.sel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.sel button{min-height:40px;font-size:13px;flex:none;padding:0 12px;white-space:nowrap}.selL{font-size:12px;font-weight:700;color:var(--mute);margin:0 0 6px}
 .sel button.on{background:var(--onyx);color:#fff;border-color:var(--onyx)}
 :root[data-theme=dark] .sel button.on{background:var(--red);border-color:var(--red)}
 .hist{list-style:none;margin:0;padding:0}
@@ -91,11 +91,13 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 
 <section class="card">
   <h2>Punch In The Screen</h2>
-  <p class="note" style="margin-top:0">At the end, copy what the bike screen shows. Leave blank anything it doesn't show.</p>
+  <p class="note" style="margin-top:0">At the end, copy what the bike screen shows. Leave blank anything it doesn't show. Miles get saved as km so the chart stays apples to apples.</p>
+  <label for="units">Units on the bike screen</label>
+  <select id="units"><option value="km">Kilometres (km, km/h)</option><option value="mi">Miles (mi, mph)</option></select>
   <div class="grid">
     <div><label for="f_time">Time (min)</label><input id="f_time" type="number" inputmode="decimal"></div>
-    <div><label for="f_dist">Distance (km)</label><input id="f_dist" type="number" inputmode="decimal"></div>
-    <div><label for="f_spd">Avg speed (km/h)</label><input id="f_spd" type="number" inputmode="decimal"></div>
+    <div><label for="f_dist" id="l_dist">Distance (km)</label><input id="f_dist" type="number" inputmode="decimal"></div>
+    <div><label for="f_spd" id="l_spd">Avg speed (km/h)</label><input id="f_spd" type="number" inputmode="decimal"></div>
     <div><label for="f_cal">Calories</label><input id="f_cal" type="number" inputmode="numeric"></div>
     <div><label for="f_avgw">Avg watts</label><input id="f_avgw" type="number" inputmode="numeric"></div>
     <div><label for="f_maxw">Max watts</label><input id="f_maxw" type="number" inputmode="numeric"></div>
@@ -110,7 +112,8 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 
 <section class="card">
   <h2>Progress</h2>
-  <div class="sel" id="metSel"></div>
+  <p class="selL">Show</p><div class="sel" id="metSel"></div>
+  <p class="selL">Session</p><div class="sel" id="kSel"></div>
   <div class="fig" id="fig"><svg id="chart"></svg></div>
   <p class="note" id="trend"></p>
 </section>
@@ -205,14 +208,17 @@ S('pause').onclick=()=>{clearInterval(tick);tick=null};S('reset').onclick=load;
 const F=['time','dist','spd','cal','avgw','maxw','rpm','hr','reps'];
 const opts=[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
 S('f_pain').innerHTML=opts;
+let units=ls.get('bpUnits','km');S('units').value=units;
+function unitLbl(){S('l_dist').textContent='Distance ('+(units==='mi'?'mi':'km')+')';S('l_spd').textContent='Avg speed ('+(units==='mi'?'mph':'km/h')+')'}
+S('units').onchange=()=>{units=S('units').value;ls.set('bpUnits',units);unitLbl()};unitLbl();
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,w:wkIdx+1,p:+S('f_pain').value,am:null};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});log.unshift(e);ls.set('bpLog',log);F.forEach(f=>S('f_'+f).value='');S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render()};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>S('f_'+f).value='');S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render()};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Cadence'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
-function renderSel(){S('metSel').innerHTML=MET.map(([k,l])=>'<button data-m="'+k+'" class="'+(k===met?'on':'')+'">'+l+'</button>').join('')+['all','tue','fri','sat'].map(k=>'<button data-k="'+k+'" class="'+(k===metK?'on':'')+'">'+({all:'All',tue:'Long',fri:'Recovery',sat:'Power'})[k]+'</button>').join('')}
-S('metSel').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)met=b.dataset.m;if(b.dataset.k)metK=b.dataset.k;renderSel();chart()};
+function renderSel(){S('metSel').innerHTML=MET.map(([k,l])=>'<button data-m="'+k+'" class="'+(k===met?'on':'')+'">'+l+'</button>').join('');S('kSel').innerHTML=['all','tue','fri','sat'].map(k=>'<button data-k="'+k+'" class="'+(k===metK?'on':'')+'">'+({all:'All',tue:'Long',fri:'Recovery',sat:'Power'})[k]+'</button>').join('')}
+S('kSel').onclick=S('metSel').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)met=b.dataset.m;if(b.dataset.k)metK=b.dataset.k;renderSel();chart()};
 function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!W2)return;
  const pts=ls.get('bpLog',[]).slice().reverse().filter(e=>e[met]!=null&&(metK==='all'||e.k===metK));
  if(pts.length<1){s.innerHTML='<text x="'+W2/2+'" y="'+H/2+'" text-anchor="middle" fill="var(--mute)" font-size="14">Log a session to see your line</text>';S('trend').textContent='';return}
