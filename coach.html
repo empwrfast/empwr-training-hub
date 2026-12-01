@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=sug1"></script>
+<script src="fw.js?v=one1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -641,15 +641,12 @@ $('saveAll').onclick = async () => {
   const out = [];
   for (const p of todo) { const P = per[p.id];
     const notes = JSON.stringify({ source: 'coach board', session_time: fmtSlot(curSlot), cardio: P.cardio, warmup_sets: P.wu || [], coach_notes: P.cn || [], mods: P.mods || [], notes: P.notes || [], choices: P.choices || [], sides: P.sides || [], setup: P.setup || [] });
-    if (!WL[p.id]) { const { data: wl, error } = await sb.from('workout_logs').insert({ member_id: p.id, session_id: items[0].session_id, entered_by: 'coach', notes }).select().single();
-      if (error) { out.push(`<div class="res"><span>${p.name}</span><span class="bad">Not saved, try again</span></div>`); continue; } WL[p.id] = wl.id; }
-    else await sb.from('workout_logs').update({ notes }).eq('id', WL[p.id]);
-    const fresh = P.sets.filter(x => !x.st.dataset.sid), changed = P.sets.filter(x => x.st.dataset.sid && x.st.dataset.sv !== sig(x));
-    let bad = 0;
-    if (fresh.length) { const { data: ins, error: e2 } = await sb.from('set_logs').insert(fresh.map(({ st, ...x }) => ({ ...x, workout_log_id: WL[p.id], member_id: p.id }))).select('id');
-      if (e2) bad += fresh.length; else fresh.forEach((x, i) => { x.st.dataset.sid = ((ins || [])[i] || {}).id || ''; x.st.dataset.sv = sig(x); x.st.classList.add('saved'); }); }
-    for (const x of changed) { const { error: e3 } = await sb.from('set_logs').update({ weight: x.weight, reps: x.reps, set_number: x.set_number }).eq('id', x.st.dataset.sid);
-      if (e3) bad++; else x.st.dataset.sv = sig(x); }
+    // one workout per member per day, shared with any other board, the iPad or their phone
+    const dw = await dayWorkout(p.id, { member_id: p.id, session_id: items[0].session_id, entered_by: 'coach', notes });
+    if (dw.error) { out.push(`<div class="res"><span>${p.name}</span><span class="bad">Not saved, try again</span></div>`); continue; } WL[p.id] = dw.id;
+    const todoS = P.sets.filter(x => !x.st.dataset.sid || x.st.dataset.sv !== sig(x));
+    const { ids, bad } = await putSets(WL[p.id], p.id, todoS);
+    todoS.forEach((x, i) => { if (ids[i]) { x.st.dataset.sid = ids[i]; x.st.dataset.sv = sig(x); x.st.classList.add('saved'); } });
     out.push(`<div class="res"><span>${p.name}</span><span class="${bad ? 'bad' : 'ok'}">${bad ? `${bad} set${bad > 1 ? 's' : ''} not saved, try again` : `✓ ${P.lb ? fmt(P.lb) + ' lb moved' : 'Saved'}${P.cardio.length ? ' + cardio' : ''}${(P.mods || []).length ? ` · ${P.mods.length} modified` : ''}`}</span></div>`);
   }
   saveDraft(true); $('saveAll').disabled = false; $('saveAll').textContent = 'Save All';

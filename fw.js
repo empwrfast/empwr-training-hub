@@ -73,3 +73,44 @@ const armHtml = a => a && a.list ? `<ul style="margin:6px 0 4px 20px;padding:0;f
       card.querySelectorAll('.sethdr span').forEach(s => { if (/^Weight/.test(s.textContent)) s.firstChild.nodeValue = 'Wheels '; }); }); };
   let q = 0; new MutationObserver(() => { cancelAnimationFrame(q); q = requestAnimationFrame(fwify); }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+// ===== ONE WORKOUT PER MEMBER PER DAY =====
+// Coach Board, a second coach, the iPad and the member's phone all save into the same workout for the day.
+// Same lift + same set number = one row; the latest number typed replaces the old one, nothing adds up twice.
+const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
+const notesObj = s => { try { return typeof s === 'string' ? JSON.parse(s || '{}') || {} : (s || {}); } catch (e) { return { text: String(s) }; } };
+function mergeNotes(oldS, newS) {
+  const a = notesObj(oldS), b = notesObj(newS), out = { ...a };
+  const key = (k, x) => x && typeof x === 'object' ? [x.exercise_id, x.set ?? '', /notes$/.test(k) ? x.note : ''].join('|') : JSON.stringify(x);
+  for (const [k, v] of Object.entries(b)) {
+    if (Array.isArray(v)) { const nk = new Set(v.map(x => key(k, x))); out[k] = [...(Array.isArray(a[k]) ? a[k] : []).filter(x => !nk.has(key(k, x))), ...v]; }
+    else if (k === 'source') out.source = [...new Set([...String(a.source || '').split(' + '), String(v)].filter(Boolean))].join(' + ');
+    else if (v != null && v !== '') out[k] = v;
+  }
+  return JSON.stringify(out);
+}
+async function dayWorkout(mid, f) {
+  const first = async () => (await sb.from('workout_logs').select('id,notes,readiness_id').eq('member_id', mid).gte('created_at', dayStart()).order('created_at').limit(1)).data?.[0];
+  let w = await first();
+  if (!w) {
+    const { data: mine, error } = await sb.from('workout_logs').insert(f).select().single();
+    if (error) return { error };
+    w = await first();
+    if (!w || w.id === mine.id) return { id: mine.id };
+    await sb.from('workout_logs').delete().eq('id', mine.id);   // two screens saved at the same second: keep the first one
+  }
+  const up = { notes: mergeNotes(w.notes, f.notes) }; if (!w.readiness_id && f.readiness_id) up.readiness_id = f.readiness_id;
+  await sb.from('workout_logs').update(up).eq('id', w.id);
+  return { id: w.id };
+}
+async function putSets(wlId, mid, rows) {
+  const { data: have } = await sb.from('set_logs').select('id,exercise_id,set_number').eq('workout_log_id', wlId);
+  const at = {}; (have || []).forEach(h => at[h.exercise_id + '|' + h.set_number] = h.id);
+  const ids = [], add = []; let bad = 0;
+  for (const [i, r] of rows.entries()) { const id = at[r.exercise_id + '|' + r.set_number];
+    if (id) { const { error } = await sb.from('set_logs').update({ weight: r.weight, reps: r.reps }).eq('id', id); if (error) bad++; else ids[i] = id; }
+    else add.push(i); }
+  if (add.length) { const { data: ins, error } = await sb.from('set_logs').insert(add.map(i => ({ exercise_id: rows[i].exercise_id, set_number: rows[i].set_number, weight: rows[i].weight, reps: rows[i].reps, workout_log_id: wlId, member_id: mid }))).select('id');
+    if (error) bad += add.length; else add.forEach((i, j) => ids[i] = (ins || [])[j]?.id); }
+  return { ids, bad };
+}

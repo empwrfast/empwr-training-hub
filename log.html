@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=sug1"></script>
+<script src="fw.js?v=one1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -626,12 +626,12 @@ async function saveSession(){
       const nt = [sw.tool, sw.note].filter(Boolean).join(' · '); if (nt && exId) (extra.notes ||= []).push({exercise_id: exId, exercise: alt ? alt.name : it.exercise, note: nt}); }
   });
   extra.sides = sides; extra.choices = choices;
-  const { data: wl, error } = await sb.from('workout_logs').insert({
-    member_id: member.id, session_id: items[0] && items[0].session_id,
-    entered_by: enteredBy, readiness_id: readiness && readiness.id, notes: JSON.stringify(extra) }).select().single();
-  if (error) { alert('Could not save. Try again.'); $('saveBtn').disabled=false; return; }
-  rows.forEach(r => r.workout_log_id = wl.id);
-  if (rows.length) await sb.from('set_logs').insert(rows);
+  // one workout per member per day: if a coach (or another screen) already logged today, this lands in the same workout
+  extra.source = 'member app';
+  const dw = await dayWorkout(member.id, { member_id: member.id, session_id: items[0] && items[0].session_id,
+    entered_by: enteredBy, readiness_id: readiness && readiness.id, notes: JSON.stringify(extra) });
+  if (dw.error) { alert('Could not save. Try again.'); $('saveBtn').disabled=false; return; }
+  if (rows.length) { const { bad } = await putSets(dw.id, member.id, rows); if (bad) { alert('Some sets did not save. Try again.'); $('saveBtn').disabled=false; return; } }
   // check what got beaten
   const today = new Date().toISOString().slice(0,10);
   const { data: newPr } = await sb.from('personal_records').select('pr_type,value,exercises(name)').eq('member_id',member.id).eq('achieved_on',today);

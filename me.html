@@ -8,7 +8,7 @@
 <title>My EMPWR</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=sug1"></script>
+<script src="fw.js?v=one1"></script>
 <script src="auth.js" data-mode="member"></script>
 <style>
 :root{--onyx:#12161F;--ink:#12161F;--red:#EB5345;--bg:#FFFFFF;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#6B7383;--good:#2FA84F}
@@ -141,7 +141,11 @@ async function load(member) {
     sb.from('workout_logs').select('id,session_id,created_at,notes').eq('member_id', mid).order('created_at').limit(5000),
     sb.from('personal_records').select('exercise_id,pr_type,value,achieved_on').eq('member_id', mid).order('achieved_on', { ascending: false }).limit(500),
     sb.from('readiness_checkins').select('*').eq('member_id', mid).order('checkin_date').limit(2000)]);
-  const sets = sl.data || [], logs = wl.data || [], prs = pr.data || [], checks = (rc.data || []).map(c => ({ ...c, created_at: c.created_at || (c.checkin_date + 'T12:00') }));
+  // one workout per day: anything logged twice on two screens folds into one, latest number per set wins
+  const dayLog = {}, lid = {};
+  (wl.data || []).forEach(l => { const d = ymd(l.created_at); if (!dayLog[d]) dayLog[d] = { ...l }; else dayLog[d].notes = mergeNotes(dayLog[d].notes, l.notes); lid[l.id] = dayLog[d].id; });
+  const one = {}; (sl.data || []).forEach(s => { const x = { ...s, workout_log_id: lid[s.workout_log_id] || s.workout_log_id }; one[ymd(s.created_at) + '|' + x.exercise_id + '|' + x.set_number] = x; });
+  const sets = Object.values(one), logs = Object.values(dayLog), prs = pr.data || [], checks = (rc.data || []).map(c => ({ ...c, created_at: c.created_at || (c.checkin_date + 'T12:00') }));
   const exIds = [...new Set([...sets.map(s => s.exercise_id), ...prs.map(p => p.exercise_id)])].filter(Boolean);
   const sesIds = [...new Set(logs.map(l => l.session_id))].filter(Boolean);
   const [ex, ses, fam] = await Promise.all([
