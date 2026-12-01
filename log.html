@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=arm1"></script>
+<script src="fw.js?v=arm2"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -284,7 +284,7 @@ const isCardio = it => /^RESILIENCY/i.test((it.intensity||'').trim());
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
 const cardioHtml = it => { const n = it.exercise, u = unitFor(n);
   if (it.arm) { const a = (typeof ARMS !== 'undefined' ? ARMS : []).find(x => n.toUpperCase().includes(x.name.toUpperCase())) || {};
-    return `${a.how ? `<div class="meta" style="font-weight:600">${a.how}</div>` : ''}<div class="cardio"><label>Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label><label>Weight<input type="number" inputmode="decimal" placeholder="lb" data-c="weight"></label><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label></div>`; }
+    return `${armHtml(a)}<div class="cardio"><label>Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label><label>Weight<input type="number" inputmode="decimal" placeholder="lb" data-c="weight"></label><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label></div>`; }
   const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(n), incl = /treadmill|woodway|4\s*front/i.test(n);
   const spd = u==='mi' ? 'mph' : 'km/h';
   return `<div class="cardio"><label>Time<input type="text" inputmode="numeric" placeholder="min:sec" data-c="time"></label><label>Distance<span class="du"><input type="number" inputmode="decimal" placeholder="0" data-c="distance"><select data-c="unit">${['m','km','mi','ft'].map(x=>`<option${x===u?' selected':''}>${x}</option>`).join('')}</select></span></label>${tm ? `<label>Speed (${spd})<input type="number" inputmode="decimal" placeholder="${spd}" data-c="speed"></label>${incl ? `<label>Incline %<input type="number" inputmode="decimal" placeholder="%" data-c="incline"></label>` : `<label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>`}` : /echo|bike/i.test(n) ? `<label>Avg Watts<input type="number" inputmode="numeric" placeholder="W" data-c="watts"></label><label>Max Watts<input type="number" inputmode="numeric" placeholder="W" data-c="max_watts"></label><label>Cadence (rpm)<input type="number" inputmode="numeric" placeholder="rpm" data-c="cadence"></label><label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>` : `<label>Avg Watts<input type="number" inputmode="numeric" placeholder="W" data-c="watts"></label><label>Calories<input type="number" inputmode="numeric" placeholder="cal" data-c="cals"></label>`}</div>`; };

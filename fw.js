@@ -22,10 +22,15 @@ const ARM_FAM = { Bicep: /\bCURLS?\b|BICEP|HAMMER/i, Tricep: /TRICEP|SKULL|PRESS
 const ARM_NOT = /LEG\s*CURL|HAMSTRING|NORDIC|ROWER|SLIDE ?BOARD|GLIDER|STABILITY BALL|SWISS|HIP|GLUTE|SLED|MARCH|SKIP/i;
 const armMatch = (g, n) => !!ARM_FAM[g] && ARM_FAM[g].test(n || '') && !ARM_NOT.test(n || '');
 // arm workouts offered at the end of every session, next to the cardio choices. Add more here.
-const ARMS = [{ name: 'Arm Farm 7 Exercise Circuit', video: 'https://youtu.be/9QGdVTqBz6I' },
-  { name: 'Iso Ladder 1 To 7 (Biceps, Triceps, Shoulders, Glutes)', video: 'https://youtu.be/6DLPX4OM2OM', how: '1 rep + 1s hold, 2 reps + 2s hold, 3 reps + 3s hold, up to 7 reps + 7s hold. Best for biceps; works for triceps, shoulders and glute exercises.' },
-  { name: 'Booty Finisher: 45° Hyper Iso Ladder + Ab Wheel Rollout', how: '45° Hyper: 1 rep + 1s hold, 2 reps + 2s hold, up to 7 reps + 7s hold. Then Ab Wheel Rollout x10. 2-3 sets.' },
-  { name: 'Heavy + Light Tricep', how: 'Heavy: pressdown of choice x8. Light: overhead tricep of choice x20. 2-3 sets.' }];
+const ARMS = [{ name: 'Arm Farm 7 Exercise Circuit', video: 'https://youtu.be/9QGdVTqBz6I', list: ['7 exercises back to back, same pair of DBs the whole time. Do not put them down', '10 reps each, 2 to 3 rounds', 'Watch the video for the 7 exercises'] },
+  { name: 'Iso Ladder 1 To 7 (Biceps, Triceps, Shoulders, Glutes)', video: 'https://youtu.be/6DLPX4OM2OM', how: '1 rep + 1s hold, 2 reps + 2s hold, 3 reps + 3s hold, up to 7 reps + 7s hold. Best for biceps; works for triceps, shoulders and glute exercises.',
+    list: ['Pick 1: Bicep Curl, Tricep Extension, Shoulder Raise or a Glute exercise', '1 rep + 1s hold', '2 reps + 2s hold', '3 reps + 3s hold', 'Keep climbing to 7 reps + 7s hold'] },
+  { name: 'Booty Finisher: 45° Hyper Iso Ladder + Ab Wheel Rollout', how: '45° Hyper: 1 rep + 1s hold, 2 reps + 2s hold, up to 7 reps + 7s hold. Then Ab Wheel Rollout x10. 2-3 sets.',
+    list: ['45° Hyper Iso Ladder: 1 rep + 1s hold, 2 reps + 2s hold, up to 7 reps + 7s hold', 'Ab Wheel Rollout x10', '2 to 3 sets'] },
+  { name: 'Heavy + Light Tricep', how: 'Heavy: pressdown of choice x8. Light: overhead tricep of choice x20. 2-3 sets.',
+    list: ['Heavy: Tricep Pressdown of choice x8', 'Light: Overhead Tricep Extension of choice x20', '2 to 3 sets'] }];
+// the exercises inside an arm finisher, written out so people know what to do
+const armHtml = a => a && a.list ? `<ul style="margin:6px 0 4px 20px;padding:0;font-size:15px;font-weight:600;line-height:1.5">${a.list.map(x => `<li>${x}</li>`).join('')}</ul>` : (a && a.how ? `<div style="font-weight:600;margin-top:4px">${a.how}</div>` : '');
 (function(){
   const st = document.createElement('style');
   st.textContent = '.fwi{cursor:pointer;font-weight:800!important;font-size:15px!important;caret-color:transparent}.fwi::placeholder{font-weight:600}'

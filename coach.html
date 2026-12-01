@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=arm1"></script>
+<script src="fw.js?v=arm2"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -385,7 +385,7 @@ let CARDIO_OPTS = [];   // the programmed "choose 1" cardio options for this ses
 function cardioRow(p, it, mach){ const prog = new Set((CARDIO_OPTS.length ? CARDIO_OPTS : [it]).flatMap(o => progMachs(o.exercise))); mach = mach || progMachs(it.exercise)[0] || machOf(it.exercise); const n = mach || it.exercise, u = unitFor(n), f = (k, ph, lab) => `<label class="cf">${lab}<input type="${k === 'time' ? 'text' : 'number'}" inputmode="${k === 'time' ? 'numeric' : 'decimal'}" placeholder="${ph}" data-c="${k}"></label>`;
   if (/^ARMS\b/i.test(n)) { const a = (typeof ARMS !== 'undefined' ? ARMS : []).find(x => n.toUpperCase().includes(x.name.toUpperCase()));
     return `<div class="mrow crow" data-m="${p.id}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.</div>
-    <div class="cgrid"><label class="cf">Machine<select data-c="machine">${MACHINES.map(([m]) => `<option value="${m}"${m === mach ? ' selected' : ''}>${m}${prog.has(m) ? ' (Programmed)' : ''}</option>`).join('')}</select></label><label class="cf">Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label><label class="cf">Weight<input type="number" inputmode="decimal" placeholder="lb" data-c="weight"></label>${f('time', 'min:sec', 'Time')}${a && a.video ? `<a href="${a.video}" target="_blank" style="align-self:end;font-weight:700">Video</a>` : ''}</div>${a && a.how ? `<div style="font-size:13px;color:var(--mute);margin-top:4px">${esc(a.how)}</div>` : ''}${noteBox()}</div>`; }
+    <div class="cgrid"><label class="cf">Machine<select data-c="machine">${MACHINES.map(([m]) => `<option value="${m}"${m === mach ? ' selected' : ''}>${m}${prog.has(m) ? ' (Programmed)' : ''}</option>`).join('')}</select></label><label class="cf">Rounds<input type="number" inputmode="decimal" placeholder="0" data-c="rounds"></label><label class="cf">Weight<input type="number" inputmode="decimal" placeholder="lb" data-c="weight"></label>${f('time', 'min:sec', 'Time')}${a && a.video ? `<a href="${a.video}" target="_blank" style="align-self:end;font-weight:700">Video</a>` : ''}</div>${a ? armHtml(a) : ''}${noteBox()}</div>`; }
   const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(n), incl = /treadmill|woodway|4\s*front/i.test(n), bike = /echo|bike/i.test(n), spd = u === 'mi' ? 'mph' : 'km/h';
   const extra = tm ? f('speed', spd, 'Speed') + (incl ? f('incline', '%', 'Incline') : f('cals', 'cal', 'Cals'))
     : bike ? f('watts', 'W', 'Avg W') + f('max_watts', 'W', 'Max W') + f('cadence', 'rpm', 'RPM') + f('cals', 'cal', 'Cals') : f('watts', 'W', 'Avg W') + f('cals', 'cal', 'Cals');
