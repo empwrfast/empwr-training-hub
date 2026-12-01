@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EMPWR Log Your Lift (Preview)</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--onyx:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#6B7280;--green:#2FA84F}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--fg);font-family:Montserrat,sans-serif;max-width:560px;margin:auto;padding:12px 14px 120px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.top img{height:34px}
+.demo{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mute);border:1px dashed var(--line);border-radius:999px;padding:4px 10px}
+.ppl{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.ppl button{font-family:'Bebas Neue';font-size:19px;letter-spacing:.04em;padding:6px 14px;border-radius:999px;border:2px solid var(--line)}
+.ppl .on{background:var(--onyx);border-color:var(--onyx);color:#fff}.ppl .add{border-style:dashed;color:var(--mute)}
+h1{font-family:'Bebas Neue';font-size:34px;letter-spacing:.03em;line-height:1}
+.sub{color:var(--mute);font-size:13px;font-weight:600;margin-top:2px}
+.feel{display:inline-block;margin-top:8px;background:var(--green);color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px}
+.sec{font-family:'Bebas Neue';font-size:18px;letter-spacing:.08em;color:var(--mute);margin:18px 0 6px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:6px;width:100%;text-align:left}
+.row .lb{font-family:'Bebas Neue';font-size:22px;color:var(--mute);min-width:30px}
+.row .nm{flex:1;font-weight:800;font-size:14px;line-height:1.25}
+.row .sc{display:block;font-weight:600;font-size:12px;color:var(--mute);margin-top:2px}
+.dots{display:flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.d{background:var(--green)}
+.row.done{background:#E8F5EC}.row.done .lb{color:var(--green)}
+.grp{border:2px dashed var(--line);border-radius:16px;padding:8px 8px 2px;margin-bottom:6px}.grp .gh{font-family:'Bebas Neue';font-size:16px;letter-spacing:.08em;color:var(--red);margin:0 6px 6px}
+.cue{font-family:'Mr Dafoe';color:var(--red);font-size:24px;line-height:.6;margin-left:8px;font-weight:400}
+.fin{display:block;width:100%;margin-top:18px;background:var(--red);color:#fff;font-family:'Bebas Neue';font-size:24px;letter-spacing:.06em;padding:14px;border-radius:14px}
+/* exercise view */
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700;font-size:14px}
+.nav button{padding:8px 4px}.nav .pos{color:var(--mute);font-size:12px}
+.exh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px}
+.exh .lb{font-family:'Bebas Neue';font-size:30px;color:var(--mute);margin-right:6px}
+.exh h2{font-family:'Bebas Neue';font-size:30px;letter-spacing:.02em;line-height:1}
+.scheme{font-weight:800;font-size:15px;margin-top:6px}
+.info{background:var(--card);border-radius:12px;padding:10px 12px;margin:12px 0;font-size:13px;line-height:1.5}
+.info b{font-weight:800}.info .st{color:var(--red)}
+.opts{display:flex;gap:6px;margin:10px 0}.opts button{flex:1;padding:10px;border-radius:12px;border:2px solid var(--line);font-weight:700;font-size:13px}.opts .on{border-color:var(--onyx);background:var(--onyx);color:#fff}
+.hdr{display:grid;grid-template-columns:28px 1fr 1fr 56px;gap:8px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mute);padding:0 2px 4px}
+.hdr.lr{grid-template-columns:28px 1fr .7fr .7fr 56px}.hdr.one{grid-template-columns:28px 1fr 56px}
+.set{display:grid;grid-template-columns:28px 1fr 1fr 56px;gap:8px;align-items:center;margin-bottom:8px}
+.set.lr{grid-template-columns:28px 1fr .7fr .7fr 56px}.set.one{grid-template-columns:28px 1fr 56px}
+.set .n{font-family:'Bebas Neue';font-size:22px;color:var(--mute);text-align:center}
+.set input{width:100%;font:800 22px Montserrat;text-align:center;padding:12px 4px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg)}
+.set input::placeholder{color:#B5BAC2;font-weight:600}
+.ck{height:52px;border-radius:12px;border:2px solid var(--line);font-size:24px;font-weight:800;color:#B5BAC2}
+.set.done input{background:var(--onyx);border-color:var(--onyx);color:#fff}.set.done .ck{background:var(--green);border-color:var(--green);color:#fff}.set.done .n{color:var(--green)}
+.addset{width:100%;padding:10px;border:2px dashed var(--line);border-radius:12px;color:var(--mute);font-weight:700;font-size:13px;margin-top:2px}
+.more{width:100%;padding:12px;border-radius:12px;background:var(--card);font-weight:700;font-size:13px;margin-top:10px}
+.next{display:block;width:100%;margin-top:14px;background:var(--onyx);color:#fff;font-family:'Bebas Neue';font-size:24px;letter-spacing:.06em;padding:14px;border-radius:14px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.chips button{padding:12px 6px;border-radius:12px;border:2px solid var(--line);font-weight:800;font-size:13px}.chips .on{background:var(--onyx);border-color:var(--onyx);color:#fff}
+/* rest timer + sheet */
+.rest{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:calc(100% - 28px);max-width:532px;background:var(--onyx);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.rest .t{font-family:'Bebas Neue';font-size:34px;min-width:70px}.rest .bar{flex:1;height:6px;border-radius:3px;background:#2C3446;overflow:hidden}.rest .bar i{display:block;height:100%;background:var(--red)}
+.rest button{font-weight:800;font-size:12px;padding:8px 10px;border-radius:10px;background:#2C3446}
+.sheet{position:fixed;inset:0;background:rgba(18,22,31,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:14px 16px 28px}
+.sheet .in button{display:block;width:100%;text-align:left;padding:14px 6px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.sheet .in .x{text-align:center;border:0;color:var(--mute)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--onyx);color:#fff;font-size:13px;font-weight:700;padding:10px 14px;border-radius:12px}
+.sum{background:var(--card);border-radius:14px;padding:14px;margin-top:12px}.sum div{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}.sum b{font-weight:800}
+.big{font-family:'Bebas Neue';font-size:44px;color:var(--red);line-height:1}
+.hidden{display:none!important}
+</style></head><body>
+<div class="top"><img src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training"><span class="demo">PREVIEW · NOTHING SAVES</span></div>
+<div class="ppl"><button class="on">Rich</button><button>Gab</button><button class="add">+ Add Person</button></div>
+<div id="app"></div>
+<div id="rest" class="rest hidden"><span class="t" id="rt">1:30</span><span class="bar"><i id="rb"></i></span><button id="r15">+15s</button><button id="rs">Skip</button></div>
+<div id="sheet" class="sheet hidden"><div class="in" id="sheetIn"></div></div>
+<script>
+// Sample data: December, Monday Week 1, with made-up history so the suggestions show
+const SECS = [
+ { nm: 'Reactive', q: 'Jump + Throw + Power', ex: [
+  { lb: 'i', nm: 'Hurdle Hop, Linear (Land + Hold Every Rep)', sets: 2, reps: '3e', bw: 1 },
+  { lb: 'ii', nm: 'Pump Fake To Acceleration Step MB Slam', sets: 2, reps: '3e', bw: 1 },
+  { lb: 'iii', nm: '90/90 Hip Lift w/ Opp. Arm Cross Connect Situp', sets: 2, reps: '8e', bw: 1 } ] },
+ { nm: 'Run', q: 'Change Of Direction', ex: [ { lb: '', nm: '5 Yard Sled Acceleration', sets: 4, reps: '5 yd', last: [90, 90, 90, 90], unit: 'lb on sled' } ] },
+ { nm: 'Resistance', q: 'Main Strength', rest: 90, ex: [
+  { lb: 'A1', nm: 'Reverse Lunge w/ Glider', sets: 3, reps: '4e', note: '3s Down, Up', cue: 'Heavy', last: [45, 45, 45], lastR: 4, start: 50, plus: 1 },
+  { lb: 'A2', nm: 'Echo Bike Sprint', sets: 3, reps: '8s', cue: 'Fast', meas: 'W', mlbl: 'Max Watts', last: [1050, 1080, 1040] },
+  { lb: 'A3', nm: 'Over Under Grip Chin-Up / Lat Pulldown', sets: 3, reps: '2-3e', cue: 'Heavy', opts: ['Chin-Up Over Under', 'Lat Pulldown'], lr: 1, last: [10, 10, 10], lastR: 3, start: 10 },
+  { grp: 'Choose 1', items: [
+   { lb: 'A4', nm: 'Ski Erg', sets: 3, reps: '50m', cue: 'Fast', meas: 's', mlbl: 'Time (sec)', last: [11.8, 12.1, 12.4] },
+   { lb: 'A4', nm: 'Med Ball Slam', sets: 3, reps: '4', last: [20, 20, 20], lastR: 4, start: 20 } ] } ] },
+ { nm: '☠️', q: 'Isometric Holds', ex: [
+  { lb: 'B1', nm: 'Deceleration Stance Split Squat Hold', sets: 2, reps: '25s e', lr: 1, secs: 1, last: [25, 25], lastR: 25, start: 25 },
+  { lb: 'B1', nm: 'TRX Row (1 Arm Hold) @ Top', sets: 2, reps: '25s e', bw: 1, lr: 1, secs: 1 } ] },
+ { nm: 'Reinforce', q: 'Accessory Strength', rest: 60, ex: [
+  { lb: 'B1', nm: 'Standing Low-High Lift w/ Long Rope', sets: 3, reps: '8e', last: [25, 25, 25], lastR: 8, start: 30, plus: 1 },
+  { grp: 'Choose 2', items: [
+   { lb: 'B2', nm: 'Alt DB OH Tricep Extension + 2DB Crush Press', sets: 3, reps: '8e+15', last: [20, 20, 20], lastR: 8, start: 20 },
+   { lb: 'B2', nm: '1 Leg Out, 2 Leg Back Hamstring Curl On Rower', sets: 3, reps: '8e', bw: 1 },
+   { lb: 'B3', nm: 'Incline Bench, Chest Supported Seesaw DB Row', sets: 3, reps: '12e', last: [30, 30, 30], lastR: 12, start: 35, plus: 1 } ] } ] },
+ { nm: 'Resiliency', q: 'Aerobic Power (Increase Your VO2 Max)', ex: [ { lb: '', nm: 'Machine Of Choice: 30s On, 30s Off', sets: 4, cardio: 1 } ] } ];
+const LIST = []; SECS.forEach((s, si) => s.ex.forEach(e => (e.grp ? e.items.map(x => ({ ...x, g: e.grp })) : [e]).forEach(x => { x.si = si; x.rest = s.rest || 60; x.done = []; LIST.push(x); })));
+const $ = id => document.getElementById(id), app = $('app');
+let cur = -1, timer = null, left = 0, total = 0;
+const scheme = e => e.cardio ? `${e.sets} rounds` : `${e.sets} x ${e.reps}`;
+const dots = e => `<span class="dots">${Array.from({ length: e.sets }, (_, i) => `<i class="${e.done[i] ? 'd' : ''}"></i>`).join('')}</span>`;
+const rowHtml = (e, i) => `<button class="row ${e.done.filter(Boolean).length >= e.sets ? 'done' : ''}" data-i="${i}"><span class="lb">${e.lb}</span><span class="nm">${e.nm}${e.cue ? `<span class="cue">${e.cue}</span>` : ''}<span class="sc">${scheme(e)}${e.note ? ' · ' + e.note : ''}</span></span>${dots(e)}</button>`;
+function drawList(){ cur = -1; let h = `<h1>Power & Athleticism</h1><div class="sub">Monday · Week 1 · 7:00 AM</div><span class="feel">Feels Green: Train As Programmed</span>`;
+  SECS.forEach((s, si) => { h += `<div class="sec">${s.nm} · ${s.q}</div>`; let g = null, buf = '';
+    LIST.forEach((e, i) => { if (e.si !== si) return; if (e.g !== g) { if (g) h += `<div class="grp"><div class="gh">${g}</div>${buf}</div>`; buf = ''; g = e.g; }
+      if (e.g) buf += rowHtml(e, i); else h += rowHtml(e, i); }); if (g) h += `<div class="grp"><div class="gh">${g}</div>${buf}</div>`; });
+  h += `<button class="fin" id="finish">Finish Workout</button>`; app.innerHTML = h; scrollTo(0, 0);
+  app.querySelectorAll('.row').forEach(b => b.onclick = () => openEx(+b.dataset.i)); $('finish').onclick = finish; }
+function setRow(e, s){ const d = e.done[s], w = d ? d.w : '', r = d ? d.r : '', r2 = d ? d.r2 : '';
+  const ph = e.meas ? (e.last ? e.last[s] ?? e.last[e.last.length - 1] : '') : e.bw ? 'BW' : (e.start || (e.last && e.last[s]) || 'lb');
+  const rp = e.secs ? (e.lastR || parseInt(e.reps)) : (e.lastR || parseInt(e.reps) || '');
+  if (e.meas || e.cardio) return `<div class="set one ${d ? 'done' : ''}" data-s="${s}"><span class="n">${s + 1}</span><input inputmode="decimal" placeholder="${e.cardio ? 'cals / dist' : ph}" value="${w}" data-w><button class="ck">✓</button></div>`;
+  if (e.lr) return `<div class="set lr ${d ? 'done' : ''}" data-s="${s}"><span class="n">${s + 1}</span><input inputmode="decimal" placeholder="${ph}" value="${w}" data-w><input inputmode="numeric" placeholder="${rp}" value="${r}" data-r><input inputmode="numeric" placeholder="${rp}" value="${r2}" data-r2><button class="ck">✓</button></div>`;
+  return `<div class="set ${d ? 'done' : ''}" data-s="${s}"><span class="n">${s + 1}</span><input inputmode="decimal" placeholder="${ph}" value="${w}" data-w><input inputmode="numeric" placeholder="${rp}" value="${r}" data-r><button class="ck">✓</button></div>`; }
+function openEx(i){ cur = i; const e = LIST[i];
+  const hdr = e.meas || e.cardio ? `<div class="hdr one"><span>SET</span><span>${e.cardio ? 'CALS OR DISTANCE' : e.mlbl.toUpperCase()}</span><span></span></div>`
+    : e.lr ? `<div class="hdr lr"><span>SET</span><span>${e.bw ? '+ LB' : 'LB'}</span><span>${e.secs ? 'L SEC' : 'L REPS'}</span><span>${e.secs ? 'R SEC' : 'R REPS'}</span><span></span></div>`
+    : `<div class="hdr"><span>SET</span><span>${e.bw ? '+ LB' : 'LB'}</span><span>REPS</span><span></span></div>`;
+  const lastTxt = e.last ? (e.meas ? e.last.map(x => x + e.meas).join(' · ') : e.last.map(x => `${x} x ${e.lastR || ''}`).join(' · ')) : 'First time on this one';
+  app.innerHTML = `<div class="nav"><button id="back">‹ Workout</button><span class="pos">${i + 1} of ${LIST.length}</span><button id="nx">Next ›</button></div>
+    <div class="exh"><span class="lb">${e.lb}</span><h2>${e.nm}</h2>${e.cue ? `<span class="cue" style="font-size:30px">${e.cue}</span>` : ''}</div>
+    <div class="scheme">${scheme(e)}${e.note ? ' · ' + e.note : ''}</div>
+    ${e.cardio ? `<div class="chips">${['Echo Bike', 'Ski Erg', 'True Form', 'Woodway 4Front', 'Rowing', 'Versa Climber'].map((m, k) => `<button class="${k ? '' : 'on'}">${m}</button>`).join('')}</div>`
+      : `<div class="info">Last: ${lastTxt}${e.start ? `<br><b class="st">Start: ${e.start} lb</b>${e.plus ? ' (+5, you hit every rep)' : ''}` : ''}</div>`}
+    ${e.opts ? `<div class="opts">${e.opts.map((o, k) => `<button class="${k ? '' : 'on'}">${o}</button>`).join('')}</div>` : ''}
+    ${hdr}<div id="sets">${Array.from({ length: e.sets }, (_, s) => setRow(e, s)).join('')}</div>
+    <button class="addset" id="add">+ Add A Set</button>
+    ${e.cardio ? `<div class="info" style="margin-top:12px"><b>When Complete:</b> Arm Or Glute Finisher</div>` : ''}
+    <button class="more" id="more">More: Warm-Up Set · Swap · Note · Video · PRs</button>
+    <button class="next" id="nx2">${i < LIST.length - 1 ? 'Next: ' + LIST[i + 1].nm.split(' ').slice(0, 3).join(' ') + ' ›' : 'Back To Workout'}</button>`;
+  scrollTo(0, 0); $('back').onclick = drawList; $('nx').onclick = $('nx2').onclick = () => i < LIST.length - 1 ? openEx(i + 1) : drawList();
+  $('add').onclick = () => { e.sets++; openEx(i); }; $('more').onclick = moreSheet;
+  app.querySelectorAll('.opts button, .chips button').forEach(b => b.onclick = () => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  app.querySelectorAll('.set').forEach(row => row.querySelector('.ck').onclick = () => { const s = +row.dataset.s;
+    if (e.done[s]) { e.done[s] = null; row.classList.remove('done'); return; }
+    const W = row.querySelector('[data-w]'), R = row.querySelector('[data-r]'), R2 = row.querySelector('[data-r2]');
+    const w = W.value || (W.placeholder === 'BW' || isNaN(+W.placeholder) ? '' : W.placeholder), r = R ? (R.value || R.placeholder) : '', r2 = R2 ? (R2.value || R2.placeholder) : '';
+    W.value = w; if (R) R.value = r; if (R2) R2.value = r2; e.done[s] = { w, r, r2 }; row.classList.add('done');
+    if (!e.meas && !e.cardio && +w && +r) total += +w * (+r + (+r2 || 0)) * (/e\b/.test(e.reps) && !R2 ? 2 : 1);
+    startRest(e.rest); }); }
+function startRest(sec){ clearInterval(timer); left = sec; const full = sec; $('rest').classList.remove('hidden');
+  const tick = () => { $('rt').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; $('rb').style.width = (left / full * 100) + '%';
+    if (left <= 0) { clearInterval(timer); $('rest').classList.add('hidden'); toast('Rest done. Next set.'); } left--; };
+  tick(); timer = setInterval(tick, 1000); }
+$('r15').onclick = () => { left += 15; }; $('rs').onclick = () => { clearInterval(timer); $('rest').classList.add('hidden'); };
+function moreSheet(){ $('sheetIn').innerHTML = ['+ Warm-Up Set', '⇄ Swap Exercise', '✎ Setup Note', '▶ Demo Video', '🔥 My PRs On This Lift'].map(x => `<button>${x}</button>`).join('') + '<button class="x">Close</button>';
+  $('sheet').classList.remove('hidden'); $('sheetIn').querySelectorAll('button').forEach(b => b.onclick = () => { $('sheet').classList.add('hidden'); if (!b.classList.contains('x')) toast(b.textContent.replace(/^\W+/, '') + ' opens here in the real app'); }); }
+$('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').classList.add('hidden'); };
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+function finish(){ const sets = LIST.reduce((a, e) => a + e.done.filter(Boolean).length, 0);
+  app.innerHTML = `<h1>Nice Work, Rich</h1><div class="sub">Monday · Week 1</div><div class="sum"><div><span>Total Moved Today</span><b class="big">${total.toLocaleString()} lb</b></div><div><span>Sets Logged</span><b>${sets}</b></div><div><span>New PRs</span><b>Show here</b></div></div>
+    <button class="fin" id="again">Save Workout</button><button class="more" id="back2">Back To Workout</button>`;
+  $('again').onclick = () => toast('Preview only: nothing was saved'); $('back2').onclick = drawList; }
+drawList();
+</script></body></html>
