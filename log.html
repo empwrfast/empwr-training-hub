@@ -684,7 +684,7 @@ async function openSwap(card){ const old = card.querySelector('.swp'); if (old) 
 
 function drawSwap(card){ const st = card._ms, p = card.querySelector('.swp'), q = st.q.toLowerCase(), fam = FAMS.find(f => f.name === st.fam), arm = ARM_FAM[st.fam];
   const list = LIB.filter(e => (arm ? armMatch(st.fam, e.name) : (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name))))
-    && (arm || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
+    && (arm || /^Mobility/i.test(st.fam) || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
   p.querySelector('.alts').innerHTML = list.length ? list.map(e => `<button data-alt="${e.id}" class="${st.alt === e.id ? 'on' : ''}">${escS(e.name)}</button>`).join('') : '<div style="font-size:13px;opacity:.7">No matches. Try Both or clear the search.</div>'; }
 
 document.addEventListener('click', async e => {

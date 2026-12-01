@@ -550,7 +550,7 @@ function openMod(row){
 function drawAlts(row){ const st = row._ms, mp = row.querySelector('.mp'), q = st.q.toLowerCase();
   const fam = FAMS.find(f => f.name === st.fam), arm = ARM_FAM[st.fam];
   const list = LIB.filter(e => (arm ? armMatch(st.fam, e.name) : (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name))))
-    && (arm || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
+    && (arm || /^Mobility/i.test(st.fam) || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
   mp.querySelector('.alts').innerHTML = list.length ? list.map(e => `<button data-alt="${e.id}" class="${st.alt === e.id ? 'on' : ''}">${esc(e.name)}</button>`).join('')
     : '<div style="font-size:13px;color:var(--mute)">No matches. Try Both or clear the search.</div>'; }
 
