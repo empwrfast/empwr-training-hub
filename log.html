@@ -104,6 +104,10 @@ body{max-width:900px}
 .weekSel,.blockSel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
+#ppl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+#ppl button{font-family:'Bebas Neue';font-size:20px;letter-spacing:.04em;padding:9px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+#ppl button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+#ppl button.add{border-style:dashed;color:var(--mute)}
 </style></head>
 <body>
 <header>
@@ -111,6 +115,8 @@ body{max-width:900px}
   <img class="logo-white" src="empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training">
   <button id="toggle">☀️</button>
 </header>
+
+<div id="ppl" class="hidden"></div>
 
 <!-- STEP 1: WHO -->
 <section id="stepWho">
@@ -349,7 +355,7 @@ let t; $('search').oninput = e => { clearTimeout(t); t = setTimeout(async()=>{
   const { data } = await sb.from('members').select('id,first_name,last_name')
     .eq('active',true).or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`).limit(8);
   $('results').innerHTML = (data||[]).map(m=>`<button class="main" style="background:var(--onyx)" data-id="${m.id}" data-n="${m.first_name}">${m.first_name} ${m.last_name}</button>`).join('');
-  $('results').querySelectorAll('button').forEach(b=>b.onclick=()=>{ member={id:b.dataset.id,first:b.dataset.n}; pinGate(member).then(ok => ok && startReady()); });
+  $('results').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const had = PPL.findIndex(p => p.member.id === b.dataset.id); if (had >= 0) { restoreP(had); return; } parkCur(); resetP(); member={id:b.dataset.id,first:b.dataset.n}; pinGate(member).then(ok => ok && startReady()); });
 },250); };
 
 // PIN on the shared iPad: first time a member sets a 4-digit PIN, after that they punch it in.
@@ -593,9 +599,10 @@ async function loadSession(){
   if (!$('wtotal')) $('saveBtn').insertAdjacentHTML('beforebegin','<div id="wtotal"></div>');
   updVol();
   show('stepSession');
+  regP();
 }
 
-$('saveBtn').onclick = async () => {
+async function saveSession(){
   $('saveBtn').disabled = true;
   const extra = { warmup: wuStatus, warmup_sets: [], cardio: [] };
   document.querySelectorAll('.ex').forEach(card=>{ const it = items[+card.dataset.idx];
@@ -633,9 +640,30 @@ $('saveBtn').onclick = async () => {
   $('saved').innerHTML = `<h3>Saved. Nice Work, ${member.first}.</h3>` +
     (vs.total ? `<div class="sumbox"><div class="sumh">Your Lift Summary</div>${vs.rows.map(r=>`<div class="sumr"><span>${r.name}</span><b>${fmt(r.lb)} lb</b></div>`).join('')}<div class="sumr tot"><span>Total Moved Today</span><b>${fmt(vs.total)} lb</b></div></div>` : '') +
     (newPr && newPr.filter(p => prShow((p.exercises||{}).name, p)).length ? newPr.filter(p => prShow((p.exercises||{}).name, p)).map(p=>`<div class="pr">🔥 New ${MEAS((p.exercises||{}).name) ? 'Max Watts' : label[p.pr_type]} PR: ${p.exercises.name} ${MEAS((p.exercises||{}).name) ? measTxt(MEAS((p.exercises||{}).name), p.value) : p.value}</div>`).join('') : '<div>Logged. See you next session.</div>') +
-    `<button class="main sec" onclick="showProgress('stepSession')">See My Progress</button><button class="main" onclick="location.reload()">Next Person</button>`;
+    `<button class="main sec" onclick="showProgress('stepSession')">See My Progress</button><button class="main" onclick="donePerson()">${PPL.length > 1 ? 'Back To The Group' : 'Next Person'}</button>`;
   $('saved').classList.remove('hidden'); $('saveBtn').classList.add('hidden');
-};
+}
+document.addEventListener('click', e => { const b = e.target.closest('#saveBtn'); if (b && !b.disabled) saveSession(); });
+
+// ===== Several people on one iPad =====
+// Each person who signs in gets a tab at the top. Their session (and anything typed in it) stays parked while
+// someone else logs, and each person saves on their own.
+const SESS_TPL = $('stepSession').innerHTML;
+const PPL = []; let curP = -1;
+const snapP = () => ({ member, readiness, rule, items, last, prs, lastSets, wk1Max, lastNote, optId, wuStatus });
+function applyP(s){ ({ member, readiness, rule, items, last, prs, lastSets, wk1Max, lastNote, optId, wuStatus } = s); }
+function resetP(){ wuStatus = {}; Object.keys(vals).forEach(k => delete vals[k]); }
+function parkCur(){ if (curP < 0 || !PPL[curP]) return; const p = PPL[curP], sec = $('stepSession'); p.st = snapP(); p.frag = document.createDocumentFragment();
+  while (sec.firstChild) p.frag.appendChild(sec.firstChild); sec.innerHTML = SESS_TPL; curP = -1; drawPpl(); }
+function restoreP(i){ if (i === curP) { show('stepSession'); return; } parkCur(); const p = PPL[i], sec = $('stepSession'); if (!p || !p.frag) return;
+  sec.innerHTML = ''; sec.appendChild(p.frag); p.frag = null; applyP(p.st); curP = i; show('stepSession'); drawPpl(); scrollTo(0, 0); }
+function regP(){ let i = PPL.findIndex(p => p.member.id === member.id); if (i < 0) { PPL.push({ member: { ...member } }); i = PPL.length - 1; } curP = i; drawPpl(); }
+function addPerson(){ parkCur(); $('search').value = ''; $('results').innerHTML = ''; show('stepWho'); drawPpl(); scrollTo(0, 0); }
+function donePerson(){ if (curP >= 0) PPL.splice(curP, 1); curP = -1; $('stepSession').innerHTML = SESS_TPL;
+  if (PPL.length) restoreP(0); else location.reload(); }
+function drawPpl(){ const el = $('ppl'); el.classList.toggle('hidden', !PPL.length);
+  el.innerHTML = PPL.map((p, i) => `<button data-p="${i}" class="${i === curP ? 'on' : ''}">${p.member.first}</button>`).join('') + '<button class="add" data-add="1">+ Add Person</button>';
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => restoreP(+b.dataset.p)); el.querySelector('[data-add]').onclick = addPerson; }
 
 // done sets: once the member touches a set (types, taps − / +, or Autofill) and it has reps plus a weight (or BW), the row goes dark so it's clear it's logged
 function markDone(){ document.querySelectorAll('.set').forEach(b => { const w = b.querySelector('[data-w]'), r = b.querySelector('[data-r]'), r2 = b.querySelector('[data-r2]'); if (!w || !r) return;
