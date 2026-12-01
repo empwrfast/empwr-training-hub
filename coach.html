@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=3e5cf9b"></script>
+<script src="fw.js?v=arm1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -514,7 +514,7 @@ function totals(){ document.querySelectorAll('.ex').forEach(card => { const m = 
 
 // ===== MODIFY (tool, swap, reps, why) =====
 let LIB = [], FAMS = [];
-const TOOLS = ['DB', 'KB', 'Straight Bar', 'SSB', 'Trap Bar', 'Cable', 'Machine', 'Landmine', 'Band', 'Bodyweight', 'Smith'];
+const TOOLS = ['DB', 'KB', 'Straight Bar', 'SSB', 'Trap Bar', 'Cable', 'ANCORE X', 'Rope', 'Bar', 'Handle', 'Machine', 'Landmine', 'Band', 'Bodyweight', 'Smith'];
 const WHY = ['Knee Pain', 'Low Back', 'Shoulder', 'Hip', 'Wrist / Elbow', 'Equipment Busy', 'Did It Already', 'Regression', 'Progression', 'Other'];
 // knee pain: go hinge; low back: go single leg; everything else keeps the same pattern
 const WHY_FAM = { 'Knee Pain': 'Hinge', 'Low Back': 'Single Leg' };
@@ -537,7 +537,7 @@ function openMod(row){
     <div><div class="lab">Tool Used</div><div class="pills" data-g="tool">${TOOLS.map(t => pill('v', t, st.tool === t)).join('')}</div></div>
     <div><div class="lab">Why The Change</div><div class="pills" data-g="why">${WHY.map(t => pill('v', t, st.why === t)).join('')}</div></div>
     <div><div class="lab">Swap Exercise (optional)</div>
-      <div class="pills" data-g="fam">${FAMS.filter(f => !/Sprint/i.test(f.name)).map(f => pill('v', f.name, st.fam === f.name)).join('')}</div>
+      <div class="pills" data-g="fam">${FAMS.filter(f => !/Sprint/i.test(f.name)).map(f => pill('v', f.name, st.fam === f.name)).join('')}${Object.keys(ARM_FAM).map(g => pill('v', g, st.fam === g)).join('')}</div>
       <div class="pills" data-g="side" style="margin-top:6px">${['Bilateral', 'Unilateral', 'Both'].map(t => pill('v', t, st.side === t)).join('')}</div>
       <input class="aq" placeholder="Search exercises" style="margin-top:8px" autocomplete="off">
       <div class="alts" style="margin-top:6px"></div></div>
@@ -548,9 +548,9 @@ function openMod(row){
   drawAlts(row); }
 
 function drawAlts(row){ const st = row._ms, mp = row.querySelector('.mp'), q = st.q.toLowerCase();
-  const fam = FAMS.find(f => f.name === st.fam);
-  const list = LIB.filter(e => (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name)))
-    && (st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
+  const fam = FAMS.find(f => f.name === st.fam), arm = ARM_FAM[st.fam];
+  const list = LIB.filter(e => (arm ? armMatch(st.fam, e.name) : (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name))))
+    && (arm || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
   mp.querySelector('.alts').innerHTML = list.length ? list.map(e => `<button data-alt="${e.id}" class="${st.alt === e.id ? 'on' : ''}">${esc(e.name)}</button>`).join('')
     : '<div style="font-size:13px;color:var(--mute)">No matches. Try Both or clear the search.</div>'; }
 

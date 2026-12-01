@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=3e5cf9b"></script>
+<script src="fw.js?v=arm1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -648,7 +648,7 @@ new MutationObserver(mdQ).observe(document.body, { childList: true, subtree: tru
 
 // ===== SWAP: members can change the exercise, same panel as the Coach Board =====
 let LIB = null, FAMS = [];
-const TOOLS = ['DB', 'KB', 'Straight Bar', 'SSB', 'Trap Bar', 'Cable', 'Machine', 'Landmine', 'Band', 'Bodyweight', 'Smith'];
+const TOOLS = ['DB', 'KB', 'Straight Bar', 'SSB', 'Trap Bar', 'Cable', 'ANCORE X', 'Rope', 'Bar', 'Handle', 'Machine', 'Landmine', 'Band', 'Bodyweight', 'Smith'];
 const WHY = ['Knee Pain', 'Low Back', 'Shoulder', 'Hip', 'Wrist / Elbow', 'Equipment Busy', 'Did It Already', 'Regression', 'Progression', 'Other'];
 const WHY_FAM = { 'Knee Pain': 'Hinge', 'Low Back': 'Single Leg' };   // knee pain: go hinge; low back: go single leg
 const UNI = /\b(SL|SA|SINGLE|1\s*-?\s*(ARM|LEG)|SPLIT|LUNGE|STEP|RFE|BULGARIAN|1\/2|HALF KNEEL|KNEELING|STAGGER|OFFSET|SUITCASE|EACH|ALT|ALTERNATING|PISTOL|SKATER|B\s*-?\s*STANCE|KICKSTAND|COPENHAGEN|UNILATERAL)\b/i;
@@ -673,7 +673,7 @@ async function openSwap(card){ const old = card.querySelector('.swp'); if (old) 
     sets: m.sets || card.querySelectorAll('.set').length, reps: m.reps || (card.querySelector('[data-r]') || {}).value || '', note: m.note || '' };
   card.querySelector('.swapb').insertAdjacentHTML('afterend', `<div class="swp">
     <div><div class="lab">Why The Change</div><div class="pills" data-g="why">${WHY.map(t => spill(t, st.why === t)).join('')}</div></div>
-    <div><div class="lab">Swap To</div><div class="pills" data-g="fam">${FAMS.filter(f => !/Sprint/i.test(f.name)).map(f => spill(f.name, st.fam === f.name)).join('')}</div>
+    <div><div class="lab">Swap To</div><div class="pills" data-g="fam">${FAMS.filter(f => !/Sprint/i.test(f.name)).map(f => spill(f.name, st.fam === f.name)).join('')}${Object.keys(ARM_FAM).map(g => spill(g, st.fam === g)).join('')}</div>
       <div class="pills" data-g="side" style="margin-top:6px">${['Bilateral', 'Unilateral', 'Both'].map(t => spill(t, st.side === t)).join('')}</div>
       <input class="aq" placeholder="Search exercises" style="margin-top:8px;width:100%" autocomplete="off"><div class="alts" style="margin-top:6px"></div></div>
     <div><div class="lab">Tool Used</div><div class="pills" data-g="tool">${TOOLS.map(t => spill(t, st.tool === t)).join('')}</div></div>
@@ -682,9 +682,9 @@ async function openSwap(card){ const old = card.querySelector('.swp'); if (old) 
     <div class="act"><button class="ok2" style="background:var(--red);color:#fff">Apply</button><button class="clr" style="background:transparent;color:var(--fg);border:1px solid var(--line)">Undo Swap</button></div></div>`);
   drawSwap(card); }
 
-function drawSwap(card){ const st = card._ms, p = card.querySelector('.swp'), q = st.q.toLowerCase(), fam = FAMS.find(f => f.name === st.fam);
-  const list = LIB.filter(e => (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name)))
-    && (st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
+function drawSwap(card){ const st = card._ms, p = card.querySelector('.swp'), q = st.q.toLowerCase(), fam = FAMS.find(f => f.name === st.fam), arm = ARM_FAM[st.fam];
+  const list = LIB.filter(e => (arm ? armMatch(st.fam, e.name) : (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name))))
+    && (arm || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
   p.querySelector('.alts').innerHTML = list.length ? list.map(e => `<button data-alt="${e.id}" class="${st.alt === e.id ? 'on' : ''}">${escS(e.name)}</button>`).join('') : '<div style="font-size:13px;opacity:.7">No matches. Try Both or clear the search.</div>'; }
 
 document.addEventListener('click', async e => {

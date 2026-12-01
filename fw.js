@@ -16,6 +16,11 @@ const measBest = (m, a, b) => a == null ? b : m.k === 'time' ? Math.min(a, b) : 
 const setTxt = (name, w, r) => { const m = MEAS(name); return m ? measTxt(m, w) : `${+w ? fmtW(w) : 'BW'} × ${r}`; };
 // PRs: watts lifts show only Max Watts; time lifts are tracked as best time on the lift itself (the DB "heaviest" would be the slowest)
 const prShow = (name, p) => { const m = MEAS(name); return !m || (m.k === 'watts' && p.pr_type === 'heaviest'); };
+// Arm swap groups for the Modify / Swap panels (picked by name, no DB family needed)
+const ARM_FAM = { Bicep: /\bCURLS?\b|BICEP|HAMMER/i, Tricep: /TRICEP|SKULL|PRESS\s*-?\s*DOWN|PUSH\s*-?\s*DOWN|\bDIPS?\b|CRUSH PRESS|KICKBACK/i,
+  Shoulder: /SHOULDER|LATERAL RAISE|LAT RAISE|FRONT RAISE|REAR DELT|\bDELT|\b[YTW]\s*-?\s*RAISE|FACE PULL|UPRIGHT|ARNOLD|SCAPTION|CUBAN|EXTERNAL ROT|OVERHEAD (DB |KB )?PRESS|MILITARY|Z\s*-?\s*PRESS/i };
+const ARM_NOT = /LEG\s*CURL|HAMSTRING|NORDIC|ROWER|SLIDE ?BOARD|GLIDER|STABILITY BALL|SWISS|HIP|GLUTE|SLED|MARCH|SKIP/i;
+const armMatch = (g, n) => !!ARM_FAM[g] && ARM_FAM[g].test(n || '') && !ARM_NOT.test(n || '');
 // arm workouts offered at the end of every session, next to the cardio choices. Add more here.
 const ARMS = [{ name: 'Arm Farm 7 Exercise Circuit', video: 'https://youtu.be/9QGdVTqBz6I' },
   { name: 'Iso Ladder 1 To 7 (Biceps, Triceps, Shoulders, Glutes)', video: 'https://youtu.be/6DLPX4OM2OM', how: '1 rep + 1s hold, 2 reps + 2s hold, 3 reps + 3s hold, up to 7 reps + 7s hold. Best for biceps; works for triceps, shoulders and glute exercises.' },
