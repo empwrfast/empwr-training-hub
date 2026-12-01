@@ -4,7 +4,7 @@
 <title>EMPWR Today's Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=arm2"></script>
+<script src="fw.js?v=sug1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -272,7 +272,7 @@ const pad = n => String(n).padStart(2,'0');
 const titleCase = s => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&)(\w)/g,(m,a,b)=>a+b.toUpperCase()) : s;
 const scheme = r => { const reps = String(r.reps||'').split('|').pop().trim();
   if (r.max_30) return `2 x ${r.max_base || 6}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb`;
-  if (/MAX/i.test(reps) && /wk\s*1/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6}, 1 x MAX @ Wk 1 Top Weight`;
+  if (/MAX/i.test(reps) && /wk\s*1/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6}, 1 x MAX @ Wk 1 Or 2 Top Weight`;
   return r.sets ? (reps ? `${r.sets} x ${reps}` : `${r.sets} set${r.sets>1?'s':''}`) : reps; };
 let pages = [], pageIdx = 0, sessionId = null, curSlot = null; let curWeek = null;
 
@@ -356,7 +356,7 @@ function draw(){
     const rg = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i);
     const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);
     const lo = rg ? +rg[1] : Math.round((it.max_base || 6) * 1.5), hi = rg ? +rg[2] : lo + 2;
-    return `Use Your Week 1 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || 6}, Then 1 x Max Reps (Min ${lo}, Max ${hi})${uni ? '. One Side, Go Do The Rest, Then Come Back For The Other Side' : ''}.`; };
+    return `Use Your Week 1 Or Week 2 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || 6}, Then 1 x Max Reps (Min ${lo}, Max ${hi})${uni ? '. One Side, Go Do The Rest, Then Come Back For The Other Side' : ''}.`; };
   const pg = pages[pageIdx];
   el.classList.toggle('many', pg.items.length > 6 && pg.nm !== 'RELEASE' && !/^RESILIENCY/i.test(pg.nm));
   el.innerHTML =

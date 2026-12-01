@@ -21,6 +21,14 @@ const ARM_FAM = { Bicep: /\bCURLS?\b|BICEP|HAMMER/i, Tricep: /TRICEP|SKULL|PRESS
   Shoulder: /SHOULDER|LATERAL RAISE|LAT RAISE|FRONT RAISE|REAR DELT|\bDELT|\b[YTW]\s*-?\s*RAISE|FACE PULL|UPRIGHT|ARNOLD|SCAPTION|CUBAN|EXTERNAL ROT|OVERHEAD (DB |KB )?PRESS|MILITARY|Z\s*-?\s*PRESS/i };
 const ARM_NOT = /LEG\s*CURL|HAMSTRING|NORDIC|ROWER|SLIDE ?BOARD|GLIDER|STABILITY BALL|SWISS|HIP|GLUTE|SLED|MARCH|SKIP/i;
 const armMatch = (g, n) => !!ARM_FAM[g] && ARM_FAM[g].test(n || '') && !ARM_NOT.test(n || '');
+// Suggested first working set: last time's first set, +5 lb if every set at that weight hit today's target reps,
+// then adjusted for how they feel today (readiness %). Rounded to 5 lb.
+const repTarget = t => { const s = String(t || ''), m = s.match(/(\d+)\s*-\s*(\d+)/); return m ? +m[2] : (parseInt(s) || 0); };
+const progHit = (L, target) => { const t = repTarget(target), ws = (L || []).map(x => +x.weight || 0).filter(w => w > 0 && !isInertia(w)); if (!t || !ws.length) return false;
+  const top = Math.max(...ws); return (L || []).filter(x => +x.weight === top).every(x => +x.reps >= t); };
+const startW = (L, target, pct = 1) => { const ws = (L || []).map(x => +x.weight || 0).filter(w => w > 0 && !isInertia(w)); if (!ws.length) return 0;
+  const w0 = ws[0], top = Math.max(...ws); return Math.round(((progHit(L, target) ? w0 + 5 : w0) * pct) / 5) * 5; };
+const RCOL = { Green: '#2FA84F', Yellow: '#C9951A', Orange: '#F07A3C', Red: '#E5484D' };
 // arm workouts offered at the end of every session, next to the cardio choices. Add more here.
 const ARMS = [{ name: 'Arm Farm 7 Exercise Circuit', video: 'https://youtu.be/9QGdVTqBz6I', list: ['7 exercises back to back, same pair of DBs the whole time. Do not put them down', '10 reps each, 2 to 3 rounds', 'Watch the video for the 7 exercises'] },
   { name: 'Iso Ladder 1 To 7 (Biceps, Triceps, Shoulders, Glutes)', video: 'https://youtu.be/6DLPX4OM2OM', how: '1 rep + 1s hold, 2 reps + 2s hold, 3 reps + 3s hold, up to 7 reps + 7s hold. Best for biceps; works for triceps, shoulders and glute exercises.',

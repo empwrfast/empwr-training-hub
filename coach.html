@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=arm2"></script>
+<script src="fw.js?v=sug1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -321,17 +321,24 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
   const mx = isMax(it), W1 = (wk1[p.id] || {})[exIdOf(it, oi)];
   const w = s => { if (mx && W1) return it.max_30 && s === n - 1 ? Math.max(0, W1 - 10) : W1; if (!L) return ''; const x = L[s] || L[L.length - 1]; return x && x.weight ? +x.weight : ''; };
   const r = md.bw ? '' : (parseInt(repsOf(it)) || '');
-  const base = mx ? (it.max_base || (L && L[0] ? +L[0].reps : MAX_BASE)) : MAX_BASE, rg = maxRange(it, base);
+  const base = mx ? (it.max_base || MAX_BASE) : MAX_BASE, rg = maxRange(it, base);
   const rAt = s => md.bw ? '' : !mx ? r : s < n - 1 ? base : '';
   const box = s => setBox(s + 1, w(s), rAt(s), md).replace(mx && s === n - 1 ? /placeholder="reps"/g : /$^/, it.max_30 ? 'placeholder="30s"' : `placeholder="${rg[0]}-${rg[1]}" data-min="${rg[0]}"`);
-  return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw)}</small></div>
+  return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw)}</small>${sugHtml(p, it, L, md, mx)}</div>
     <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it)}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 // Echo Bike Sprint = max watts, Ski Erg = time per rep. One box per set, no reps.
 function measRow(p, it, n, L, ms){ const lx = s => L && (L[s] || L[L.length - 1]);
   const box = s => `<div class="st"><span>${s + 1}</span><input type="number" inputmode="decimal" step="any" placeholder="${lx(s) ? +lx(s).weight : ''}" data-w title="${ms.lbl}"><i>${ms.u}</i><input type="hidden" data-r value="1">${s > 0 ? '<i class="xs" title="Remove this set">✕</i>' : ''}</div>`;
   return `<div class="mrow" data-m="${p.id}" data-o="0"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${L ? 'Last: ' + L.map(x => measTxt(ms, x.weight)).join(', ') : 'No history yet'}</small></div>
     <div><div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
-async function loadHist(memberIds){ const ids = [...new Set(items.flatMap(i => [i.exercise_id, ...(optsOf(i) || []).map(o => o.id)]).filter(Boolean))]; if (!ids.length || !memberIds.length) return;
+let RD = {};   // RD[member] = today's readiness rule from their iPad check-in (Green / Yellow / Orange / Red)
+async function loadReady(ids){ const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
+  const [{ data: ck }, { data: rr }] = await Promise.all([sb.from('readiness_checkins').select('*').in('member_id', ids).in('checkin_date', days), sb.from('readiness_rules').select('*')]);
+  (ck || []).forEach(c => { const r = (rr || []).find(x => c.score >= x.min_score && c.score <= x.max_score); if (r) RD[c.member_id] = r; }); }
+const sugHtml = (p, it, L, md, mx) => { const rd = RD[p.id], pct = rd ? rd.load_pct / 100 : 1, sw = mx || md.bw ? 0 : startW(L, repsOf(it), pct);
+  return (rd ? `<small style="color:${RCOL[rd.label] || 'inherit'};font-weight:700">Feels ${rd.label}${rd.load_pct < 100 ? `, ${100 - rd.load_pct}% lighter` : ''}</small>` : '')
+    + (sw ? `<small style="color:var(--fg);font-weight:700">Start: ${sw} lb${progHit(L, repsOf(it)) ? ' (+5)' : ''}</small>` : ''); };
+async function loadHist(memberIds){ try { await loadReady(memberIds); } catch (e) {} const ids = [...new Set(items.flatMap(i => [i.exercise_id, ...(optsOf(i) || []).map(o => o.id)]).filter(Boolean))]; if (!ids.length || !memberIds.length) return;
   const { data: hist } = await sb.from('set_logs').select('member_id,exercise_id,set_number,weight,reps,workout_log_id,created_at')
     .in('member_id', memberIds).in('exercise_id', ids).order('created_at', { ascending: false }).limit(3000);
   const wlOf = {};
@@ -340,7 +347,7 @@ async function loadHist(memberIds){ const ids = [...new Set(items.flatMap(i => [
     if (wlOf[k] === r.workout_log_id) ((last[r.member_id] ||= {})[r.exercise_id] ||= []).push(r); });
   memberIds.forEach(id => Object.values(last[id] || {}).forEach(a => a.sort((x, y) => x.set_number - y.set_number)));
   const wk = baseWeek || (items[0] && items[0].week) || 1, d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7) - 7 * (wk - 1));
-  const d1 = new Date(d0); d1.setDate(d1.getDate() + 7);
+  const d1 = new Date(d0); d1.setDate(d1.getDate() + 14);   // weeks 1 and 2: their top weight from either
   (hist || []).forEach(r => { const t = new Date(r.created_at); if (t >= d0 && t < d1) { const o = (wk1[r.member_id] ||= {}); o[r.exercise_id] = Math.max(o[r.exercise_id] || 0, +r.weight); } }); }
 // late arrival: search, then add their row under every exercise
 let lt; $('late').oninput = e => { clearTimeout(lt); lt = setTimeout(async () => {
@@ -370,7 +377,7 @@ const maxRange = (it, base) => { const m = repsOf(it).match(/MAX\s*(\d+)\s*-\s*(
 const multOf = it => /\de\b/i.test(repsOf(it)) || (isMax(it) && UNI_RX.test(it.exercise || '')) ? 2 : 1;
 const volOf = (L, m) => (L || []).reduce((a, x) => a + (+x.weight || 0) * (+x.reps || 0), 0) * m;
 let wk1 = {};   // wk1[member][exercise] = top weight in week 1 of this block
-const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : isMax(it) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets > 1 ? 's' : ''}`) : repsOf(it);
+const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : isMax(it) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets > 1 ? 's' : ''}`) : repsOf(it);
 const isCardio = it => /^RESILIENCY/i.test((it.intensity || '').trim()) && !!(it.exercise || '').trim();
 // default distance unit per machine at EMPWR
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
@@ -431,7 +438,7 @@ async function load(){
   const card = idx => { const it = items[idx], mult = multOf(it), rg = maxRange(it, it.max_base);
     return `<div class="card ex" data-idx="${idx}" data-mult="${mult}">
       <div class="exhead">${isCardio(it) ? `<h3>Choose Your Machine <span style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:600;color:var(--mute)">${esc(cardioTask(it.exercise))}</span></h3>` : `<h3><span class="lbl">${esc(it.tempo || '')}</span>${esc(it.exercise)}${it.cue ? `<span class="cue">${it.cue}</span>` : ''}</h3><b>${esc(schemeOf(it))}</b>`}</div>
-      ${it.max_30 ? `<div class="rule">Week 1 Top Weight. 2 x ${it.max_base || MAX_BASE}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb${mult === 2 ? '. Each Side' : ''}.</div>` : isMax(it) ? `<div class="rule">Week 1 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, Then 1 x Max Reps (Min ${rg[0]}, Max ${rg[1]})${mult === 2 ? '. Each Side' : ''}.</div>` : ''}
+      ${it.max_30 ? `<div class="rule">Week 1 Top Weight. 2 x ${it.max_base || MAX_BASE}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb${mult === 2 ? '. Each Side' : ''}.</div>` : isMax(it) ? `<div class="rule">Week 1 Or Week 2 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, Then 1 x Max Reps (Min ${rg[0]}, Max ${rg[1]})${mult === 2 ? '. Each Side' : ''}.</div>` : ''}
       ${picked.length > 1 ? '<button class="fille" title="Copy the first filled-in person to everyone (only empty boxes)">Apply To Everyone ↓</button>' : ''}
       ${picked.map(p => isCardio(it) ? cardioRow(p, it) : rowHtml(p, it)).join('')}
     </div>`; };
