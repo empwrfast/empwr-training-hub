@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ESD Program">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12161F">
+<title>EMPWR ESD Program</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Rich's coaching clipboard, terse, one job per screen
+   IDEA: a bike head unit: today's session up top, big timer, one button
+   PICTURE: the live interval ring with rep counter
+   COLOUR and TYPE: EMPWR onyx, red, white; Bebas Neue, Mr Dafoe, Montserrat
+   LAYOUT: logo header, today, timer, screen metrics log, progress, week plan, footer mark */
+:root{--onyx:#12161F;--red:#EB5345;--bg:#fff;--card:#f5f5f6;--ink:#12161F;--mute:#5b616b;--line:#e2e3e6;--ok:#1d7a46}
+:root[data-theme=dark]{--bg:#12161F;--card:#1b2030;--ink:#fff;--mute:#a3a9b5;--line:#2a3042;--ok:#4cc38a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+main{max-width:600px;margin:0 auto;padding:14px 16px 30px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.logo{width:120px;color:var(--ink)}.logo svg{display:block;width:100%;height:auto}
+.tog{width:48px;height:48px;padding:0;display:grid;place-items:center;font-size:22px}
+h1{font:400 44px/1 'Bebas Neue',sans-serif;margin:8px 0 0;letter-spacing:.5px}
+.script{font:36px/1 'Mr Dafoe',cursive;color:var(--red);margin:0 0 14px}
+h2{font:400 26px/1.1 'Bebas Neue',sans-serif;margin:0 0 10px;letter-spacing:.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.today{background:var(--onyx);color:#fff;border-color:var(--onyx)}
+.today .k{color:#c9ccd3}
+.k{font-size:13px;color:var(--mute);font-weight:600}
+.tag{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin-bottom:6px}
+button{font:inherit;font-weight:700;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.timer{text-align:center}
+.ring{position:relative;width:min(270px,76vw);aspect-ratio:1;margin:4px auto 10px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.read{position:absolute;inset:0;display:grid;place-content:center}
+.big{font:400 clamp(64px,20vw,92px)/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums}
+.lbl{font:400 26px/1 'Bebas Neue',sans-serif;margin-top:4px;letter-spacing:.5px}
+.rep{color:var(--mute);font-size:14px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+label{display:block;font-size:13px;color:var(--mute);font-weight:600;margin:8px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
+.gate{border-left:5px solid var(--red)}.gate.ready{border-left-color:var(--ok)}
+.week{display:grid;gap:8px}
+.wk{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.wk.now{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.wk h3{font:400 22px/1 'Bebas Neue',sans-serif;margin:0 0 4px;letter-spacing:.5px}
+.wk p{margin:2px 0;font-size:14px}
+.wk b{color:var(--red)}
+.fig{position:relative;height:200px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.sel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.sel button{min-height:40px;font-size:13px;flex:1}
+.sel button.on{background:var(--onyx);color:#fff;border-color:var(--onyx)}
+:root[data-theme=dark] .sel button.on{background:var(--red);border-color:var(--red)}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.hist li:first-child{border-top:0}
+.note{font-size:13px;color:var(--mute)}
+.sm{min-height:36px;padding:0 10px;font-size:13px}
+footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:600px;margin:0 auto}
+.pp{width:120px}.pp svg{display:block;width:100%;height:auto}
+@media(prefers-reduced-motion:reduce){circle{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo" aria-label="EMPWR Fitness and Sports Training"><svg xmlns="http://www.w3.org/2000/svg"  viewBox="0 0 1532.1 840.2"><defs><style>.lg{fill:currentColor;}</style></defs><polygon class="lg" points="260.6 224.2 260.6 640.7 359.4 623.2 359.4 227.5 390.9 257.1 390.9 617.7 489.7 600.3 489.7 204.5 521.2 234.1 521.2 594.7 620 577.3 620 160.8 260.6 224.2"/><polygon class="lg" points="1172.6 63.4 1172.6 459.1 1141.2 429.6 1141.2 68.9 1042.4 86.4 1042.4 482.1 1010.9 452.5 1010.9 91.9 912.1 109.3 912.1 525.8 1271.5 462.4 1271.5 45.9 1172.6 63.4"/><path class="lg" d="M651.5,155.3v416.5l98.9-17.4v-153.6l130.3-23V114.9l-229.1,40.4ZM781.8,344.5l-31.4,40.7v-231.7l31.4,29.6v161.5Z"/><path class="lg" d="M1515.6,265.8l16.5-21.3V0l-229.1,40.4v416.5l98.9-17.4v-138l31.4,29.6v102.8l98.9-17.4v-135.1l-16.5-15.5ZM1433.2,229.6l-31.4,40.7V38.6l31.4,29.6v161.5Z"/><path class="lg" d="M0,270.1v416.5l229.1-40.4v-122.1l-98.9,17.4v71.4l-31.4,40.7v-138l130.3-23V229.7L0,270.1ZM130.3,459.4l-31.4,40.7v-231.7l31.4,29.6v161.5Z"/><path class="lg" d="M0,750l42.2-7.4v15.4l-24.3,4.3v25.8l20.6-3.6v15.2l-20.6,3.6v33.8l-17.9,3.2v-90.2Z"/><path class="lg" d="M75.1,827l-17.5,3.1v-90.2l17.5-3.1v90.2Z"/><path class="lg" d="M136,726.1v15.4l-14.7,2.6v74.8l-18,3.2v-74.8l-14.7,2.6v-15.4l47.4-8.4Z"/><path class="lg" d="M165.3,761.1v50l-15.9,2.8v-90.2l15.8-2.8,20.7,48.4v-52.1l15.9-2.8v90.2l-15.9,2.8-20.6-46.3Z"/><path class="lg" d="M222.9,710.7l42.6-7.5v15.4l-24.6,4.3v21.8l20.7-3.7v15.1l-20.7,3.7v22.6l24.6-4.3v15.4l-42.6,7.5v-90.2Z"/><path class="lg" d="M280.1,775.1l23.5-4.1c.8-.1,1.2-.7,1.2-1.4v-19c0-.7-.4-1.1-1.2-1l-13.9,2.5c-5.6,1-9.6-2.4-9.6-8.1v-33.5c0-5.7,4-10.5,9.6-11.4l32.1-5.7v15.4l-22.6,4c-.7.1-1.2.9-1.2,1.7v18.7c0,.5.5,1.1,1.2,1l13.9-2.4c5.6-1,9.8,2.3,9.8,8v33.9c0,5.7-4.1,10.5-9.8,11.5l-33,5.8v-15.8Z"/><path class="lg" d="M337.5,764.9l23.5-4.1c.8-.1,1.2-.7,1.2-1.4v-19c0-.7-.4-1.1-1.2-1l-13.9,2.5c-5.6,1-9.6-2.4-9.6-8.1v-33.5c0-5.7,4-10.5,9.6-11.4l32.1-5.7v15.4l-22.6,4c-.7.1-1.2.9-1.2,1.7v18.7c0,.5.5,1.1,1.2,1l13.9-2.4c5.6-1,9.8,2.3,9.8,8v33.9c0,5.7-4.1,10.5-9.8,11.5l-33,5.8v-15.8Z"/><path class="lg" d="M472.1,757l-17.9,3.2v-24.8l-14.3,2.5v24.8l-17.9,3.2v-80.4c0-5.7,3.9-10.4,9.6-11.4l30.7-5.4c5.7-1,9.7,2.3,9.7,8v80.4ZM454.2,720.3v-33.1c0-1.3-1.1-2-2.4-1.7l-9.6,1.7c-1.3.2-2.3,1.3-2.3,2.5v33.1l14.3-2.5Z"/><path class="lg" d="M508.3,700.6v50l-15.9,2.8v-90.2l15.8-2.8,20.7,48.4v-52.1l15.9-2.8v90.2l-15.9,2.8-20.6-46.3Z"/><path class="lg" d="M602.1,643.9c8.4-1.5,14.6,3.6,14.6,12v60.9c0,8.5-6.1,15.8-14.6,17.3l-36.2,6.4v-90.2l36.2-6.4ZM598.6,663.6c0-2.3-1.5-3.5-3.7-3.1l-10.9,1.9v59.4l10.9-1.9c2.3-.4,3.7-2.3,3.7-4.4v-52Z"/><path class="lg" d="M658.9,708.3l23.5-4.1c.8-.1,1.2-.7,1.2-1.4v-19c0-.7-.4-1.1-1.2-1l-13.9,2.5c-5.6,1-9.6-2.4-9.6-8.1v-33.5c0-5.7,4-10.5,9.6-11.4l32.1-5.7v15.4l-22.6,4c-.7.1-1.2.9-1.2,1.7v18.7c0,.5.5,1.1,1.2,1l13.9-2.4c5.6-1,9.8,2.3,9.8,8v33.9c0,5.7-4.1,10.5-9.8,11.5l-33,5.8v-15.8Z"/><path class="lg" d="M758.7,616.3c6.3-1.1,10.8,2.5,10.8,8.8v44.3c0,6.3-4.5,11.5-10.8,12.6l-21.2,3.7v24.4l-18.2,3.2v-90.2l39.4-6.9ZM750.3,668.5c.5,0,1.1-.9,1.1-1.4v-32.9c0-.7-.5-1.2-1.1-1.1l-12.8,2.3v35.4l12.8-2.3Z"/><path class="lg" d="M826.1,603.8c5.7-1,9.7,2.3,9.7,8v71.6c0,5.7-4,10.5-9.7,11.5l-31.5,5.6c-5.9,1-9.8-2.3-9.8-8v-71.6c0-5.7,3.9-10.4,9.8-11.5l31.5-5.6ZM817.9,621.9c0-.8-.7-1.3-1.1-1.3l-13,2.3c-.7.1-.9,1.1-.9,1.6v58c0,.5.4,1.1.9,1l13-2.3c.4,0,1.1-.7,1.1-1.4v-58Z"/><path class="lg" d="M896.1,592c6.3-1.1,10.6,2.5,10.6,8.8v39.3c0,5.5-3.2,10.1-8.1,11.9l8.4,28.3-17.8,3.1-8.2-28.1-6.8,1.2v29.5l-18,3.2v-90.2l39.9-7ZM888.9,610c0-.7-.5-1.2-1.1-1.1l-13.6,2.4v30.7l13.6-2.4c.5,0,1.1-.9,1.1-1.4v-28.2Z"/><path class="lg" d="M965.7,579.8v15.4l-14.7,2.6v74.8l-18,3.2v-74.8l-14.7,2.6v-15.4l47.4-8.4Z"/><path class="lg" d="M976.2,652.3l23.5-4.1c.8-.1,1.2-.7,1.2-1.4v-19c0-.7-.4-1.1-1.2-1l-13.9,2.5c-5.6,1-9.6-2.4-9.6-8.1v-33.5c0-5.7,4-10.5,9.6-11.4l32.1-5.7v15.4l-22.6,4c-.7.1-1.2.9-1.2,1.7v18.7c0,.5.5,1.1,1.2,1l13.9-2.4c5.6-1,9.8,2.3,9.8,8v33.9c0,5.7-4.1,10.5-9.8,11.5l-33,5.8v-15.8Z"/><path class="lg" d="M1101.4,555.8v15.4l-14.7,2.6v74.8l-18,3.2v-74.8l-14.7,2.6v-15.4l47.4-8.4Z"/><path class="lg" d="M1154.8,546.4c6.3-1.1,10.6,2.5,10.6,8.8v39.3c0,5.5-3.2,10.1-8.1,11.9l8.4,28.3-17.8,3.1-8.2-28.1-6.8,1.2v29.5l-18,3.2v-90.2l39.9-7ZM1147.6,564.4c0-.7-.5-1.2-1.1-1.1l-13.6,2.4v30.7l13.6-2.4c.5,0,1.1-.9,1.1-1.4v-28.2Z"/><path class="lg" d="M1233.9,622.6l-17.9,3.2v-24.8l-14.3,2.5v24.8l-17.9,3.2v-80.4c0-5.7,3.9-10.4,9.6-11.4l30.7-5.4c5.7-1,9.7,2.3,9.7,8v80.4ZM1216,586v-33.1c0-1.3-1.1-2-2.4-1.7l-9.6,1.7c-1.3.2-2.3,1.3-2.3,2.5v33.1l14.3-2.5Z"/><path class="lg" d="M1271.7,616l-17.5,3.1v-90.2l17.5-3.1v90.2Z"/><path class="lg" d="M1308.7,559.5v50l-15.9,2.8v-90.2l15.8-2.8,20.7,48.4v-52.1l15.9-2.8v90.2l-15.9,2.8-20.6-46.3Z"/><path class="lg" d="M1383.7,596.2l-17.5,3.1v-90.2l17.5-3.1v90.2Z"/><path class="lg" d="M1420.7,539.7v50l-15.9,2.8v-90.2l15.8-2.8,20.7,48.4v-52.1l15.9-2.8v90.2l-15.9,2.8-20.6-46.3Z"/><path class="lg" d="M1502.6,520.1l29.5-5.2v15.1l-5.5,1v29.8c0,6.3-4.4,11.5-10.8,12.6l-27.6,4.9c-6.4,1.1-10.7-2.5-10.7-8.8v-69.6c0-6.4,4.3-11.6,10.7-12.7l38.6-6.8v16l-30.2,5.3c-.5,0-1.1.9-1.1,1.7v56.2c0,.8.5,1.2,1.1,1.1l12.4-2.2c.8-.1,1.2-.7,1.2-1.5v-23.1l-7.6,1.3v-15.1Z"/></svg></div><button class="tog" id="tog" aria-label="Switch theme"></button></header>
+<h1>ESD Program</h1>
+<p class="script">Energy System Development</p>
+<p class="note" style="margin:-6px 0 14px">Echo Bike · 4 Week Block</p>
+
+<section class="card today" id="today"></section>
+
+<section class="card timer">
+  <div class="ring">
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/></svg>
+    <div class="read"><div class="big" id="clock">0:00</div><div class="lbl" id="what">Ready</div><div class="rep" id="rep"></div></div>
+  </div>
+  <div class="row"><button class="go" id="start">Start</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
+  <label for="pick">Doing a different session?</label>
+  <select id="pick"></select>
+  <p class="note">Beeps on every change. Volume up.</p>
+</section>
+
+<section class="card">
+  <h2>Punch In The Screen</h2>
+  <p class="note" style="margin-top:0">At the end, copy what the bike screen shows. Leave blank anything it doesn't show.</p>
+  <div class="grid">
+    <div><label for="f_time">Time (min)</label><input id="f_time" type="number" inputmode="decimal"></div>
+    <div><label for="f_dist">Distance (km)</label><input id="f_dist" type="number" inputmode="decimal"></div>
+    <div><label for="f_spd">Avg speed (km/h)</label><input id="f_spd" type="number" inputmode="decimal"></div>
+    <div><label for="f_cal">Calories</label><input id="f_cal" type="number" inputmode="numeric"></div>
+    <div><label for="f_avgw">Avg watts</label><input id="f_avgw" type="number" inputmode="numeric"></div>
+    <div><label for="f_maxw">Max watts</label><input id="f_maxw" type="number" inputmode="numeric"></div>
+    <div><label for="f_rpm">Cadence (RPM)</label><input id="f_rpm" type="number" inputmode="numeric"></div>
+    <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
+    <div id="repsWrap"><label for="f_reps">Reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"></div>
+  </div>
+  <label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select>
+  <button class="go" id="save" style="width:100%;margin-top:14px">Save Session</button>
+  <p class="note" id="saved"></p>
+</section>
+
+<section class="card">
+  <h2>Progress</h2>
+  <div class="sel" id="metSel"></div>
+  <div class="fig" id="fig"><svg id="chart"></svg></div>
+  <p class="note" id="trend"></p>
+</section>
+
+<section class="card gate" id="gate"></section>
+
+<section class="card">
+  <h2>Apple Watch Heart Rate To The Bike</h2>
+  <p class="note" style="margin-top:0">Depends on which screen your Echo Bike has.</p>
+  <ul class="plain">
+    <li><b>Newer M2 monitor:</b> pairs with your Apple Watch directly. Add it as a heart rate sensor in the monitor's sensor menu.</li>
+    <li><b>V3 Connected Console</b> (the 5 x 8 inch LCD): it can't see the watch on its own. Install the free ECHO: Watch Heart Rate Monitor app on your iPhone and watch, start it on the watch, then pair it from the console's heart rate setting.</li>
+    <li><b>Older V2 console:</b> no wireless heart rate. Read your heart rate off the watch and punch it in here.</li>
+  </ul>
+  <p class="note">Either way, start a workout on the watch so heart rate reads live.</p>
+</section>
+
+<section class="card">
+  <h2>The 4 Week Plan</h2>
+  <p class="note" style="margin-top:0">Same days as your runs. Tuesday long, Friday recovery, Saturday intervals. Move up a week only if the morning after stays at 0 or 1.</p>
+  <div class="week" id="plan"></div>
+</section>
+
+<section class="card">
+  <h2>History</h2>
+  <ul class="hist" id="hist"></ul>
+</section>
+
+<section class="card">
+  <h2>The Rules</h2>
+  <ul class="plain">
+    <li>Stay seated. Drive with your arms.</li>
+    <li>Pain above 3 during, back off. Doesn't settle, stop.</li>
+    <li>Morning after worse than 1 or 2, repeat the week.</li>
+    <li>No all out sprints until 2 clean weeks.</li>
+    <li>Rest between reps is easy spinning, never stopped.</li>
+  </ul>
+  <p class="note">Saturday sessions follow the Warriors Alactic Power Card (Coach Ryan Patrick).</p>
+</section>
+</main>
+<footer><div class="pp" aria-label="Pitter Patter Make It Matter"><svg xmlns="http://www.w3.org/2000/svg"  viewBox="0 0 1527.3 949.3"><defs><style>.pp{fill:#EB5345;}</style></defs><path class="pp" d="M32.5,493.6c5.2-14.7,19.2-21.7,33.9-16.5l103.8,36.6c14.7,5.2,21.3,19.4,16.1,34.1l-17.5,49.7,57.2,20.2-15,42.5L0,585.8l32.5-92.2ZM144.3,555.1c.4-1.2-.7-3-1.9-3.5l-76.9-27.1c-1.6-.6-3.6.1-4,1.4l-10.6,30,82.8,29.2,10.6-30Z"/><path class="pp" d="M288.2,486.4l-22.1,37.4-192.6-113.9,22.1-37.4,192.6,113.9Z"/><path class="pp" d="M199.3,238.1l29.1,24.6-23.5,27.9,141.8,119.8-28.9,34.2-141.8-119.8-23.5,27.9-29.1-24.6,75.9-89.9Z"/><path class="pp" d="M317.2,139l23.9,29.7-28.4,22.8,116.2,144.8-34.9,28-116.2-144.8-28.4,22.8-23.9-29.7,91.8-73.7Z"/><path class="pp" d="M365.5,109.1l94.3-47.9,17.3,34-54.4,27.6,24.5,48.2,45.8-23.3,17,33.4-45.8,23.3,25.4,49.9,54.4-27.6,17.3,34-94.3,47.9-101.3-199.5Z"/><path class="pp" d="M622.2,13.9c15.2-3.6,28,4.6,31.6,19.8l22.4,94.8c3.1,13.2-2.3,24.7-13.7,29.8l37.3,67.1-42.9,10.1-36.5-66.6-16.5,3.9,16.8,71.3-43.5,10.3-51.4-217.7,96.5-22.8ZM614.3,58.3c-.4-1.6-2.1-2.9-3.3-2.6l-32.9,7.8,17.5,74.2,32.9-7.8c1.3-.3,2.2-2.2,1.9-3.5l-16.1-68.1Z"/><path class="pp" d="M893,10.6c15.5,1.7,25.5,13.8,23.8,29.3l-11.9,109.4c-1.7,15.5-14.1,25.1-29.6,23.5l-52.4-5.7-6.6,60.3-44.8-4.9L795.8,0l97.2,10.6ZM858.6,133.5c1.3.1,2.8-1.4,3-2.7l8.8-81.1c.2-1.6-1-3.4-2.3-3.6l-31.6-3.4-9.5,87.3,31.6,3.4Z"/><path class="pp" d="M1026.1,283.7l-41.6-15.7,21.8-57.7-33.2-12.5-21.8,57.7-41.6-15.7,70.5-186.7c5-13.3,17.5-19.2,30.9-14.2l71.3,26.9c13.3,5,19.1,17.8,14.1,31.2l-70.5,186.7ZM1019.4,175.7l29-76.9c1.2-3.1-.6-5.9-3.7-7.1l-22.3-8.4c-3.1-1.2-6.1.2-7.1,3l-29,76.9,33.2,12.5Z"/><path class="pp" d="M1253.7,165.7l-21.1,31.8-30.4-20.2-102.6,154.7-37.3-24.7,102.6-154.7-30.4-20.2,21.1-31.8,98.1,65Z"/><path class="pp" d="M1365.8,271.5l-26.8,27.1-25.9-25.6-130.4,132.1-31.8-31.4,130.4-132.1-25.9-25.6,26.8-27.1,83.7,82.7Z"/><path class="pp" d="M1401,315.9l58.5,88.1-31.8,21.1-33.7-50.8-45,29.9,28.4,42.8-31.2,20.7-28.4-42.8-46.7,31,33.7,50.8-31.8,21.1-58.5-88.1,186.4-123.8Z"/><path class="pp" d="M1525.5,559.8c5.3,14.6-1.3,28.3-16,33.7l-91.6,33.3c-12.8,4.6-24.8.6-31.2-10.2l-62.3,44.9-15.1-41.4,61.9-44-5.8-15.9-68.8,25-15.3-42,210.2-76.5,33.9,93.1ZM1480.4,557.1c1.6-.6,2.7-2.4,2.2-3.6l-11.6-31.8-71.6,26.1,11.6,31.8c.4,1.2,2.5,1.9,3.7,1.5l65.7-23.9Z"/><path class="pp" d="M482.9,525.1v129.6h-40.8v-223.7h42.1l36.1,105.7,34.5-105.7h44.1v223.7h-42.4v-130.6l-28.5,77.6h-16.6l-28.5-76.6Z"/><path class="pp" d="M773.6,654.7h-44.4v-61.6h-35.5v61.6h-44.4v-199.5c0-14.3,9.6-24.2,23.9-24.2h76.2c14.2,0,24.2,9.9,24.2,24.2v199.5ZM729.2,555.9v-82.2c0-3.3-2.7-5.3-6-5.3h-23.9c-3.3,0-5.6,2.3-5.6,5.3v82.2h35.5Z"/><path class="pp" d="M915.1,654.7l-36.8-85.8-9.9,14.9v70.9h-44.4v-223.7h44.4v93.5l45.1-93.5h47.1l-52,102.8,54,121h-47.4Z"/><path class="pp" d="M995.3,430.9h105.7v38.1h-61v54h51.4v37.5h-51.4v56h61v38.1h-105.7v-223.7Z"/><path class="pp" d="M207.5,949.3h-43.4v-223.7h43.4v223.7Z"/><path class="pp" d="M358.6,725.6v38.1h-36.5v185.6h-44.7v-185.6h-36.5v-38.1h117.7Z"/><path class="pp" d="M494.8,819.7v129.6h-40.8v-223.7h42.1l36.1,105.7,34.5-105.7h44.1v223.7h-42.4v-130.6l-28.5,77.6h-16.6l-28.5-76.6Z"/><path class="pp" d="M785.5,949.3h-44.4v-61.6h-35.5v61.6h-44.4v-199.5c0-14.3,9.6-24.2,23.9-24.2h76.2c14.2,0,24.2,9.9,24.2,24.2v199.5ZM741.1,850.5v-82.2c0-3.3-2.7-5.3-6-5.3h-23.9c-3.3,0-5.6,2.3-5.6,5.3v82.2h35.5Z"/><path class="pp" d="M934.7,725.6v38.1h-36.5v185.6h-44.7v-185.6h-36.5v-38.1h117.7Z"/><path class="pp" d="M1066.9,725.6v38.1h-36.5v185.6h-44.7v-185.6h-36.5v-38.1h117.7Z"/><path class="pp" d="M1100.4,725.6h105.7v38.1h-61v54h51.4v37.5h-51.4v56h61v38.1h-105.7v-223.7Z"/><path class="pp" d="M1348.7,725.6c15.6,0,26.2,10.9,26.2,26.5v97.4c0,13.6-8,23.5-20.2,25.9l20.9,73.9h-44.1l-20.2-73.3h-16.9v73.3h-44.7v-223.7h99.1ZM1330.8,767c0-1.7-1.3-3.3-2.7-3.3h-33.8v76.2h33.8c1.3,0,2.7-1.7,2.7-3v-69.9Z"/></svg></div></footer>
+
+<script>
+{
+const S=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* theme: two-way, default light; icon shows current mode */
+let theme=ls.get('bpTheme','light');
+function applyTheme(){document.documentElement.dataset.theme=theme;S('tog').textContent=theme==='dark'?'☾':'☀'}
+S('tog').onclick=()=>{theme=theme==='dark'?'light':'dark';ls.set('bpTheme',theme);applyTheme()};applyTheme();
+
+const START=new Date(2026,11,1); /* Tue Dec 1 2026 = week 1 */
+const DAY=864e5;
+const W=[
+ {tue:60,fri:30,sat:{ph:1,on:8,off:52,reps:10}},
+ {tue:75,fri:35,sat:{ph:1,on:8,off:52,reps:12}},
+ {tue:90,fri:40,sat:{ph:2,on:10,off:50,reps:8}},
+ {tue:60,fri:30,sat:{ph:2,on:10,off:50,reps:10}}
+];
+function sessions(w){const x=W[w];return{
+ tue:{key:'tue',name:'Long Ride',sub:x.tue+' min Zone 2',steps:['Easy the whole way. Nose breathing or full sentences','Note the watts at that effort, that is your Zone 2 number','Replaces your Tuesday long run'],segs:[{n:'Zone 2',s:x.tue*60,t:'easy'}]},
+ fri:{key:'fri',name:'Recovery Spin',sub:x.fri+' min very easy',steps:['Easier than Tuesday. Legs just turning','Flush, not training','Replaces your Friday recovery run'],segs:[{n:'Recovery',s:x.fri*60,t:'easy'}]},
+ sat:{key:'sat',name:'Power Intervals',sub:'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard (7 out of 10), '+x.sat.off+' sec easy spin','Cool down 5 min','Log max watts and reps that hit target'],
+  segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
+}}
+const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+let wkIdx=Math.max(0,Math.min(3,Math.floor((t0-START)/(7*DAY))));
+const dow=t0.getDay();
+const todayKey=dow===2?'tue':dow===5?'fri':dow===6?'sat':null;
+let cur=sessions(wkIdx)[todayKey||'sat'];
+
+function renderToday(){const s=sessions(wkIdx);
+ S('today').innerHTML=todayKey?'<span class="tag">Today · Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">'+s[todayKey].name+'</h2><p style="margin:0 0 8px;font-weight:700">'+s[todayKey].sub+'</p><ol>'+s[todayKey].steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'
+ :'<span class="tag">Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">No Bike Today</h2><p class="k" style="margin:0">Lift or rest. Next up: '+(dow<2||dow===6?'Tuesday long ride':dow<5?'Friday recovery spin':'Saturday power intervals')+'. Pick a session below to ride anyway.</p>';
+ S('pick').innerHTML=['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')}
+S('pick').onchange=()=>{cur=sessions(wkIdx)[S('pick').value];load()};
+
+/* timer */
+let segs=[],i=0,left=0,tick=null,ctx=null;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function beep(f,d){try{if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.value=.25;o.start();o.stop(ctx.currentTime+d)}catch(e){}}
+function draw(){const sg=segs[i];if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
+ S('clock').textContent=fmt(left);S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
+ S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s)}
+function load(){clearInterval(tick);tick=null;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none'}
+function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work')beep(660,.08);
+ if(left<=0){i++;if(i>=segs.length){clearInterval(tick);tick=null;beep(880,.6);draw();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3)}draw()}
+S('start').onclick=()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();if(!tick){tick=setInterval(step,1000);beep(700,.15)}};
+S('pause').onclick=()=>{clearInterval(tick);tick=null};S('reset').onclick=load;
+
+/* log */
+const F=['time','dist','spd','cal','avgw','maxw','rpm','hr','reps'];
+const opts=[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
+S('f_pain').innerHTML=opts;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,w:wkIdx+1,p:+S('f_pain').value,am:null};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});log.unshift(e);ls.set('bpLog',log);F.forEach(f=>S('f_'+f).value='');S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render()};
+
+const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Cadence'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
+let met='avgw',metK='all';
+function renderSel(){S('metSel').innerHTML=MET.map(([k,l])=>'<button data-m="'+k+'" class="'+(k===met?'on':'')+'">'+l+'</button>').join('')+['all','tue','fri','sat'].map(k=>'<button data-k="'+k+'" class="'+(k===metK?'on':'')+'">'+({all:'All',tue:'Long',fri:'Recovery',sat:'Power'})[k]+'</button>').join('')}
+S('metSel').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)met=b.dataset.m;if(b.dataset.k)metK=b.dataset.k;renderSel();chart()};
+function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!W2)return;
+ const pts=ls.get('bpLog',[]).slice().reverse().filter(e=>e[met]!=null&&(metK==='all'||e.k===metK));
+ if(pts.length<1){s.innerHTML='<text x="'+W2/2+'" y="'+H/2+'" text-anchor="middle" fill="var(--mute)" font-size="14">Log a session to see your line</text>';S('trend').textContent='';return}
+ const v=pts.map(e=>e[met]),mn=Math.min(...v),mx=Math.max(...v),pad=(mx-mn)||mx*.1||1,lo=mn-pad*.2,hi=mx+pad*.2;
+ const L=36,R=12,T=14,B=26,x=j=>pts.length===1?(L+(W2-L-R)/2):L+j*(W2-L-R)/(pts.length-1),y=val=>T+(1-(val-lo)/(hi-lo))*(H-T-B);
+ const path=pts.map((e,j)=>(j?'L':'M')+x(j).toFixed(1)+' '+y(e[met]).toFixed(1)).join(' ');
+ s.innerHTML='<line x1="'+L+'" x2="'+(W2-R)+'" y1="'+(H-B)+'" y2="'+(H-B)+'" stroke="var(--line)"/>'+
+ '<text x="'+(L-6)+'" y="'+(y(mx)+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+Math.round(mx)+'</text>'+
+ (mn!==mx?'<text x="'+(L-6)+'" y="'+(y(mn)+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+Math.round(mn)+'</text>':'')+
+ '<path d="'+path+'" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/>'+
+ pts.map((e,j)=>'<circle cx="'+x(j)+'" cy="'+y(e[met])+'" r="4.5" fill="'+(e.k==='sat'?'var(--red)':'var(--ink)')+'"/>').join('')+
+ '<text x="'+L+'" y="'+(H-8)+'" font-size="11" fill="var(--mute)">'+esc(pts[0].d.slice(5))+'</text>'+(pts.length>1?'<text x="'+(W2-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+esc(pts[pts.length-1].d.slice(5))+'</text>':'');
+ const lbl=MET.find(m=>m[0]===met)[1];
+ S('trend').textContent=pts.length>1?(lbl+': first '+v[0]+', latest '+v[v.length-1]+' ('+(v[v.length-1]>=v[0]?'+':'')+Math.round((v[v.length-1]-v[0])*10)/10+'). Best '+mx+'.'):(lbl+': '+v[0]+'. One more session to see a trend.')}
+const ro=new ResizeObserver(chart);ro.observe(S('fig'));
+
+function render(){const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
+ S('hist').innerHTML=log.length?log.map((e,k)=>{const bits=[e.time!=null?e.time+' min':'',e.dist!=null?e.dist+' km':'',e.spd!=null?e.spd+' km/h':'',e.avgw!=null?e.avgw+' W avg':'',e.maxw!=null?e.maxw+' W max':'',e.cal!=null?e.cal+' cal':'',e.rpm!=null?e.rpm+' rpm':'',e.hr!=null?e.hr+' bpm':'',e.reps!=null?e.reps+' reps':''].filter(Boolean).join(' · ');
+  return '<li><span><b>'+esc(e.d)+'</b> · Wk '+esc(e.w)+' '+nm[e.k]+'<br><span class="note">'+esc(bits||'no numbers')+' · pain '+esc(e.p)+(e.am==null?'':' · morning '+esc(e.am))+'</span></span><span class="row" style="flex:none;gap:6px">'+(e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
+ const cut=t0-14*DAY,recent=log.filter(e=>new Date(e.d+'T12:00').getTime()>=cut);
+ const first=log.length?new Date(log[log.length-1].d+'T12:00').getTime():t0;
+ const clean=recent.length>=4&&recent.every(e=>e.p<=1&&(e.am==null||e.am<=1))&&first<=cut;
+ S('gate').classList.toggle('ready',clean);
+ S('gate').innerHTML='<h2>'+(clean?'Ready For The Real Peak Test':'Not Yet: No Max Sprint Test')+'</h2><p style="margin:0">'+(clean?'Two weeks at 0 or 1. Next Saturday: warm up, then 2 or 3 all out 6 sec sprints with 3 min rest. Best watts is your peak. After that, every rep goes at 80% of peak.':'Unlocks after 2 weeks of logs with pain at 0 or 1, mornings included.')+'</p>';
+ S('plan').innerHTML=W.map((x,j)=>{const s=sessions(j);return '<div class="wk'+(j===wkIdx?' now':'')+'"><h3>Week '+(j+1)+(j===wkIdx?' · This Week':'')+(j===3?' · Lighter':'')+'</h3><p><b>Tue</b> '+s.tue.name+': '+s.tue.sub+'</p><p><b>Fri</b> '+s.fri.name+': '+s.fri.sub+'</p><p><b>Sat</b> '+s.sat.name+': '+s.sat.sub+'</p></div>'}).join('');
+ chart()}
+S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
+S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
+renderToday();renderSel();load();render();
+}
+</script>
+</body>
+</html>
