@@ -476,8 +476,10 @@ async function load(){
     if (L.length > 1 && L.every(ix => isCardio(items[ix]))) return card(L[0]);   // Resiliency "choose 1": one card, machine per person
     for (let k = 0; k < L.length; k++) { const lbl = items[L[k]].tempo, pv = k ? items[L[k - 1]] : null, nx = L[k + 1] !== undefined ? items[L[k + 1]] : null;
       if (items[L[k]].pair) { const pr = items[L[k]].pair;
-        if (!pv || !pv.pair) { h += `<div class="chz">Choose 1 Pairing (fill in whichever they did)</div>`; G = { g: ++GID, n: 1, o: [] }; }
-        if (!G.o.includes(pr)) { if (G.o.length) h += `<div class="chz" style="font-family:'Mr Dafoe';color:var(--red);text-align:center;margin:4px 0">or</div>`; G.o.push(pr); h += `<div class="chz">Option ${G.o.length}</div>`; } }
+        if (!pv || !pv.pair) { h += `<div class="chz">Choose 1 Path (fill in whichever they did)</div>`; G = { g: ++GID, n: 1, o: [] }; }
+        if (!G.o.includes(pr)) { if (G.o.length) h += `<div class="chz" style="font-family:'Mr Dafoe';color:var(--red);text-align:center;margin:4px 0">or</div>`; G.o.push(pr); h += `<div class="chz">Path ${G.o.length}</div>`; } }
+      else if (pv && pv.pair && !items[L[k]].pick && (lbl || '')[0] === (pv.tempo || '')[0]) { const nx2 = L.slice(k).map(i => items[i]).filter((x, j, a) => a.slice(0, j + 1).every(y => !y.pair && !y.pick && (y.tempo || '')[0] === (lbl || '')[0]));
+        h += `<div class="chz" style="margin-top:22px">Then Everyone: ${nx2.map(x => (x.tempo || '').replace(/\)$/, '')).join(' + ')}</div>`; G = null; }
       else if (items[L[k]].pick) { if (!pv || !pv.pick) { h += `<div class="chz">Choose ${items[L[k]].pick} (fill in whichever they did)</div>`; G = { g: ++GID, n: items[L[k]].pick }; } }
       else if (lbl && nx && nx.tempo === lbl && !(pv && pv.tempo === lbl)) { h += `<div class="chz">Choose 1 (fill in whichever they did)</div>`; G = { g: ++GID, n: 1 }; }
       else if (!(lbl && pv && !pv.pick && !pv.pair && pv.tempo === lbl) && !items[L[k]].pair) G = null;

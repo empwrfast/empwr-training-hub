@@ -69,7 +69,7 @@ main{margin-top:1.5vh}
 .lift.gap,.choose.gap{margin-top:3.5vh}
 .choose{border:.4vh dashed var(--red);border-radius:1.4vh;padding:.8vh .8vw 1vh;display:flex;flex-direction:column;gap:.5vh}
 .chz{font-family:'Bebas Neue';color:var(--red);font-size:3vh;letter-spacing:.08em;line-height:1}
-.pairbox{display:flex;flex-direction:column;gap:.5vh;background:rgba(235,83,69,.06);border-radius:1.2vh;padding:.6vh .6vw}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
+.choose.pairs{border:0;padding:0}.pairbox{display:flex;flex-direction:column;gap:.5vh;border:.4vh dashed var(--red);border-radius:1.2vh;padding:.6vh .6vw}.choose.then{border:.4vh solid var(--fg);margin-top:1vh}.choose.then .chz{color:var(--fg)}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
 .or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
 /* long pages (warm-up) go two columns */
 #lifts.many{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:1vh 1vw}
@@ -313,7 +313,10 @@ function groupHtml(list, card){
     if (r.pair){   // "Pair A" / "Pair B": pick one pairing (e.g. A1 + A2 together)
       const run = [r]; while (list[k+1] && list[k+1].pair) run.push(list[++k]);
       const ps = []; run.forEach(x => { const g = ps.find(q => q.p === x.pair); g ? g.l.push(x) : ps.push({ p: x.pair, l: [x] }); });
-      html += `<div class="choose pairs${gap?' gap':''}"><div class="chz">Choose 1 Pairing</div>${ps.map((g, i) => `<div class="pairbox"><div class="pairh">Option ${i + 1}</div>${g.l.map(x=>card(x,false)).join('')}</div>`).join('<div class="or">or</div>')}</div>`;
+      html += `<div class="choose pairs${gap?' gap':''}"><div class="chz">Choose 1 Path</div>${ps.map((g, i) => `<div class="pairbox"><div class="pairh">Path ${i + 1}</div>${g.l.map(x=>card(x,false)).join('')}</div>`).join('<div class="or">or</div>')}</div>`;
+      // the rest of the same letter (e.g. A3 + A4) is the next combo, for everyone
+      const lt = letterOf(r), nxt = []; while (list[k+1] && !list[k+1].pair && !list[k+1].pick && letterOf(list[k+1]) === lt) nxt.push(list[++k]);
+      if (nxt.length) html += `<div class="choose then"><div class="chz">Then Everyone: ${nxt.map(x => (x.tempo || '').replace(/\)$/, '')).join(' + ')}</div>${nxt.map(x=>card(x,false)).join('')}</div>`;
     } else if (r.pick && list[k+1] && list[k+1].pick){
       const grp = [r]; while (list[k+1] && list[k+1].pick){ grp.push(list[++k]); }
       html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose ${r.pick}</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;

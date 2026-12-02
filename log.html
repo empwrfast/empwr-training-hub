@@ -99,7 +99,7 @@ body{max-width:900px}
 .ex.gap,.choose.gap{margin-top:34px}
 .choose{border:3px dashed #8a8f98;border-radius:14px;padding:6px 10px 10px;margin:12px 0}
 .choose .ex{margin:8px 0}
-.pairbox{border-radius:12px;padding:2px 0}.pairh{font-family:'Bebas Neue';font-size:20px;letter-spacing:.06em;margin-top:6px}
+.choose.cpath{border:0;padding:0}.pairbox{border:3px dashed var(--red);border-radius:12px;padding:4px 10px 8px;margin:6px 0}.choose.then{border:3px solid var(--fg)}.pairh{font-family:'Bebas Neue';font-size:20px;letter-spacing:.06em;margin-top:6px}
 .chz{font-family:'Bebas Neue';color:var(--fg);font-size:22px;letter-spacing:.08em}
 .or{font-family:'Mr Dafoe';font-weight:400;color:var(--fg);font-size:32px;text-align:center;line-height:1}
 .weekSel,.blockSel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
@@ -528,7 +528,9 @@ async function loadSession(){
       if (it.pair){   // "Pair A" / "Pair B": pick one pairing
         const run=[L[k]]; while(L[k+1]!==undefined && items[L[k+1]].pair) run.push(L[++k]);
         const ps=[]; run.forEach(ix=>{ const g=ps.find(q=>q.p===items[ix].pair); g ? g.l.push(ix) : ps.push({p:items[ix].pair,l:[ix]}); });
-        html += `<div class="choose${gap?' gap':''}" data-pick="1"><div class="chz">Choose 1 Pairing</div>${ps.map((g,i)=>`<div class="pairbox"><div class="pairh">Option ${i+1}</div>${g.l.map(card).join('')}</div>`).join('<div class="or">or</div>')}</div>`;
+        html += `<div class="choose cpath${gap?' gap':''}" data-pick="1"><div class="chz">Choose 1 Path</div>${ps.map((g,i)=>`<div class="pairbox"><div class="pairh">Path ${i+1}</div>${g.l.map(card).join('')}</div>`).join('<div class="or">or</div>')}</div>`;
+        const lt=letterOf(it), nxt=[]; while(L[k+1]!==undefined && !items[L[k+1]].pair && !items[L[k+1]].pick && letterOf(items[L[k+1]])===lt) nxt.push(L[++k]);
+        if (nxt.length) html += `<div class="choose then"><div class="chz">Then Everyone: ${nxt.map(ix=>(items[ix].tempo||'').replace(/\)$/,'')).join(' + ')}</div>${nxt.map(card).join('')}</div>`;
       } else if (it.pick && L[k+1]!==undefined && items[L[k+1]].pick){
         const grp=[L[k]]; while(L[k+1]!==undefined && items[L[k+1]].pick) grp.push(L[++k]);
         html += `<div class="choose${gap?' gap':''}" data-pick="${it.pick}"><div class="chz">Choose ${it.pick}</div>${grp.map(card).join('<div class="or">or</div>')}</div>`;
