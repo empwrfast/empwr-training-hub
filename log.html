@@ -261,7 +261,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
     rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
       const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
-      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase(); const sq = n.match(/\bSS\s*(\d)\b/i); if (sq) r.ss = +sq[1];
       if (/\bL\s*\/\s*R\b/i.test(n)) r.lr = true; });
     return { data: rows };
   } catch (e) { return res; } }
@@ -525,6 +525,8 @@ async function loadSession(){
     }
     for (let k=0;k<L.length;k++){ const it=items[L[k]], lbl=it.tempo||'', le=letterOf(it);
       const gap = prev!==null && le && le!==prev; prev = le||prev;
+      if (it.ss && (k===0 || items[L[k-1]].ss!==it.ss)) { const run=[]; for (let j=k; L[j]!==undefined && items[L[j]].ss===it.ss; j++) run.push(items[L[j]]);
+        html += `<div class="chz" style="margin-top:22px;color:var(--fg)">${html.includes('sshd') ? 'Then ' : ''}<span class="sshd"></span>${[...new Set(run.map(x=>(x.tempo||'').replace(/\)$/,'')))].join(' + ')} Paired</div>`; }
       if (it.pair){   // "Pair A" / "Pair B": pick one pairing
         const run=[L[k]]; while(L[k+1]!==undefined && items[L[k+1]].pair) run.push(L[++k]);
         const ps=[]; run.forEach(ix=>{ const g=ps.find(q=>q.p===items[ix].pair); g ? g.l.push(ix) : ps.push({p:items[ix].pair,l:[ix]}); });

@@ -257,7 +257,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
     rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
       const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
-      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase(); const sq = n.match(/\bSS\s*(\d)\b/i); if (sq) r.ss = +sq[1];
       const g = n.match(/^goal:\s*(.+)$/i); if (g) r.goal = g[1].trim(); });
     return { data: rows };
   } catch (e) { return res; } }
@@ -311,7 +311,11 @@ function groupHtml(list, card){
   for (let k = 0; k < list.length; k++){
     const r = list[k], lbl = r.tempo || '', L = letterOf(r);
     const gap = prev !== null && L && L !== prev; prev = L || prev;
-    if (r.pair){   // "Pair A" / "Pair B": pick one pairing (e.g. A1 + A2 together)
+    if (r.ss){   // "SS 1" / "SS 2": lifts done back to back, boxed together
+      const run = [r]; while (list[k+1] && list[k+1].ss === r.ss) run.push(list[++k]);
+      const lb = [...new Set(run.map(x => (x.tempo || '').replace(/\)$/, '')))].join(' + '), first = !html.includes('ssbox');
+      html += `<div class="choose then ssbox${gap?' gap':''}"><div class="chz">${first ? '' : 'Then '}${lb} Paired</div>${groupHtml(run.map(x => ({ ...x, ss: null })), card)}</div>`;
+    } else if (r.pair){   // "Pair A" / "Pair B": pick one pairing (e.g. A1 + A2 together)
       const run = [r]; while (list[k+1] && list[k+1].pair) run.push(list[++k]);
       const ps = []; run.forEach(x => { const g = ps.find(q => q.p === x.pair); g ? g.l.push(x) : ps.push({ p: x.pair, l: [x] }); });
       html += `<div class="choose pairs${gap?' gap':''}"><div class="chz">Choose 1 Path</div>${ps.map((g, i) => `<div class="pairbox"><div class="pairh">Path ${i + 1}</div>${g.l.map(x=>card(x,false)).join('')}</div>`).join('<div class="or">or</div>')}</div>`;

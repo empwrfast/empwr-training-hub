@@ -247,7 +247,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
     rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
       const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
-      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase(); const sq = n.match(/\bSS\s*(\d)\b/i); if (sq) r.ss = +sq[1];
       if (/\bL\s*\/\s*R\b/i.test(n)) r.lr = true; });
     return { data: rows };
   } catch (e) { return res; } }
@@ -478,6 +478,8 @@ async function load(){
   const blockHtml = b => { let h = '', G = null; const L = b.idx;
     if (L.length > 1 && L.every(ix => isCardio(items[ix]))) return card(L[0]);   // Resiliency "choose 1": one card, machine per person
     for (let k = 0; k < L.length; k++) { const lbl = items[L[k]].tempo, pv = k ? items[L[k - 1]] : null, nx = L[k + 1] !== undefined ? items[L[k + 1]] : null;
+      if (items[L[k]].ss && (!pv || pv.ss !== items[L[k]].ss)) { const run = []; for (let j = k; L[j] !== undefined && items[L[j]].ss === items[L[k]].ss; j++) run.push(items[L[j]]);
+        h += `<div class="chz" style="margin-top:22px;font-size:24px">${h.includes('sshd') ? 'Then ' : ''}<span class="sshd"></span>${[...new Set(run.map(x => (x.tempo || '').replace(/\)$/, '')))].join(' + ')} Paired</div>`; }
       if (items[L[k]].pair) { const pr = items[L[k]].pair;
         if (!pv || !pv.pair) { h += `<div class="chz">Choose 1 Path (fill in whichever they did)</div>`; G = { g: ++GID, n: 1, o: [] }; }
         if (!G.o.includes(pr)) { if (G.o.length) h += `<div class="chz" style="font-family:'Mr Dafoe';color:var(--red);text-align:center;margin:4px 0">or</div>`; G.o.push(pr); h += `<div class="chz">Path ${G.o.length}</div>`; } }
