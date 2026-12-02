@@ -69,6 +69,7 @@ main{margin-top:1.5vh}
 .lift.gap,.choose.gap{margin-top:3.5vh}
 .choose{border:.4vh dashed var(--red);border-radius:1.4vh;padding:.8vh .8vw 1vh;display:flex;flex-direction:column;gap:.5vh}
 .chz{font-family:'Bebas Neue';color:var(--red);font-size:3vh;letter-spacing:.08em;line-height:1}
+.pairbox{display:flex;flex-direction:column;gap:.5vh;background:rgba(235,83,69,.06);border-radius:1.2vh;padding:.6vh .6vw}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
 .or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
 /* long pages (warm-up) go two columns */
 #lifts.many{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:1vh 1vw}
@@ -255,7 +256,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
     // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
     rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
       const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
-      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1];
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase();
       const g = n.match(/^goal:\s*(.+)$/i); if (g) r.goal = g[1].trim(); });
     return { data: rows };
   } catch (e) { return res; } }
@@ -309,7 +310,11 @@ function groupHtml(list, card){
   for (let k = 0; k < list.length; k++){
     const r = list[k], lbl = r.tempo || '', L = letterOf(r);
     const gap = prev !== null && L && L !== prev; prev = L || prev;
-    if (r.pick && list[k+1] && list[k+1].pick){
+    if (r.pair){   // "Pair A" / "Pair B": pick one pairing (e.g. A1 + A2 together)
+      const run = [r]; while (list[k+1] && list[k+1].pair) run.push(list[++k]);
+      const ps = []; run.forEach(x => { const g = ps.find(q => q.p === x.pair); g ? g.l.push(x) : ps.push({ p: x.pair, l: [x] }); });
+      html += `<div class="choose pairs${gap?' gap':''}"><div class="chz">Choose 1 Pairing</div>${ps.map((g, i) => `<div class="pairbox"><div class="pairh">Option ${i + 1}</div>${g.l.map(x=>card(x,false)).join('')}</div>`).join('<div class="or">or</div>')}</div>`;
+    } else if (r.pick && list[k+1] && list[k+1].pick){
       const grp = [r]; while (list[k+1] && list[k+1].pick){ grp.push(list[++k]); }
       html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose ${r.pick}</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;
     } else if (lbl && list[k+1] && list[k+1].tempo === lbl){
