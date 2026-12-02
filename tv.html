@@ -573,7 +573,7 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
 <script>
 // QR placement (Rich): none on the warm-up pages, under the drills on the jumps pages, back on the side from the lift on
 (function(){ const st = document.createElement('style');
-  st.textContent = 'body.wupage main,body.jpage main{grid-template-columns:1fr}body.wupage aside,body.jpage aside{display:none}'+
+  st.textContent = 'body.wupage main,body.jpage main{grid-template-columns:1fr}body.wupage aside,body.jpage aside{display:none}body.ipage aside .box:first-child{display:none}'+
     '#lifts .qrrow{display:flex;gap:2vw;align-items:stretch;justify-content:center;margin-top:auto;padding-top:1vh}'+
     '#lifts .qrrow .box{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:18vw}'+
     '#lifts .qrrow .box h3{font-size:4.2vh}#lifts .qrrow .box div[style]{font-size:2.4vh!important}'+
@@ -584,8 +584,8 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
   draw = function(){
     boxes.forEach((b, i) => { if (b.parentNode !== aside) aside.insertBefore(b, aside.children[i] || null); });
     d0();
-    const pg = pages[pageIdx], jp = !!(pg && !pg.last && pg.nm === 'REACTIVE');
-    document.body.classList.toggle('jpage', jp);
+    const pg = pages[pageIdx], intro = !!(pg && pg.nm === 'REACTIVE' && /intro/i.test(pg.q)), jp = !!(pg && !pg.last && pg.nm === 'REACTIVE' && !intro);
+    document.body.classList.toggle('jpage', jp); document.body.classList.toggle('ipage', intro);   // force plate intro: side boxes as before, minus the QR
     if (!jp) return;
     const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
     const row = document.createElement('div'); row.className = 'qrrow'; boxes.forEach(b => row.appendChild(b));
