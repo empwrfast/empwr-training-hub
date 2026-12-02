@@ -10,12 +10,13 @@ const fmtW = v => isInertia(v) ? fwTxt(v) : +v;            // history: show whee
 const wVal = inp => { const v = (inp && inp.value) || ''; return /[A-Z]/.test(v) ? wSum(v) : parseFloat(v); };
 // lifts measured by power or time, not lb x reps. Saved in the weight column with reps 1; never counted in lb, 5RM or volume.
 const MEAS = n => /ECHO\s*BIKE\s*SPRINT/i.test(n || '') ? { k: 'watts', u: 'W', ph: 'Max W', lbl: 'Max Watts' }
-  : /^\s*SKI\s*ERG\s*$/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time' } : null;
-const measTxt = (m, v) => m.k === 'time' ? `${+(+v).toFixed(1)}s` : `${Math.round(+v)}W`;
+  : /^\s*SKI\s*ERG\s*$/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time' }
+  : /SLED/i.test(n || '') && /SPRINT|ACCEL/i.test(n || '') ? { k: 'plates', u: 'plates', ph: 'Plates', lbl: 'Plates On Sled' } : null;   // sled sprints: how many plates, not lb
+const measTxt = (m, v) => m.k === 'time' ? `${+(+v).toFixed(1)}s` : m.k === 'plates' ? `${+(+v).toFixed(1)} plate${+v === 1 ? '' : 's'}` : `${Math.round(+v)}W`;
 const measBest = (m, a, b) => a == null ? b : m.k === 'time' ? Math.min(a, b) : Math.max(a, b);
 const setTxt = (name, w, r) => { const m = MEAS(name); return m ? measTxt(m, w) : `${+w ? fmtW(w) : 'BW'} × ${r}`; };
 // PRs: watts lifts show only Max Watts; time lifts are tracked as best time on the lift itself (the DB "heaviest" would be the slowest)
-const prShow = (name, p) => { const m = MEAS(name); return !m || (m.k === 'watts' && p.pr_type === 'heaviest'); };
+const prShow = (name, p) => { const m = MEAS(name); return !m || (m.k !== 'time' && p.pr_type === 'heaviest'); };
 // Arm swap groups for the Modify / Swap panels (picked by name, no DB family needed)
 const ARM_FAM = { Bicep: /\bCURLS?\b|BICEP|HAMMER/i, Tricep: /TRICEP|SKULL|PRESS\s*-?\s*DOWN|PUSH\s*-?\s*DOWN|\bDIPS?\b|CRUSH PRESS|KICKBACK/i,
   Shoulder: /SHOULDER|LATERAL RAISE|LAT RAISE|FRONT RAISE|REAR DELT|\bDELT|\b[YTW]\s*-?\s*RAISE|FACE PULL|UPRIGHT|ARNOLD|SCAPTION|CUBAN|EXTERNAL ROT|OVERHEAD (DB |KB )?PRESS|MILITARY|Z\s*-?\s*PRESS/i };

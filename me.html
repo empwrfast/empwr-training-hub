@@ -8,7 +8,7 @@
 <title>My EMPWR</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=one1"></script>
+<script src="fw.js?v=sled1"></script>
 <script src="auth.js" data-mode="member"></script>
 <style>
 :root{--onyx:#12161F;--ink:#12161F;--red:#EB5345;--bg:#FFFFFF;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#6B7383;--good:#2FA84F}
@@ -226,7 +226,7 @@ function liftDetail(id) {
   const rows = Object.values(byLog).reverse().map(ss => `<div class="row"><span><b>${day(ss[0].created_at)}</b><div class="chips">${ss.sort((a, b) => a.set_number - b.set_number).map(s => `<span>${setTxt(D.ex[id]?.name, s.weight, s.reps)}</span>`).join('')}</div></span><span class="r">${st.ms ? '' : fmt(ss.reduce((a, s) => a + lb(s), 0)) + ' lb'}</span></div>`).join('');
   $('liftList').classList.add('hidden');
   $('liftDetail').innerHTML = `<button class="main" style="background:var(--ink);margin-top:4px" id="liftBack">‹ All Lifts</button><div class="card"><h3>${esc(D.ex[id]?.name || 'Exercise')}</h3>
-    <div class="tiles" style="margin-bottom:10px">${st.ms ? `<div class="tile"><b>${measTxt(st.ms, st.best)}</b><span>BEST ${st.ms.k === 'time' ? 'TIME' : 'MAX WATTS'}</span></div>` : `<div class="tile"><b>${fmt(st.best5)}</b><span>BEST EST. 5RM</span></div><div class="tile"><b>${fmt(st.bestVol)}</b><span>BEST SESSION VOLUME (LB)</span></div>`}</div>
+    <div class="tiles" style="margin-bottom:10px">${st.ms ? `<div class="tile"><b>${measTxt(st.ms, st.best)}</b><span>BEST ${st.ms.k === 'time' ? 'TIME' : st.ms.lbl.toUpperCase()}</span></div>` : `<div class="tile"><b>${fmt(st.best5)}</b><span>BEST EST. 5RM</span></div><div class="tile"><b>${fmt(st.bestVol)}</b><span>BEST SESSION VOLUME (LB)</span></div>`}</div>
     ${line('ld', st.pts)}<h3 style="margin-top:12px">Every Time You Did It</h3>${rows}</div>`;
   $('liftBack').onclick = () => { $('liftDetail').innerHTML = ''; $('liftList').classList.remove('hidden'); scrollTo(0, 0); };
   scrollTo(0, 0);

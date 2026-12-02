@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=one1"></script>
+<script src="fw.js?v=sled1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -228,7 +228,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       // weekly prescription: start from the main lift, then carry forward whatever the option rows set in weeks 2..W (blank = same as before)
       const w1 = grp.filter(x => wkOf[x.session_id] === Math.min(...grp.map(y => wkOf[y.session_id]))), mainId = (w1.find(x => x.sets) || w1[0] || {}).exercise_id;
       const tail = v => String(v || '').split('|').pop().trim(); let S = main.sets, R = tail(main.reps);
-      for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
+      for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId && !/^x\s*\d/i.test(x.coach_note || '')); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
       // each exercise can carry its own reps in its note (e.g. DEADLIFT x20, FLY x15e); otherwise the shared weekly reps
       const { data: gx } = await sb.from('exercises').select('id,name').in('id', [...new Set(grp.map(x => x.exercise_id))]), idOf = Object.fromEntries((gx || []).map(e => [e.name, e.id]));
       const own = id => { const n = String((grp.find(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')) || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); return m ? m[1] : ''; };
@@ -526,10 +526,10 @@ async function loadSession(){
       const gap = prev!==null && le && le!==prev; prev = le||prev;
       if (it.pick && L[k+1]!==undefined && items[L[k+1]].pick){
         const grp=[L[k]]; while(L[k+1]!==undefined && items[L[k+1]].pick) grp.push(L[++k]);
-        html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose ${it.pick}</div>${grp.map(card).join('<div class="or">or</div>')}</div>`;
+        html += `<div class="choose${gap?' gap':''}" data-pick="${it.pick}"><div class="chz">Choose ${it.pick}</div>${grp.map(card).join('<div class="or">or</div>')}</div>`;
       } else if (lbl && !WU.has(lbl) && L[k+1]!==undefined && items[L[k+1]].tempo===lbl){
         const grp=[L[k]]; while(L[k+1]!==undefined && items[L[k+1]].tempo===lbl) grp.push(L[++k]);
-        html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose 1</div>${grp.map(card).join('<div class="or">or</div>')}</div>`;
+        html += `<div class="choose${gap?' gap':''}" data-pick="1"><div class="chz">Choose 1</div>${grp.map(card).join('<div class="or">or</div>')}</div>`;
       } else { if (gap) gapSet.add(L[k]); html += card(L[k]); gapSet.delete(L[k]); }
     } return html; };
   const WU = new Set(['COACH','FOAM','SET','TURF','FLOOR']);
@@ -555,7 +555,7 @@ async function loadSession(){
     if (ms && lift) { const Lm = lastSets[it.exercise_id], nS = Math.max(1, it.sets || 3);
       return `<div class="card ex${gapSet.has(idx)?' gap':''}" data-idx="${idx}" data-o="0" data-mult="1" data-prev="0" data-ms="1">${head}
       <div class="sugg"><span class="lastln">${Lm ? `Last time: ${Lm.sets.map(x => measTxt(ms, x.weight)).join(' · ')}` : 'First time logging this one. Go all out.'}</span></div>
-      <div class="sethdr ms"><span></span><span>${ms.k === 'time' ? 'Time (seconds)' : 'Max Watts'}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
+      <div class="sethdr ms"><span></span><span>${ms.k === 'time' ? 'Time (seconds)' : ms.lbl}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
       <div class="vol" data-vol></div><button class="addset">+ Add A Set</button>
       <input type="text" class="exnote" placeholder="Setup Note (optional)" maxlength="140" value="${(lastNote[it.exercise_id]||'').replace(/"/g,'&quot;')}" data-note></div>`; }
     const opts = optsOf(it), md = modeOf(it, 0);
@@ -639,7 +639,7 @@ async function saveSession(){
   const vs = updVol();
   $('saved').innerHTML = `<h3>Saved. Nice Work, ${member.first}.</h3>` +
     (vs.total ? `<div class="sumbox"><div class="sumh">Your Lift Summary</div>${vs.rows.map(r=>`<div class="sumr"><span>${r.name}</span><b>${fmt(r.lb)} lb</b></div>`).join('')}<div class="sumr tot"><span>Total Moved Today</span><b>${fmt(vs.total)} lb</b></div></div>` : '') +
-    (newPr && newPr.filter(p => prShow((p.exercises||{}).name, p)).length ? newPr.filter(p => prShow((p.exercises||{}).name, p)).map(p=>`<div class="pr">🔥 New ${MEAS((p.exercises||{}).name) ? 'Max Watts' : label[p.pr_type]} PR: ${p.exercises.name} ${MEAS((p.exercises||{}).name) ? measTxt(MEAS((p.exercises||{}).name), p.value) : p.value}</div>`).join('') : '<div>Logged. See you next session.</div>') +
+    (newPr && newPr.filter(p => prShow((p.exercises||{}).name, p)).length ? newPr.filter(p => prShow((p.exercises||{}).name, p)).map(p=>`<div class="pr">🔥 New ${MEAS((p.exercises||{}).name) ? MEAS((p.exercises||{}).name).lbl : label[p.pr_type]} PR: ${p.exercises.name} ${MEAS((p.exercises||{}).name) ? measTxt(MEAS((p.exercises||{}).name), p.value) : p.value}</div>`).join('') : '<div>Logged. See you next session.</div>') +
     `<button class="main sec" onclick="showProgress('stepSession')">See My Progress</button><button class="main" onclick="donePerson()">${PPL.length > 1 ? 'Back To The Group' : 'Next Person'}</button>`;
   $('saved').classList.remove('hidden'); $('saveBtn').classList.add('hidden');
 }
@@ -738,6 +738,7 @@ async function applySwap(card){ const m = card._mod, rows = [...card.querySelect
   const parent = rows[0].parentElement, next = rows[rows.length - 1].nextSibling, O = card._orig;
   rows.forEach(r => r.remove()); card.querySelector('.swtag')?.remove();
   const tgt = card.querySelector('.sethdr b'); if (O.tgt === undefined) O.tgt = tgt ? tgt.textContent : '';
+  const h3 = card.querySelector('.exhead h3'); if (h3 && O.h3 === undefined) O.h3 = h3.innerHTML; if (h3) h3.innerHTML = O.h3;
   if (!m) { O.rows.forEach(r => parent.insertBefore(r.cloneNode(true), next)); card.dataset.prev = O.prev; card.classList.toggle('sd', O.sd); card.classList.remove('swapped'); if (tgt) tgt.textContent = O.tgt; updVol(); return; }
   let L = null; if (m.alt) { const { data: h } = await sb.from('set_logs').select('set_number,weight,reps,workout_log_id,created_at').eq('member_id', member.id).eq('exercise_id', m.alt).order('created_at', { ascending: false }).limit(20);
     if (h && h.length) L = h.filter(x => x.workout_log_id === h[0].workout_log_id).sort((a, b) => a.set_number - b.set_number); }
@@ -750,6 +751,21 @@ async function applySwap(card){ const m = card._mod, rows = [...card.querySelect
     r.querySelectorAll('[data-r],[data-r2]').forEach(i => { i.value = parseInt(m.reps) || ''; i.placeholder = 'reps'; });
     parent.insertBefore(r, next); }
   const alt = m.alt && LIB.find(e => e.id === m.alt);
-  card.querySelector('.exhead').insertAdjacentHTML('afterend', `<div class="swtag">${escS([alt ? 'Swapped To: ' + alt.name : '', m.tool, `${m.sets} x ${m.reps || '?'}`, m.why].filter(Boolean).join(' · '))}${lastTx ? `<div style="font-weight:500;margin-top:2px">${escS(lastTx)}</div>` : ''}</div>`);
+  // the swap becomes the title; the programmed lift moves underneath
+  if (alt && h3) { const lb = h3.querySelector('.lbl'), was = items[+card.dataset.idx] || {};
+    h3.innerHTML = (lb ? lb.outerHTML : '') + escS(alt.name) + `<small style="display:block;font:600 12px Montserrat,sans-serif;letter-spacing:0;opacity:.7;margin-top:2px">Instead Of ${escS(was.exercise || '')}</small>`; }
+  card.querySelector('.exhead').insertAdjacentHTML('afterend', `<div class="swtag">${escS(['Modified', m.tool, `${m.sets} x ${m.reps || '?'}`, m.why].filter(Boolean).join(' · '))}${lastTx ? `<div style="font-weight:500;margin-top:2px">${escS(lastTx)}</div>` : ''}</div>`);
   updVol(); }
+</script>
+<script>
+// ===== CHOOSE GROUPS: once you log the one you picked, the other option folds to a slim bar. Tap it to bring it back.
+(() => { const s = document.createElement('style'); s.textContent = '.ex.pcol{opacity:.6;cursor:pointer;padding-top:10px;padding-bottom:10px}.ex.pcol>*:not(.exhead){display:none!important}.ex.pcol .exhead b{display:none}'
+  + '.ex.pcol .exhead::after{content:"Tap To Show";font:700 12px Montserrat,sans-serif;color:var(--red);white-space:nowrap}'; document.head.appendChild(s); })();
+function pickSyncL(){ document.querySelectorAll('.choose[data-pick]').forEach(g => { const n = +g.dataset.pick || 1, cards = [...g.querySelectorAll(':scope > .ex')];
+  const used = cards.map(c => !!c.querySelector('.set.done')), cnt = used.filter(Boolean).length;
+  cards.forEach((c, i) => c.classList.toggle('pcol', cnt >= n && !used[i] && !c.classList.contains('pkeep')));
+  g.querySelectorAll(':scope > .or').forEach(o => o.style.display = cnt >= n ? 'none' : ''); }); }
+document.addEventListener('click', e => { const c = e.target.closest('.ex.pcol'); if (c) { e.stopPropagation(); e.preventDefault(); c.classList.remove('pcol'); c.classList.add('pkeep'); pickSyncL(); return; }
+  setTimeout(pickSyncL, 60); }, true);
+document.addEventListener('input', () => setTimeout(pickSyncL, 0));
 </script></body></html>

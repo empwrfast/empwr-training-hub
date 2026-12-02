@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=one1"></script>
+<script src="fw.js?v=sled1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -70,6 +70,7 @@ button{font:inherit;cursor:pointer}
 .mod{border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font-weight:700;font-size:13px;color:var(--ink)}
 .mrow.modded .who{color:var(--red)}
 .mtag{display:block;font-size:12px;font-weight:700;color:var(--red);margin-top:4px}
+.mtitle{font-family:'Bebas Neue';font-size:24px;letter-spacing:.04em;line-height:1.05;color:var(--red);margin:0 0 6px}.mtitle small{display:block;font:600 12px Montserrat,sans-serif;letter-spacing:0;color:var(--mute);margin-top:2px}
 .mp{grid-column:1/-1;background:var(--card);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .mp .lab{font-family:'Bebas Neue';font-size:17px;letter-spacing:.06em;color:#5d626b}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
@@ -110,6 +111,9 @@ table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:#fff;b
 .qgt input{width:100%;box-sizing:border-box;font:700 18px Montserrat,sans-serif;padding:8px;border:2px solid var(--line);border-radius:8px;color:var(--ink);background:#fff}
 .qgt input:focus{border-color:var(--red);outline:0}.qgt input.ok{border-color:#2FA84F}
 .qgt .qs{font-size:12px;color:var(--mute);margin-top:3px;min-height:15px}.qgt .qs b{color:#2FA84F}.qgt .qs em{color:var(--red);font-style:normal;font-weight:800}.qgt .qn{font-size:12px;color:var(--mute);padding-top:10px}
+.mrow.rhide{display:block!important;padding:4px 0;cursor:pointer;min-height:0}.mrow.rhide>*{display:none!important}
+.mrow.rhide::before{content:attr(data-hn);font-size:13px;font-weight:600;color:var(--mute)}
+.card.ex.chide{opacity:.6;padding-top:8px;padding-bottom:8px}.card.ex.chide .fille,.card.ex.chide .rule{display:none}
 </style></head>
 <body>
 <header>
@@ -211,7 +215,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       // weekly prescription: start from the main lift, then carry forward whatever the option rows set in weeks 2..W (blank = same as before)
       const w1 = grp.filter(x => wkOf[x.session_id] === Math.min(...grp.map(y => wkOf[y.session_id]))), mainId = (w1.find(x => x.sets) || w1[0] || {}).exercise_id;
       const tail = v => String(v || '').split('|').pop().trim(); let S = main.sets, R = tail(main.reps);
-      for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
+      for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId && !/^x\s*\d/i.test(x.coach_note || '')); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
       // each exercise can carry its own reps in its note (e.g. DEADLIFT x20, FLY x15e); otherwise the shared weekly reps
       const { data: gx } = await sb.from('exercises').select('id,name').in('id', [...new Set(grp.map(x => x.exercise_id))]), idOf = Object.fromEntries((gx || []).map(e => [e.name, e.id]));
       const own = id => { const n = String((grp.find(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')) || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); return m ? m[1] : ''; };
@@ -467,13 +471,14 @@ async function load(){
       ${picked.map(p => isCardio(it) ? cardioRow(p, it) : rowHtml(p, it)).join('')}
     </div>`; };
   CARDIO_OPTS = items.filter(isCardio);
-  const blockHtml = b => { let h = ''; const L = b.idx;
+  let GID = 0;
+  const blockHtml = b => { let h = '', G = null; const L = b.idx;
     if (L.length > 1 && L.every(ix => isCardio(items[ix]))) return card(L[0]);   // Resiliency "choose 1": one card, machine per person
-    for (let k = 0; k < L.length; k++) { const lbl = items[L[k]].tempo;
-      if (items[L[k]].pick) { if (k === 0 || !items[L[k - 1]].pick) h += `<div class="chz">Choose ${items[L[k]].pick} (fill in whichever they did)</div>`; }
-      else if (lbl && items[L[k + 1]] && items[L[k + 1]].tempo === lbl && L[k + 1] !== undefined) {
-        h += `<div class="chz">Choose 1 (fill in whichever they did)</div>`; }
-      h += card(L[k]); }
+    for (let k = 0; k < L.length; k++) { const lbl = items[L[k]].tempo, pv = k ? items[L[k - 1]] : null, nx = L[k + 1] !== undefined ? items[L[k + 1]] : null;
+      if (items[L[k]].pick) { if (!pv || !pv.pick) { h += `<div class="chz">Choose ${items[L[k]].pick} (fill in whichever they did)</div>`; G = { g: ++GID, n: items[L[k]].pick }; } }
+      else if (lbl && nx && nx.tempo === lbl && !(pv && pv.tempo === lbl)) { h += `<div class="chz">Choose 1 (fill in whichever they did)</div>`; G = { g: ++GID, n: 1 }; }
+      else if (!(lbl && pv && !pv.pick && pv.tempo === lbl)) G = null;
+      let c = card(L[k]); if (G) c = c.replace('class="card ex"', `class="card ex" data-g="${G.g}" data-pick="${G.n}"`); h += c; }
     return h; };
 
   $('board').innerHTML = `<div id="tabs">${blocks.map((b, i) => `<button data-b="${i}">${b.nm}</button>`).join('')}</div>` +
@@ -613,10 +618,12 @@ async function applyMod(row){ const it = items[+row.closest('.ex').dataset.idx],
   sets.insertAdjacentHTML('afterbegin', Array.from({ length: n }, (_, s) => setBox(s + 1, w(s), md0.bw && !m ? '' : r, md0)).join('') );
   if (L) sets.querySelector('.plus').insertAdjacentHTML('afterend', '<button class="same">Same As Last</button>');
   row.querySelector('.who small').textContent = lastTxt(L, md0.bw);
-  let tag = row.querySelector('.mtag'); if (tag) tag.remove();
+  let tag = row.querySelector('.mtag'); if (tag) tag.remove(); row.querySelector('.mtitle')?.remove();
   row.classList.toggle('modded', !!m);
   if (m) { const alt = m.alt && LIB.find(e => e.id === m.alt);
-    const bits = [alt ? 'Swap: ' + alt.name : '', m.tool, `${m.sets} x ${m.reps || '?'}`, m.why].filter(Boolean);
+    const bits = [m.tool, `${m.sets} x ${m.reps || '?'}`, m.why].filter(Boolean);
+    // the swapped lift becomes this person's exercise title; the programmed lift goes underneath
+    if (alt) sets.parentElement.insertAdjacentHTML('afterbegin', `<div class="mtitle">${esc(alt.name)}<small>Instead Of ${esc((optsOf(it) || [])[oi] ? optsOf(it)[oi].label : it.exercise)}</small></div>`);
     row.querySelector('.who').insertAdjacentHTML('beforeend', `<span class="mtag">${esc(bits.join(' · '))}</span>`); }
   totals(); }
 
@@ -766,7 +773,7 @@ function qgWrite(row, txt){ const toks = String(txt || '').trim().toLowerCase().
     let wv = '', rv = def; if (tk) { const m = tk.match(/^(bw|\d*\.?\d+)?(?:x(\d+))?$/); if (m) { wv = m[1] === 'bw' ? '0' : (m[1] || ''); if (m[2]) rv = m[2]; } }
     if (w) w.value = wv; if (r) r.value = rv; if (r2) r2.value = rv;
     [w, r, r2].forEach(el => el && el.dispatchEvent(new Event('input', { bubbles: true }))); }); }
-function qgDraw(){ const b = $('board'); if (!b) return; const tabs = $('tabs');
+function qgDraw(){ const b = $('board'); if (!b) return; const tabs = $('tabs'); pickSync();
   if (tabs && !$('qgT')) { tabs.insertAdjacentHTML('afterbegin', '<button id="qgT" type="button"></button>'); $('qgT').onclick = () => { QG = !QG; try { localStorage.setItem('empwrQG', QG ? '1' : '0'); } catch (e) {} qgDraw(); }; }
   if ($('qgT')) $('qgT').textContent = QG ? '☰ Full View' : '▦ Quick Grid';
   b.querySelectorAll('.qgw,.qgh').forEach(x => x.remove()); b.querySelectorAll('.qkeep').forEach(x => x.classList.remove('qkeep'));
@@ -779,7 +786,7 @@ function qgDraw(){ const b = $('board'); if (!b) return; const tabs = $('tabs');
   const ppl = picked.filter(p => cols.some(k => k.c.querySelector(`.mrow[data-m="${p.id}"]`)));
   const head = cols.map(k => { const ms = MEAS(k.it.exercise); return `<th><span class="lbl">${esc(k.it.tempo || '')}</span>${esc(k.it.exercise)}<small>${esc(schemeOf(k.it))}${k.it.cue ? ' · ' + esc(k.it.cue) : ''}${ms ? ' · ' + ms.lbl : ''}${k.it.pick ? ' · Choose ' + k.it.pick : ''}</small></th>`; }).join('');
   const body = ppl.map(p => `<tr><th class="nm">${esc(p.name.split(' ')[0])} ${esc((p.name.split(' ')[1] || '').slice(0, 1))}.</th>` + cols.map((k, j) => { const row = k.c.querySelector(`.mrow[data-m="${p.id}"]`);
-    if (!row) return '<td></td>'; if (row._mod) return `<td><div class="qn">Modified. Use Full View</div></td>`;
+    if (!row) return '<td></td>'; if (row.classList.contains('rhide')) return `<td><div class="qn qshow" data-qi="${k.c.dataset.idx}" data-qm="${p.id}" style="cursor:pointer">Picked The Other One · <u>Show</u></div></td>`; if (row._mod) { const al = row._mod.alt && LIB.find(e => e.id === row._mod.alt); return `<td><div class="qn"><b style="color:var(--red)">${esc(al ? al.name : 'Modified')}</b><br>Log In Full View</div></td>`; }
     const ph = ((row.querySelector('.st [data-w]') || {}).placeholder || '').replace(/^lb$/, '');
     const v = qgRead(row); return `<td><input data-qi="${k.c.dataset.idx}" data-qm="${p.id}" value="${esc(v)}" placeholder="${esc(ph === '0' ? 'BW' : ph ? 'Last ' + ph : 'lb')}" inputmode="text" autocomplete="off" class="${v ? 'ok' : ''}"><div class="qs">${qgSum(row)}</div></td>`; }).join('') + '</tr>').join('');
   blk.querySelector('.band').insertAdjacentHTML('afterend', `<div class="qgh">One number = every set. 135 145 155 = one per set. 155x5 = weight x reps (needed for max sets and anything showing reps?). Enter = next person.</div><div class="qgw"><table class="qgt"><thead><tr><th class="nm">Who</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`);
@@ -787,5 +794,22 @@ function qgDraw(){ const b = $('board'); if (!b) return; const tabs = $('tabs');
   ins.forEach((inp, i) => { inp.addEventListener('input', () => { const card = blk.querySelector(`.card.ex[data-idx="${inp.dataset.qi}"]`), row = card && card.querySelector(`.mrow[data-m="${inp.dataset.qm}"]`); if (!row) return;
       qgWrite(row, inp.value); inp.classList.toggle('ok', !!inp.value.trim()); inp.nextElementSibling.innerHTML = qgSum(row); });
     inp.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const nx = ins[i + nc] || ins[(i % nc) + 1]; if (nx) nx.focus(); }); }); }
+</script>
+<script>
+// ===== CHOOSE GROUPS: once a person logs the one they picked, their row in the other option folds away =====
+// Tap the folded line (or "Show" in Quick Grid) to bring it back for that person.
+function pickSync(){ const b = $('board'); if (!b) return; const G = {};
+  b.querySelectorAll('.card.ex[data-g]').forEach(c => (G[c.dataset.g] ||= []).push(c));
+  Object.values(G).forEach(cards => { const n = +cards[0].dataset.pick || 1;
+    picked.forEach(p => { const rows = cards.map(c => c.querySelector(`.mrow[data-m="${p.id}"]`)), used = rows.map(r => !!(r && r.querySelector('.st.done')));
+      const cnt = used.filter(Boolean).length, nm = (p.name || '').split(' ')[0];
+      const did = cards.filter((c, i) => used[i]).map(c => (items[+c.dataset.idx] || {}).exercise || '').join(' + ');
+      rows.forEach((r, i) => { if (!r) return; r.classList.toggle('rhide', cnt >= n && !used[i] && !r.classList.contains('pkeep'));
+        r.dataset.hn = `${nm}: doing ${did.slice(0, 60)}. Tap to show this one`; }); });
+    cards.forEach(c => { const rs = [...c.querySelectorAll('.mrow')]; c.classList.toggle('chide', rs.length > 0 && rs.every(r => r.classList.contains('rhide'))); }); }); }
+document.addEventListener('click', e => { const r = e.target.closest('.mrow.rhide'); if (r) { e.stopPropagation(); e.preventDefault(); r.classList.remove('rhide'); r.classList.add('pkeep'); pickSync(); return; }
+  const q = e.target.closest('.qshow'); if (q) { const row = document.querySelector(`.card.ex[data-idx="${q.dataset.qi}"] .mrow[data-m="${q.dataset.qm}"]`); if (row) { row.classList.remove('rhide'); row.classList.add('pkeep'); } qgDraw(); return; }
+  setTimeout(pickSync, 60); }, true);
+document.addEventListener('input', () => setTimeout(pickSync, 0));
 </script>
 </body></html>
