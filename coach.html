@@ -120,7 +120,7 @@ table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:#fff;b
   <img src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training">
   <div id="hdrT"><span class="ph" id="phase"></span><span class="cur" id="aim"></span></div>
   <div id="dt"></div>
-  <div id="tvr" class="hidden" title="Flip the gym TV from here"><span class="tl">TV</span><button id="tvP" aria-label="TV back">‹</button><select id="tvS"></select><button id="tvN" aria-label="TV next">›</button></div>
+  <div id="tvr" class="hidden" title="Flip the gym TV from here"><span class="tl">TV</span><button id="tvP" aria-label="TV back">‹</button><select id="tvS"></select><button id="tvN" aria-label="TV next">›</button><button id="tvL" title="Linked: the TV follows this tab. Tap to keep the TV where it is while you log another class here">🔗</button></div>
 </header>
 
 <!-- STEP 1: pick members -->
@@ -288,7 +288,11 @@ tvR.on('broadcast', { event: 'state' }, ({ payload: p }) => { if (!p || !p.pages
   $('tvS').innerHTML = p.pages.map((n, j) => `<option value="${j}"${j === p.idx ? ' selected' : ''}>${esc(n)}</option>`).join(''); $('tvr').classList.remove('hidden'); })
   .subscribe(st => { if (st === 'SUBSCRIBED') try { tvR.send({ type: 'broadcast', event: 'ping', payload: {} }); } catch (e) {} });
 $('tvP').onclick = () => tvGo({ d: -1 }); $('tvN').onclick = () => tvGo({ d: 1 }); $('tvS').onchange = e => tvGo({ j: +e.target.value });
-function tvSync(nm){ if (curSlot === 'open') return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock() } }); } catch (e) {} }
+// TV link (per tab): tap 🔗 to stop the TV following this tab, so you can log the last class while the TV stays on the new group
+let tvLink = sessionStorage.getItem('empwrTvLink') !== '0', tvLast = null;
+const tvLDraw = () => { const b = $('tvL'); b.textContent = tvLink ? '🔗' : '⏸'; b.style.background = tvLink ? '' : '#8a8f98'; b.style.width = 'auto'; b.style.padding = '0 8px'; b.textContent = tvLink ? '🔗 Linked' : '⏸ TV Stays'; b.style.fontSize = '18px'; };
+$('tvL').onclick = () => { tvLink = !tvLink; sessionStorage.setItem('empwrTvLink', tvLink ? '1' : '0'); tvLDraw(); if (tvLink && tvLast) tvSync(tvLast); }; tvLDraw();
+function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open') return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock() } }); } catch (e) {} }
 document.addEventListener('change', async e => { const sel = e.target.closest('.slotSel'); if (!sel) return; const nx = sel.value;
   if (items.length && !confirm('Switch to ' + (nx === 'open' ? 'Open Gym' : 'the ' + fmtSlot(nx) + ' class') + '? Numbers you have not saved will be cleared.')) { sel.value = curSlot; return; }
   pickSlot(nx); const { data } = await sessionRows('title,week,slot'); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
