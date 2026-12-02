@@ -465,7 +465,7 @@ async function load(){
 
   const card = idx => { const it = items[idx], mult = multOf(it), rg = maxRange(it, it.max_base);
     return `<div class="card ex" data-idx="${idx}" data-mult="${mult}">
-      <div class="exhead">${isCardio(it) ? `<h3>Choose Your Machine <span style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:600;color:var(--mute)">${esc(cardioTask(it.exercise))}</span></h3>` : `<h3><span class="lbl">${esc(it.tempo || '')}</span>${esc(it.exercise)}${it.cue ? `<span class="cue">${it.cue}</span>` : ''}</h3><b>${esc(schemeOf(it))}</b>`}</div>
+      <div class="exhead">${isCardio(it) ? `<h3>Choose Your Machine <span style="font-family:Montserrat,sans-serif;font-size:15px;font-weight:600;color:var(--mute)">${esc(cardioTask(it.exercise))}</span></h3>` : `<h3><span class="lbl">${esc(it.tempo || '')}</span>${esc(it.exercise).replace(/\s+\/\s+/g, ' <span style="font-family:Mr Dafoe;color:var(--red);text-transform:none;font-weight:400;margin:0 .2em">or</span> ')}${it.cue ? `<span class="cue">${it.cue}</span>` : ''}</h3><b>${esc(schemeOf(it))}</b>`}</div>
       ${it.max_30 ? `<div class="rule">Week 1 Top Weight. 2 x ${it.max_base || MAX_BASE}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb${mult === 2 ? '. Each Side' : ''}.</div>` : isMax(it) ? `<div class="rule">Week 1 Or Week 2 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, Then 1 x Max Reps (Min ${rg[0]}, Max ${rg[1]})${mult === 2 ? '. Each Side' : ''}.</div>` : ''}
       ${picked.length > 1 ? '<button class="fille" title="Copy the first filled-in person to everyone (only empty boxes)">Apply To Everyone ↓</button>' : ''}
       ${picked.map(p => isCardio(it) ? cardioRow(p, it) : rowHtml(p, it)).join('')}

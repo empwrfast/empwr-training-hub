@@ -70,6 +70,7 @@ main{margin-top:1.5vh}
 .choose{border:.4vh dashed var(--red);border-radius:1.4vh;padding:.8vh .8vw 1vh;display:flex;flex-direction:column;gap:.5vh}
 .chz{font-family:'Bebas Neue';color:var(--red);font-size:3vh;letter-spacing:.08em;line-height:1}
 .choose.pairs{border:0;padding:0}.pairbox{display:flex;flex-direction:column;gap:.5vh;border:.4vh dashed var(--red);border-radius:1.2vh;padding:.6vh .6vw}.choose.then{border:.4vh solid var(--fg);margin-top:1vh}.choose.then .chz{color:var(--fg)}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
+.orw{font-family:'Mr Dafoe';color:var(--red);text-transform:none;font-size:1.25em;margin:0 .25em;letter-spacing:0;font-weight:400}
 .or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
 /* long pages (warm-up) go two columns */
 #lifts.many{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:1vh 1vw}
@@ -372,7 +373,7 @@ function draw(){
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
     (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>`<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
-      <div><div class="ex">${r.exercise}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
+      <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
       <div class="scheme">${scheme(r)}</div></div>`))+
     `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
   el.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{ pageIdx = +d.dataset.j; draw(); });
