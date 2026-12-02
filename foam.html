@@ -51,6 +51,7 @@ header .t{white-space:nowrap;font-size:6vh}
 .lbl b{width:5.6vh;height:5.6vh;font-size:4vh}
 #grid{gap:1.6vh 1.2vw}
 #idle{position:fixed;inset:0;border:0;width:100%;height:100%;display:none}
+.lbl .dose{display:block;font-style:normal;font-family:Montserrat,sans-serif;font-weight:800;font-size:.6em;letter-spacing:0;color:#EB5345;margin-top:2px}
 </style></head>
 <body>
 <section id="foam">
@@ -69,8 +70,8 @@ const SCREENS = {
            vids: [['Glutes','dqq7NiCjcO4'],['Calves','Z9Bzmqm8HXQ'],['Quads','r-P6UQabO0k'],['Groin','JR3xEW2Pr9M'],['Lats','kZna7n_WL1A'],['When Done Foam Rolling: Elbow To Instep + T-Spine With Foot On Wall','7CU2rovveHM','after']] },
   hip:   { step: 'Step 2', title: 'Hip Flexor Stretch', note: 'After Foam Roll',
            vids: [['1/2 Kneeling Hip Flexor, Wall + Reach','7CU2rovveHM']] },
-  cool:  { step: 'Cooldown', title: 'Stretch', note: 'Reps: 5-10 Breaths / Stretch. Not For Time',
-           vids: [['Chest with Breathing','L4ofq3j4ZDc'],['Lat Hang','LRGdq9KSwJs'],['1/2 Kneeling RF/Hip Flexor Stretch','2HJ52_sVh_g']] }
+  cool:  { step: 'Cooldown', title: 'Stretch', note: 'Count Breaths, Not Time',
+           vids: [['Chest with Breathing','L4ofq3j4ZDc','','1 Set x 5 Breaths'],['Lat Hang','LRGdq9KSwJs','','2 Sets x 5 Breaths. Rest Your Hands Between'],['1/2 Kneeling RF/Hip Flexor Stretch','2HJ52_sVh_g','','1 Set x 5 Breaths']] }
 };
 const P = new URLSearchParams(location.search);
 // Session start times (24h). Change with ?times=7:00,8:00,17:00
@@ -101,7 +102,7 @@ function draw(key){
   document.getElementById('ps').textContent = '';
   const g = document.getElementById('grid');
   g.innerHTML = pg.vids.map((v,i)=>
-    `<div class="tile${v[2]?' after':''}"><div class="lbl"><b>${i+1}</b>${v[0]}</div><div class="vw">${v[1] ? `<div class="yt" data-id="${v[1]}"></div>` : `<div class="novid">${v[0]}</div>`}</div></div>`).join('');
+    `<div class="tile${v[2]?' after':''}"><div class="lbl"><b>${i+1}</b><span>${v[0]}${v[3] ? `<em class="dose">${v[3]}</em>` : ''}</span></div><div class="vw">${v[1] ? `<div class="yt" data-id="${v[1]}"></div>` : `<div class="novid">${v[0]}</div>`}</div></div>`).join('');
   g.className = pg.vids.length === 1 ? 'solo' : pg.vids.length <= 3 ? 'one' : pg.vids.length === 6 ? 'six' : '';
   shown = key;
   mountPlayers();
