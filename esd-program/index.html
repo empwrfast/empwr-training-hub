@@ -172,6 +172,13 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <div class="week" id="plan"></div>
 </section>
 
+<section class="card" id="syncCard">
+  <h2>Back Up</h2>
+  <p class="snapMsg note" id="syncMsg" style="margin-top:0"></p>
+  <button class="go startBig" id="syncBtn" type="button">Sign In To Back Up</button>
+  <button class="startBig" id="syncOut" type="button" hidden>Sign Out</button>
+</section>
+
 <section class="card">
   <h2>History</h2>
   <ul class="hist" id="hist"></ul>
@@ -334,6 +341,61 @@ function render(){const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recover
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
 S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
 renderToday();renderSel();load();render();
+/* ===== Online backup: saves on the phone first, then syncs to the EMPWR training hub when signed in ===== */
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+const _set=ls.set.bind(ls);
+const syncQ=()=>({dirty:new Set(ls.get('bpDirty',[])),dels:new Set(ls.get('bpDels',[]))});
+function syncSave(q){_set('bpDirty',[...q.dirty]);_set('bpDels',[...q.dels])}
+ls.set=(k,v)=>{
+ if(k==='bpLog'&&Array.isArray(v)){const q=syncQ(),prev=new Map(ls.get('bpLog',[]).map(e=>[e.id,JSON.stringify(e)]));
+  v.forEach(e=>{if(!e.id)e.id=uid();if(prev.get(e.id)!==JSON.stringify(e)){q.dirty.add(e.id);q.dels.delete(e.id)}prev.delete(e.id)});
+  prev.forEach((_,id)=>{if(id){q.dels.add(id);q.dirty.delete(id)}});syncSave(q);_set(k,v);syncSoon();return}
+ _set(k,v);if(k==='bpPeak'||k==='bpUnits'){_set('bpProfDirty',true);syncSoon()}};
+/* give older rides an id once so they back up too */
+(()=>{const log=ls.get('bpLog',[]);if(log.some(e=>!e.id)){const q=syncQ();log.forEach(e=>{if(!e.id){e.id=uid();q.dirty.add(e.id)}});syncSave(q);_set('bpLog',log)}})();
+
+let hub=null,who=null,syncing=false,syncT=null;
+function syncSay(t,bad){const el=S('syncMsg');if(el){el.textContent=t;el.classList.toggle('bad',!!bad)}}
+function syncUI(){const q=syncQ(),n=q.dirty.size+q.dels.size;
+ if(!who){S('syncBtn').textContent='Sign In To Back Up';S('syncBtn').hidden=false;S('syncOut').hidden=true;
+  syncSay(window.EMPWR?'Your rides are only on this phone. Sign in with your EMPWR email to back them up and see them on any device.':'Your rides are saved on this phone. Online backup needs a connection.');return}
+ S('syncBtn').hidden=true;S('syncOut').hidden=false;
+ syncSay((n?n+' change'+(n>1?'s':'')+' waiting to back up':'Backed up')+' · '+who.email+(navigator.onLine===false?' · offline, will back up when you reconnect':''))}
+function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,800)}
+async function syncNow(){if(!hub||!who||syncing||navigator.onLine===false){syncUI();return}
+ syncing=true;syncSay('Backing up...');
+ try{const sb=hub.sb,q=syncQ(),log=ls.get('bpLog',[]),now=new Date().toISOString();
+  const up=log.filter(e=>q.dirty.has(e.id)).map(e=>({id:e.id,email:who.email,member_id:who.member_id,machine:'echo_bike',ride_date:e.d,session_key:e.k,week:e.w,data:e,deleted:false,updated_at:now}));
+  if(up.length){const {error}=await sb.from('esd_logs').upsert(up);if(error)throw error;up.forEach(r=>q.dirty.delete(r.id))}
+  if(q.dels.size){const ids=[...q.dels];const {error}=await sb.from('esd_logs').update({deleted:true,updated_at:now}).in('id',ids).eq('email',who.email);if(error)throw error;ids.forEach(id=>q.dels.delete(id))}
+  syncSave(q);
+  if(ls.get('bpProfDirty',false)){const {error}=await sb.from('esd_profile').upsert({email:who.email,data:{peak:ls.get('bpPeak',null),units:ls.get('bpUnits','km')},updated_at:now});if(error)throw error;_set('bpProfDirty',false)}
+  /* pull: rides from other devices */
+  const {data:rows,error}=await sb.from('esd_logs').select('id,data,deleted').eq('email',who.email).order('ride_date',{ascending:false}).limit(2000);if(error)throw error;
+  const q2=syncQ(),loc=new Map(ls.get('bpLog',[]).map(e=>[e.id,e]));
+  rows.forEach(r=>{if(q2.dirty.has(r.id)||q2.dels.has(r.id))return;if(r.deleted)loc.delete(r.id);else loc.set(r.id,{...r.data,id:r.id})});
+  const merged=[...loc.values()].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+  let changed=JSON.stringify(merged)!==JSON.stringify(ls.get('bpLog',[]));if(changed)_set('bpLog',merged);
+  if(!ls.get('bpProfDirty',false)){const {data:p}=await sb.from('esd_profile').select('data').eq('email',who.email).maybeSingle();
+   if(p&&p.data){if(p.data.peak&&p.data.peak!==ls.get('bpPeak',null)){_set('bpPeak',p.data.peak);cur=sessions(wkIdx)[cur.key];changed=true}
+    if(p.data.units&&p.data.units!==units){units=p.data.units;_set('bpUnits',units);S('units').value=units;unitLbl()}}}
+  if(changed){render();renderToday();fillLast()}
+ }catch(e){syncing=false;syncSay('Couldn\'t back up just now. Your rides are safe on this phone and will back up next time.',true);return}
+ syncing=false;syncUI()}
+function loadScript(src,attrs){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;Object.entries(attrs||{}).forEach(([k,v])=>s.setAttribute(k,v));s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function hubBoot(){
+ try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');await loadScript('../auth.js?v=esd1',{'data-mode':'member'})}catch(e){syncUI();return}
+ hub=window.EMPWR;if(!hub){syncUI();return}
+ const {data}=await hub.sb.auth.getSession();if(data.session)await hubWho(data.session);syncUI();if(who)syncNow()}
+async function hubWho(session){const w=await hub.whoami();if(w&&(w.staff||w.member))who={email:(session.user.email||'').toLowerCase(),member_id:w.member?String(w.member.id):null};else who=null}
+S('syncBtn').onclick=async()=>{if(!hub){syncSay('No connection right now. Try again when you\'re online.',true);return}
+ const p=hub.start();
+ setTimeout(()=>{const bx=document.querySelector('#ea .bx');if(bx&&!document.getElementById('ea-close')){const b=document.createElement('button');b.id='ea-close';b.className='ln';b.textContent='Not now';b.onclick=()=>document.getElementById('ea').remove();bx.appendChild(b)}},50);
+ await p;const {data}=await hub.sb.auth.getSession();if(data.session)await hubWho(data.session);syncUI();if(who)syncNow()};
+S('syncOut').onclick=async()=>{if(hub)await hub.sb.auth.signOut();who=null;syncUI()};
+addEventListener('online',syncSoon);addEventListener('offline',syncUI);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&who)syncSoon()});
+syncUI();hubBoot();
 }
 </script>
 </body>
