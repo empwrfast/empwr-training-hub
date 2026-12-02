@@ -361,7 +361,7 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
 function measRow(p, it, n, L, ms){ const lx = s => L && (L[s] || L[L.length - 1]);
   const box = s => `<div class="st"><span>${s + 1}</span><input type="number" inputmode="decimal" step="any" placeholder="${lx(s) ? +lx(s).weight : ''}" data-w title="${ms.lbl}"><i>${ms.u}</i><input type="hidden" data-r value="1">${s > 0 ? '<i class="xs" title="Remove this set">✕</i>' : ''}</div>`;
   return `<div class="mrow" data-m="${p.id}" data-o="0"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${L ? 'Last: ' + L.map(x => measTxt(ms, x.weight)).join(', ') : 'No history yet'}</small></div>
-    <div><div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
+    <div><div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button><button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 let RD = {};   // RD[member] = today's readiness rule from their iPad check-in (Green / Yellow / Orange / Red)
 async function loadReady(ids){ const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
   const [{ data: ck }, { data: rr }] = await Promise.all([sb.from('readiness_checkins').select('*').in('member_id', ids).in('checkin_date', days), sb.from('readiness_rules').select('*')]);
