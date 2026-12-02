@@ -326,7 +326,10 @@ const modeOf = (it, oi) => { const o = optsOf(it); if (o) return o[oi || 0] || o
   return { sides: (/EACH SIDE/i.test(x) && MIXED.test(x)) || !!(it && it.lr), bw: CHIN.test(x) }; };
 // leg curls: log the side and the platform
 const LC_PLAT = ['Rowing Machine', 'Slideboard', 'Gliders On Turf', 'Stability Ball'];
-const lcHtml = it => { const n = String((it && it.exercise) || ''); if (!/LEG\s*CURL/i.test(n)) return '';
+const lcHtml = it => { const n = String((it && it.exercise) || '');
+  // cable lateral squat: pick the machine (saved with the sets)
+  if (/LATERAL\s*SQUAT/i.test(n) && /CABLE/i.test(n)) return `<div class="pills lcs" data-g="tool">${['Ancore X', 'Ancore Pro', 'Cable Machine'].map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`;
+  if (!/LEG\s*CURL/i.test(n)) return '';
   const side = /\b1\s*-?\s*L(EG)?\b|SINGLE/i.test(n) ? 'Unilateral' : 'Bilateral', plat = /ROW/i.test(n) ? 'Rowing Machine' : /SLIDE/i.test(n) ? 'Slideboard' : /BALL/i.test(n) ? 'Stability Ball' : /GLIDER/i.test(n) ? 'Gliders On Turf' : '';
   const g = (k, vs, on) => `<div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}" class="${v === on ? 'on' : ''}">${v}</button>`).join('')}</div>`;
   return g('side', ['Bilateral', 'Unilateral'], side) + g('plat', LC_PLAT, plat); };
@@ -555,7 +558,7 @@ function totals(){ document.querySelectorAll('.ex').forEach(card => { const m = 
 
 // ===== MODIFY (tool, swap, reps, why) =====
 let LIB = [], FAMS = [];
-const TOOLS = ['DB', 'KB', 'Straight Bar', 'SSB', 'Trap Bar', 'Cable', 'ANCORE X', '2:1 Cable Attachment', 'Rope', 'Bar', 'Handle', 'Machine', 'Landmine', 'Band', 'Bodyweight', 'Smith'];
+const TOOLS = ['DB', 'KB', 'Straight Bar', 'SSB', 'Trap Bar', 'Cable', 'ANCORE X', 'ANCORE PRO', '2:1 Cable Attachment', 'Rope', 'Bar', 'Handle', 'Machine', 'Landmine', 'Band', 'Bodyweight', 'Smith'];
 const WHY = ['Knee Pain', 'Low Back', 'Shoulder', 'Hip', 'Wrist / Elbow', 'Equipment Busy', 'Did It Already', 'Regression', 'Progression', 'Other'];
 // knee pain: go hinge; low back: go single leg; everything else keeps the same pattern
 const WHY_FAM = { 'Knee Pain': 'Hinge', 'Low Back': 'Single Leg' };
