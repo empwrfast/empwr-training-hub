@@ -77,6 +77,10 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 .wake{font-size:12px;color:var(--mute);margin:6px 0 0}
 textarea{width:100%;font:inherit;font-size:16px;min-height:72px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;resize:vertical}
 textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.snap{width:100%;min-height:56px;font-size:17px;margin:4px 0 6px}
+.snapMsg{font-size:14px;margin:4px 0 0;min-height:1em}
+.snapMsg.bad{color:var(--red);font-weight:700}
+input.snapped{outline:3px solid var(--red);outline-offset:1px}
 .peak{display:flex;gap:8px;margin-top:10px}.peak input{flex:1}.peak button{flex:none}
 footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:600px;margin:0 auto}
 .pp{width:120px}.pp svg{display:block;width:100%;height:auto}
@@ -107,6 +111,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
     <div class="row" style="margin-top:12px"><button id="rdSkip">Skip</button><button class="go" id="rdGo">Go</button></div>
   </div>
   <div class="row" id="ctrls"><button class="go" id="start">Start</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
+  <button id="skipWu" class="startBig" type="button" hidden>Skip Warm Up</button>
   <p class="wake" id="wake"></p>
   <label for="pick">Doing a different session?</label>
   <select id="pick"></select>
@@ -116,6 +121,11 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 <section class="card" id="logCard">
   <h2>Punch In The Screen</h2>
   <p class="note" style="margin-top:0">At the end, copy what the bike screen shows. Leave blank anything it doesn't show. Miles get saved as km so the chart stays apples to apples.</p>
+  <div id="snapWrap" hidden>
+    <button class="go snap" id="snapBtn" type="button">Snap The Screen</button>
+    <input id="snapIn" type="file" accept="image/*" capture="environment" hidden>
+    <p class="snapMsg note" id="snapMsg">Take a photo of the screen. The numbers fill in below. Check them, then save. The photo isn't kept.</p>
+  </div>
   <label for="units">Units on the bike screen</label>
   <select id="units"><option value="km">Kilometres (km, km/h)</option><option value="mi">Miles (mi, mph)</option></select>
   <div class="grid">
@@ -230,7 +240,7 @@ S('pick').onchange=()=>{cur=sessions(wkIdx)[S('pick').value];load()};
 let segs=[],i=0,left=0,tick=null,ctx=null;
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function beep(f,d){try{if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.value=.25;o.start();o.stop(ctx.currentTime+d)}catch(e){}}
-function draw(){const sg=segs[i];if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
+function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&sg.n==='Warm Up'&&left>5);if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
  S('clock').textContent=fmt(left);S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
  S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s)}
 /* screen stays awake while the timer runs */
@@ -238,15 +248,17 @@ let wl=null;
 async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');S('wake').textContent='Screen stays on while the timer runs.'}else S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}catch(e){S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}}
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible')wakeOn()});
-let started=false,rd={p:null,en:null};
-function load(){clearInterval(tick);tick=null;wakeOff();started=false;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';S('ready').hidden=true;S('ctrls').hidden=false;fillLast()}
+let skipped=0,started=false,rd={p:null,en:null};
+function load(){clearInterval(tick);tick=null;wakeOff();started=false;skipped=0;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';S('ready').hidden=true;S('ctrls').hidden=false;fillLast()}
 function finish(){clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();
- if(S('f_time').value==='')S('f_time').value=Math.round(segs.reduce((a,b)=>a+b.s,0)/60);
+ if(S('f_time').value==='')S('f_time').value=Math.round((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>S('logCard').scrollIntoView({behavior:'smooth',block:'start'}),700)}
 function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work')beep(660,.08);
  if(left<=0){i++;if(i>=segs.length){finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3)}draw()}
 function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){tick=setInterval(step,1000);beep(700,.15);wakeOn()}}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return}run()};
+/* skip warm up: 5 sec countdown, then straight into rep 1 */
+S('skipWu').onclick=()=>{if(segs[i]&&segs[i].n==='Warm Up'&&left>5){skipped+=left-5;left=5;draw();if(!tick)run()}};
 S('pause').onclick=()=>{clearInterval(tick);tick=null;wakeOff()};S('reset').onclick=load;
 /* two-tap readiness check */
 S('rdPain').innerHTML=[0,1,2,3,4,5].map(n=>'<button data-v="'+n+'">'+(n===5?'5+':n)+'</button>').join('');
@@ -264,8 +276,28 @@ function unitLbl(){S('l_dist').textContent='Distance ('+(units==='mi'?'mi':'km')
 S('units').onchange=()=>{units=S('units').value;ls.set('bpUnits',units);unitLbl()};unitLbl();
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fillLast(){const l=lastOf(cur.key);F.forEach(f=>{let v=l?l[f]:null;if(v!=null&&(f==='dist'||f==='spd'))v=kmOut(v);S('f_'+f).placeholder=v!=null?'Last: '+v:''})}
+/* Snap The Screen: photo -> numbers. The photo is shrunk on the phone, read once, then dropped. */
+const SCAN_URL='';
+if(SCAN_URL)S('snapWrap').hidden=false;
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+function snapSay(t,bad){S('snapMsg').textContent=t;S('snapMsg').classList.toggle('bad',!!bad)}
+S('snapBtn').onclick=()=>S('snapIn').click();
+S('snapIn').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+ S('snapBtn').disabled=true;snapSay('Reading the screen...');
+ try{const img=await shrink(f);
+  const r=await fetch(SCAN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:img,type:'image/jpeg'})});
+  const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'read failed');
+  const mi=units==='mi',num=v=>typeof v==='number'&&isFinite(v)?v:null,r1=v=>Math.round(v*10)/10;
+  let dist=num(d.distance),spd=num(d.speed);
+  if(dist!=null){const u=d.distance_unit;if(u==='m')dist=dist/1000;if(u==='mi'&&!mi)dist=dist*1.609344;if((u==='km'||u==='m')&&mi)dist=dist/1.609344;dist=Math.round(dist*100)/100}
+  if(spd!=null){if(d.speed_unit==='mph'&&!mi)spd=spd*1.609344;if(d.speed_unit==='km/h'&&mi)spd=spd/1.609344;spd=r1(spd)}
+  const got={time:num(d.time_min)!=null?r1(d.time_min):null,dist,spd,cal:num(d.calories),avgw:num(d.avg_watts),maxw:num(d.max_watts),rpm:num(d.rpm),hr:num(d.avg_hr)};
+  let n=0;Object.entries(got).forEach(([k,v])=>{const el=S('f_'+k);el.classList.remove('snapped');if(v!=null){el.value=v;el.classList.add('snapped');n++}});
+  snapSay(n?'Got '+n+' number'+(n>1?'s':'')+' (outlined in red). Check them against the screen, fix anything off, then save.'+(d.confidence==='low'?' Hard to read, check closely.':''):'Couldn\'t read any numbers. Try again closer, straight on, no glare.',!n);
+ }catch(e){snapSay('Couldn\'t read it. Try again, or type the numbers in.',true)}
+ S('snapBtn').disabled=false};
 S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,w:wkIdx+1,p:+S('f_pain').value,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>S('f_'+f).value='');S('f_note').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Cadence'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
