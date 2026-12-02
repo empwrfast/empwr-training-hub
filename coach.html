@@ -518,7 +518,9 @@ const fillSt = (from, to, reps = true) => ['data-w', 'data-r', 'data-r2'].forEac
   if (!a || !b || !a.value || b.value) return; if (k !== 'data-w' && (!reps || b.hasAttribute('data-min'))) return; b.value = a.value; });
 // Fill Row: set 1 down the rest of this person's sets
 $('board').addEventListener('click', e => { const b = e.target.closest('.fillr'); if (!b) return; const st = b.closest('.sets').querySelectorAll('.st');
-  st.forEach((x, i) => { if (i) fillSt(st[0], x); }); totals(); });
+  // copy set 1's weight AND reps over every other set (the max set keeps its reps blank to fill in)
+  st.forEach((x, i) => { if (!i) return; ['data-w', 'data-r', 'data-r2'].forEach(k => { const a = st[0].querySelector(`[${k}]`), t = x.querySelector(`[${k}]`);
+    if (!a || !t || a.value === '' || (k !== 'data-w' && t.hasAttribute('data-min'))) return; t.value = a.value; t.dispatchEvent(new Event('input', { bubbles: true })); }); }); totals(); });
 // Fill Everyone: first person with numbers typed, copied set by set to everyone else doing the same version of this exercise
 $('board').addEventListener('click', e => { const b = e.target.closest('.fille'); if (!b) return; const rows = [...b.closest('.ex').querySelectorAll('.mrow')];
   if (rows[0] && rows[0].classList.contains('crow')) { const src = rows.find(r => [...r.querySelectorAll('input[data-c]')].some(i => i.value));
