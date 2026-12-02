@@ -132,6 +132,7 @@ aside{gap:1.4vh}
 .coachnote{font-size:calc(2.6vh*var(--k,1))}
 .lift .note{white-space:normal;line-height:1.25;font-size:2.4vh}
 .weekSel,.blockSel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.slotSelT{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
 /* Resiliency: numbered machines, one protocol, then the finisher */
@@ -264,7 +265,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
   } catch (e) { return res; } }
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
 const nextSlot = cur => SLOTS.length ? SLOTS[(SLOTS.indexOf(cur) + 1) % SLOTS.length] : cur;
-const slotBtn = s => SLOTS.length > 1 ? `<button class="slotBtn" title="Tap to switch class">${fmtSlot(s)} ▸</button>` : fmtSlot(s);
+const slotBtn = s => SLOTS.length > 1 ? `<select class="slotSelT" title="Which class?">${SLOTS.map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>` : fmtSlot(s);
 
 const t = document.getElementById('toggle');
 t.onclick = () => { document.body.classList.toggle('dark');
@@ -396,7 +397,7 @@ if (document.fonts) document.fonts.ready.then(() => fitLifts());
 function go(dir){ if(!pages.length) return; pageIdx = (pageIdx + dir + pages.length) % pages.length; draw(); }
 document.addEventListener('change', e=>{ const sel = e.target.closest('.blockSel'); if (!sel) return; pickBlock(+sel.value); pageIdx = 0; loadSession(); });
 document.addEventListener('change', e=>{ const sel = e.target.closest('.weekSel'); if (!sel) return; pickWeek(+sel.value); pageIdx = 0; loadSession(); });
-document.addEventListener('click', e=>{ if (!e.target.closest('.slotBtn')) return; pickSlot(nextSlot(curSlot)); pageIdx = 0; loadSession(); });
+document.addEventListener('change', e=>{ const sel = e.target.closest('.slotSelT'); if (!sel) return; pickSlot(sel.value); pageIdx = 0; loadSession(); });
 document.addEventListener('keydown', e=>{
   if (e.key==='s' || e.key==='S'){ pickSlot(nextSlot(curSlot)); pageIdx = 0; loadSession(); return; }
   if (e.key==='ArrowRight' || e.key===' ') go(1);
