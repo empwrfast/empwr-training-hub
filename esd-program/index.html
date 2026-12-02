@@ -20,6 +20,7 @@
 :root{--onyx:#12161F;--red:#EB5345;--bg:#fff;--card:#f5f5f6;--ink:#12161F;--mute:#5b616b;--line:#e2e3e6;--ok:#1d7a46}
 :root[data-theme=dark]{--bg:#12161F;--card:#1b2030;--ink:#fff;--mute:#a3a9b5;--line:#2a3042;--ok:#4cc38a}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
 main{max-width:600px;margin:0 auto;padding:14px 16px 30px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
@@ -64,6 +65,19 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 .hist li:first-child{border-top:0}
 .note{font-size:13px;color:var(--mute)}
 .sm{min-height:36px;padding:0 10px;font-size:13px}
+.last{font-size:13px;margin:8px 0 0;color:#c9ccd3}.last b{color:#fff}
+.tgt{display:inline-block;margin-top:8px;background:#fff;color:var(--onyx);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px}
+.startBig{width:100%;margin-top:12px;min-height:56px;font-size:18px}
+.rdy{text-align:left;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.rdy[hidden]{display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1 0 44px;min-height:48px;padding:0 6px}
+.chips button.on{background:var(--onyx);color:#fff;border-color:var(--onyx)}
+:root[data-theme=dark] .chips button.on{background:var(--red);border-color:var(--red)}
+.warn{background:var(--red);color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;margin:10px 0 0}
+.wake{font-size:12px;color:var(--mute);margin:6px 0 0}
+textarea{width:100%;font:inherit;font-size:16px;min-height:72px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.peak{display:flex;gap:8px;margin-top:10px}.peak input{flex:1}.peak button{flex:none}
 footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:600px;margin:0 auto}
 .pp{width:120px}.pp svg{display:block;width:100%;height:auto}
 @media(prefers-reduced-motion:reduce){circle{transition:none!important}}
@@ -83,13 +97,23 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
     <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/></svg>
     <div class="read"><div class="big" id="clock">0:00</div><div class="lbl" id="what">Ready</div><div class="rep" id="rep"></div></div>
   </div>
-  <div class="row"><button class="go" id="start">Start</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
+  <div class="rdy" id="ready" hidden>
+    <h2 style="margin:6px 0 4px">Before You Ride</h2>
+    <label>Pain right now</label>
+    <div class="chips" id="rdPain"></div>
+    <label>Energy</label>
+    <div class="chips" id="rdEn"><button data-v="1">Low</button><button data-v="2">OK</button><button data-v="3">Good</button></div>
+    <p class="warn" id="rdWarn" hidden>Pain above 3. Swap to an easy recovery spin today, or skip it.</p>
+    <div class="row" style="margin-top:12px"><button id="rdSkip">Skip</button><button class="go" id="rdGo">Go</button></div>
+  </div>
+  <div class="row" id="ctrls"><button class="go" id="start">Start</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
+  <p class="wake" id="wake"></p>
   <label for="pick">Doing a different session?</label>
   <select id="pick"></select>
   <p class="note">Beeps on every change. Volume up.</p>
 </section>
 
-<section class="card">
+<section class="card" id="logCard">
   <h2>Punch In The Screen</h2>
   <p class="note" style="margin-top:0">At the end, copy what the bike screen shows. Leave blank anything it doesn't show. Miles get saved as km so the chart stays apples to apples.</p>
   <label for="units">Units on the bike screen</label>
@@ -106,6 +130,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
     <div id="repsWrap"><label for="f_reps">Reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"></div>
   </div>
   <label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select>
+  <label for="f_note">Notes</label><textarea id="f_note" placeholder="Anything worth remembering. Seat height, how it felt, what you changed."></textarea>
   <button class="go" id="save" style="width:100%;margin-top:14px">Save Session</button>
   <p class="note" id="saved"></p>
 </section>
@@ -172,10 +197,12 @@ const W=[
  {tue:90,fri:40,sat:{ph:2,on:10,off:50,reps:8}},
  {tue:60,fri:30,sat:{ph:2,on:10,off:50,reps:10}}
 ];
-function sessions(w){const x=W[w];return{
+const peakW=()=>ls.get('bpPeak',null);
+const tgtW=()=>{const p=peakW();return p?Math.round(p*.8/5)*5:null};
+function sessions(w){const x=W[w];const tg=tgtW();return{
  tue:{key:'tue',name:'Long Ride',sub:x.tue+' min Zone 2',steps:['Easy the whole way. Nose breathing or full sentences','Note the watts at that effort, that is your Zone 2 number','Replaces your Tuesday long run'],segs:[{n:'Zone 2',s:x.tue*60,t:'easy'}]},
  fri:{key:'fri',name:'Recovery Spin',sub:x.fri+' min very easy',steps:['Easier than Tuesday. Legs just turning','Flush, not training','Replaces your Friday recovery run'],segs:[{n:'Recovery',s:x.fri*60,t:'easy'}]},
- sat:{key:'sat',name:'Power Intervals',sub:'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard (7 out of 10), '+x.sat.off+' sec easy spin','Cool down 5 min','Log max watts and reps that hit target'],
+ sat:{key:'sat',name:'Power Intervals',sub:'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log max watts and reps that hit target'],
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
 }}
 const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -184,9 +211,18 @@ const dow=t0.getDay();
 const todayKey=dow===2?'tue':dow===5?'fri':dow===6?'sat':null;
 let cur=sessions(wkIdx)[todayKey||'sat'];
 
+const lastOf=k=>ls.get('bpLog',[]).find(e=>e.k===k)||null;
+const kmOut=v=>units==='mi'?Math.round(v/1.609344*10)/10:v;
+function lastLine(k){const l=lastOf(k);if(!l)return '<p class="last">First time on this one. Today sets your baseline.</p>';
+ const b=[l.avgw!=null?'<b>'+l.avgw+' W</b> avg':'',l.maxw!=null?'<b>'+l.maxw+' W</b> max':'',l.dist!=null?'<b>'+kmOut(l.dist)+'</b> '+(units==='mi'?'mi':'km'):'',l.reps!=null?'<b>'+l.reps+'</b> reps on target':''].filter(Boolean).join(' · ');
+ return '<p class="last">Last time ('+esc(l.d.slice(5))+'): '+(b||'no numbers logged')+'</p>'}
+function tgtLine(k){if(k!=='sat')return '';const tg=tgtW(),l=lastOf('sat');
+ return '<span class="tgt">'+(tg?'Target every rep: '+tg+' W (80% of '+peakW()+' W peak)':'Target: 7 out of 10'+(l&&l.maxw!=null?'. Last best '+l.maxw+' W':''))+'</span>'}
 function renderToday(){const s=sessions(wkIdx);
- S('today').innerHTML=todayKey?'<span class="tag">Today · Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">'+s[todayKey].name+'</h2><p style="margin:0 0 8px;font-weight:700">'+s[todayKey].sub+'</p><ol>'+s[todayKey].steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'
- :'<span class="tag">Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">No Bike Today</h2><p class="k" style="margin:0">Lift or rest. Next up: '+(dow<2||dow===6?'Tuesday long ride':dow<5?'Friday recovery spin':'Saturday power intervals')+'. Pick a session below to ride anyway.</p>';
+ S('today').innerHTML=(todayKey?'<span class="tag">Today · Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">'+s[todayKey].name+'</h2><p style="margin:0 0 8px;font-weight:700">'+s[todayKey].sub+'</p><ol>'+s[todayKey].steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+tgtLine(todayKey)+lastLine(todayKey)
+ :'<span class="tag">Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">No Bike Today</h2><p class="k" style="margin:0">Lift or rest. Next up: '+(dow<2||dow===6?'Tuesday long ride':dow<5?'Friday recovery spin':'Saturday power intervals')+'. Pick a session below to ride anyway.</p>')
+ +'<button class="go startBig" id="goToday">'+(todayKey?'Start Today\'s Ride':'Ride Anyway')+'</button>';
+ S('goToday').onclick=()=>{S('start').scrollIntoView({behavior:'smooth',block:'center'});S('start').click()};
  S('pick').innerHTML=['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')}
 S('pick').onchange=()=>{cur=sessions(wkIdx)[S('pick').value];load()};
 
@@ -197,11 +233,27 @@ function beep(f,d){try{if(!ctx)return;const o=ctx.createOscillator(),g=ctx.creat
 function draw(){const sg=segs[i];if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
  S('clock').textContent=fmt(left);S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
  S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s)}
-function load(){clearInterval(tick);tick=null;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none'}
+/* screen stays awake while the timer runs */
+let wl=null;
+async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');S('wake').textContent='Screen stays on while the timer runs.'}else S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}catch(e){S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}}
+function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible')wakeOn()});
+let started=false,rd={p:null,en:null};
+function load(){clearInterval(tick);tick=null;wakeOff();started=false;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';S('ready').hidden=true;S('ctrls').hidden=false;fillLast()}
+function finish(){clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();
+ if(S('f_time').value==='')S('f_time').value=Math.round(segs.reduce((a,b)=>a+b.s,0)/60);
+ setTimeout(()=>S('logCard').scrollIntoView({behavior:'smooth',block:'start'}),700)}
 function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work')beep(660,.08);
- if(left<=0){i++;if(i>=segs.length){clearInterval(tick);tick=null;beep(880,.6);draw();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3)}draw()}
-S('start').onclick=()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();if(!tick){tick=setInterval(step,1000);beep(700,.15)}};
-S('pause').onclick=()=>{clearInterval(tick);tick=null};S('reset').onclick=load;
+ if(left<=0){i++;if(i>=segs.length){finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3)}draw()}
+function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){tick=setInterval(step,1000);beep(700,.15);wakeOn()}}
+S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return}run()};
+S('pause').onclick=()=>{clearInterval(tick);tick=null;wakeOff()};S('reset').onclick=load;
+/* two-tap readiness check */
+S('rdPain').innerHTML=[0,1,2,3,4,5].map(n=>'<button data-v="'+n+'">'+(n===5?'5+':n)+'</button>').join('');
+function rdPaint(){[['rdPain','p'],['rdEn','en']].forEach(([id,k])=>S(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===rd[k])));S('rdWarn').hidden=!(rd.p>3)}
+function rdTap(k){return ev=>{const b=ev.target.closest('button');if(!b)return;rd[k]=+b.dataset.v;rdPaint();if(rd.p!=null&&rd.en!=null&&rd.p<=3)setTimeout(run,250)}}
+S('rdPain').onclick=rdTap('p');S('rdEn').onclick=rdTap('en');
+S('rdGo').onclick=run;S('rdSkip').onclick=()=>{rd={p:null,en:null};rdPaint();run()};
 
 /* log */
 const F=['time','dist','spd','cal','avgw','maxw','rpm','hr','reps'];
@@ -211,8 +263,9 @@ let units=ls.get('bpUnits','km');S('units').value=units;
 function unitLbl(){S('l_dist').textContent='Distance ('+(units==='mi'?'mi':'km')+')';S('l_spd').textContent='Avg speed ('+(units==='mi'?'mph':'km/h')+')'}
 S('units').onchange=()=>{units=S('units').value;ls.set('bpUnits',units);unitLbl()};unitLbl();
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,w:wkIdx+1,p:+S('f_pain').value,am:null};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>S('f_'+f).value='');S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render()};
+function fillLast(){const l=lastOf(cur.key);F.forEach(f=>{let v=l?l[f]:null;if(v!=null&&(f==='dist'||f==='spd'))v=kmOut(v);S('f_'+f).placeholder=v!=null?'Last: '+v:''})}
+S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,w:wkIdx+1,p:+S('f_pain').value,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>S('f_'+f).value='');S('f_note').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Cadence'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
@@ -236,12 +289,14 @@ const ro=new ResizeObserver(chart);ro.observe(S('fig'));
 
 function render(){const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
  S('hist').innerHTML=log.length?log.map((e,k)=>{const bits=[e.time!=null?e.time+' min':'',e.dist!=null?e.dist+' km':'',e.spd!=null?e.spd+' km/h':'',e.avgw!=null?e.avgw+' W avg':'',e.maxw!=null?e.maxw+' W max':'',e.cal!=null?e.cal+' cal':'',e.rpm!=null?e.rpm+' rpm':'',e.hr!=null?e.hr+' bpm':'',e.reps!=null?e.reps+' reps':''].filter(Boolean).join(' · ');
-  return '<li><span><b>'+esc(e.d)+'</b> · Wk '+esc(e.w)+' '+nm[e.k]+'<br><span class="note">'+esc(bits||'no numbers')+' · pain '+esc(e.p)+(e.am==null?'':' · morning '+esc(e.am))+'</span></span><span class="row" style="flex:none;gap:6px">'+(e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
+  return '<li><span><b>'+esc(e.d)+'</b> · Wk '+esc(e.w)+' '+nm[e.k]+'<br><span class="note">'+esc(bits||'no numbers')+' · pain '+esc(e.p)+(e.am==null?'':' · morning '+esc(e.am))+(e.rp==null?'':' · before '+esc(e.rp)+(e.en?', energy '+['','low','ok','good'][e.en]:''))+'</span>'+(e.note?'<br><span class="note"><i>'+esc(e.note)+'</i></span>':'')+'</span><span class="row" style="flex:none;gap:6px">'+(e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
  const cut=t0-14*DAY,recent=log.filter(e=>new Date(e.d+'T12:00').getTime()>=cut);
  const first=log.length?new Date(log[log.length-1].d+'T12:00').getTime():t0;
  const clean=recent.length>=4&&recent.every(e=>e.p<=1&&(e.am==null||e.am<=1))&&first<=cut;
  S('gate').classList.toggle('ready',clean);
- S('gate').innerHTML='<h2>'+(clean?'Ready For The Real Peak Test':'Not Yet: No Max Sprint Test')+'</h2><p style="margin:0">'+(clean?'Two weeks at 0 or 1. Next Saturday: warm up, then 2 or 3 all out 6 sec sprints with 3 min rest. Best watts is your peak. After that, every rep goes at 80% of peak.':'Unlocks after 2 weeks of logs with pain at 0 or 1, mornings included.')+'</p>';
+ S('gate').innerHTML='<h2>'+(clean?'Ready For The Real Peak Test':'Not Yet: No Max Sprint Test')+'</h2><p style="margin:0">'+(clean?'Two weeks at 0 or 1. Next Saturday: warm up, then 2 or 3 all out 6 sec sprints with 3 min rest. Best watts is your peak. After that, every rep goes at 80% of peak.':'Unlocks after 2 weeks of logs with pain at 0 or 1, mornings included.')+'</p>'
+  +(clean||peakW()?'<label for="peakIn">Your peak watts (best 6 sec sprint)</label><div class="peak"><input id="peakIn" type="number" inputmode="numeric" value="'+(peakW()||'')+'" placeholder="e.g. 900"><button class="go" id="peakSave">Save</button></div>'+(peakW()?'<p class="note" style="margin:6px 0 0">Saturday target: '+tgtW()+' W every rep. Retest each block.</p>':''):'');
+ if(S('peakSave'))S('peakSave').onclick=()=>{const v=+S('peakIn').value;if(v>0){ls.set('bpPeak',v);cur=sessions(wkIdx)[cur.key];render();renderToday()}};
  S('plan').innerHTML=W.map((x,j)=>{const s=sessions(j);return '<div class="wk'+(j===wkIdx?' now':'')+'"><h3>Week '+(j+1)+(j===wkIdx?' · This Week':'')+(j===3?' · Lighter':'')+'</h3><p><b>Tue</b> '+s.tue.name+': '+s.tue.sub+'</p><p><b>Fri</b> '+s.fri.name+': '+s.fri.sub+'</p><p><b>Sat</b> '+s.sat.name+': '+s.sat.sub+'</p></div>'}).join('');
  chart()}
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
