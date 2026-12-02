@@ -541,4 +541,22 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
     .on('broadcast', { event: 'ping' }, send).subscribe(s => { if (s === 'SUBSCRIBED') send(); });
 })();
 </script>
+<script>
+// Warm-up pages: every drill on one line (the page shrinks the text to fit), and no PR box beside them
+(function(){ const st = document.createElement('style');
+  st.textContent = '#lifts .wucols .wn,#lifts .wucols .wr{white-space:nowrap}#lifts .wucols .wu{overflow:hidden}body.wupage aside .box:nth-child(3){display:none}';
+  document.head.appendChild(st);
+  const f0 = fitWU;
+  fitWU = function(){ f0(); const L = document.getElementById('lifts'), W = L && L.querySelector('.wucols'); document.body.classList.toggle('wupage', !!W); if (!W) return;
+    const wide = () => [...W.querySelectorAll('.wu,.wu .wn,.wu .wr')].some(x => x.scrollWidth > x.clientWidth + 1);
+    const over = () => L.scrollHeight > L.clientHeight + 2 || W.scrollHeight > W.clientHeight + 2 || wide();
+    const fit = () => { let k = 2.4; L.style.setProperty('--k', k); while (over() && k > 0.35) { k -= 0.03; L.style.setProperty('--k', k.toFixed(2)); } return k; };
+    // a single section: try it in 2 columns and in 1 full-width column, keep whichever gives bigger text
+    const sp = W.querySelector('.wusec.split');
+    if (!sp) return fit();
+    const rows = sp.style.gridTemplateRows, k2 = fit();
+    sp.classList.remove('split'); sp.style.gridTemplateRows = ''; const k1 = fit();
+    if (k2 > k1) { sp.classList.add('split'); sp.style.gridTemplateRows = rows; fit(); } };
+  addEventListener('resize', () => fitWU()); })();
+</script>
 </body></html>
