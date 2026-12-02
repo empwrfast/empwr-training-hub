@@ -91,6 +91,7 @@ body.dark .foam{background:var(--card)}
 body.dark .wuh{background:var(--card)}
 .wu{background:var(--card);border-left:.6vh solid var(--red);border-radius:1vh;padding:1vh 1vw;display:flex;justify-content:space-between;align-items:center;gap:1vw}
 .wn{font-family:'Bebas Neue';font-size:3.1vh;line-height:1.05}
+.wnum{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;background:var(--red);color:#fff;font-weight:400;margin-right:.45em;vertical-align:.08em;font-size:.85em}
 .wr{font-family:'Bebas Neue';font-size:2.7vh;color:var(--red);white-space:nowrap}
 /* compact warm-up */
 .rr{color:var(--red);font-style:normal}
@@ -330,7 +331,7 @@ function releaseHtml(list){
   const by = t => list.filter(r => (r.tempo||'') === t);
   const crawlLast = (a,b) => /KOMODO|CRAWL/i.test(a.exercise) - /KOMODO|CRAWL/i.test(b.exercise);
   const rest = list.filter(r => !WU.test(r.tempo||''));
-  const row = r => `<div class="wu"><span class="wn">${r.exercise.replace(/\bx\d+( each side)?/gi, m=>`<em class="rr">${m}</em>`)}</span><span class="wr">${scheme(r)||''}</span></div>`;
+  const row = (r, i) => `<div class="wu"><span class="wn"><b class="wnum">${i + 1}</b>${r.exercise.replace(/\bx\d+( each side)?/gi, m=>`<em class="rr">${m}</em>`)}</span><span class="wr">${scheme(r)||''}</span></div>`;
   const sec = (n, title, rows) => rows.length ? `<div class="wusec"><div class="wuh"><b>${n}</b>${title}</div>${rows.map(row).join('')}</div>` : '';
   return '' + // cyclical task coach note left off the TV
     // foam roll line left off the TV (it has its own screen)
