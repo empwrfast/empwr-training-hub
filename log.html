@@ -812,17 +812,30 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
         hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
       box.querySelector('.g').innerHTML = g; };
     const box = document.createElement('div'); box.id = 'wchips';
-    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (lb)</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
+    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (lb)</b><span><button data-type="1" style="color:#fff">⌨ Type It</button><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
     box.addEventListener('click', e => { const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.x)) return box.remove();
       if (!b) return;
+      if (b.dataset.type) { box.remove(); return typeIn(el, ''); }
       if (b.dataset.more) { hi = Math.min(300, hi + 100); return draw(); }
       if (b.dataset.clr) { set(el, ''); return box.remove(); }
       if (b.dataset.v != null) { set(el, b.dataset.v); box.remove(); } });
     document.getElementById('wchips')?.remove(); document.body.appendChild(box); draw();
+    // start typing a number while the chips are open: switch to typing
+    const kd = e => { if (!document.body.contains(box)) return document.removeEventListener('keydown', kd, true);
+      if (/^[0-9.]$/.test(e.key)) { e.preventDefault(); box.remove(); document.removeEventListener('keydown', kd, true); typeIn(el, e.key); }
+      else if (e.key === 'Escape') { box.remove(); document.removeEventListener('keydown', kd, true); } };
+    document.addEventListener('keydown', kd, true);
   }
-  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest(SEL); if (!el || !el.dataset.chip) return; e.preventDefault(); el.blur(); open(el); }, true);
-  document.addEventListener('focusin', e => { const el = e.target; if (el.matches && el.matches(SEL) && el.dataset.chip) el.blur(); });
+  // Typing still allowed (Rich): unlock the box, type, and it locks back to chips when you leave it
+  function typeIn(el, first){
+    el.dataset.typing = '1'; el.readOnly = false; el.setAttribute('inputmode', 'decimal'); el.classList.remove('wchip-in');
+    if (first) set(el, first);
+    el.focus(); try { const n = el.value.length; el.setSelectionRange(n, n); } catch (e) {}
+    el.addEventListener('blur', () => { delete el.dataset.typing; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('wchip-in'); }, { once: true });
+  }
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest(SEL); if (!el || !el.dataset.chip || el.dataset.typing) return; e.preventDefault(); el.blur(); open(el); }, true);
+  document.addEventListener('focusin', e => { const el = e.target; if (el.matches && el.matches(SEL) && el.dataset.chip && !el.dataset.typing) el.blur(); });
 })();
 </script>
 </body></html>
