@@ -143,7 +143,7 @@ aside{gap:1.4vh}
 .res .rm b{color:var(--red);font-size:7vh;font-weight:400;min-width:3vw}
 .res .rproto{background:var(--onyx);color:#fff;border-radius:1.4vh;padding:2.2vh 2vw;display:flex;align-items:baseline;gap:2.4vw;flex-wrap:wrap;font-family:'Bebas Neue';letter-spacing:.04em;line-height:1}
 .res .rproto span{font-size:4.4vh;opacity:.75}.res .rproto b{font-size:7.5vh;font-weight:400}.res .rproto b.s{color:var(--red)}
-.res .rlog{background:var(--red);color:#fff;border-radius:1.4vh;padding:1.4vh 1.6vw;display:flex;flex-direction:column;gap:.4vh}.res .rlog b{font-family:'Bebas Neue';font-weight:400;font-size:5vh;letter-spacing:.04em;line-height:1}.res .rlog span{font-family:Montserrat,sans-serif;font-weight:700;font-size:2.4vh}
+.res .rlog{background:var(--red);color:#fff;border-radius:1.4vh;padding:1.4vh 1.6vw;display:flex;flex-direction:row;align-items:center;gap:2vw}.res .rlt{display:flex;flex-direction:column;gap:.6vh;flex:1}.res .rqr{background:#fff;padding:.8vh;border-radius:1vh;line-height:0}.res .rqr img,.res .rqr canvas{width:17vh!important;height:17vh!important}.res .rlog b{font-family:'Bebas Neue';font-weight:400;font-size:5vh;letter-spacing:.04em;line-height:1}.res .rlog span{font-family:Montserrat,sans-serif;font-weight:700;font-size:2.4vh}
 .res .rfin{font-family:'Bebas Neue';font-size:5.6vh;letter-spacing:.04em;line-height:1}.res .rfin em{font-family:'Mr Dafoe';font-style:normal;color:var(--red);font-size:7vh;letter-spacing:0;margin-right:1vw}
 </style></head>
 <body>
@@ -361,7 +361,7 @@ function resHtml(items){ const ms = items.filter(r => !r.arm && (r.exercise || '
   const goal = (ms.find(r => r.goal) || {}).goal || '';
   return `<div class="res">${goal ? `<div class="rsub">${goal}</div>` : ''}<div class="rgrid">${ms.map((r, i) => `<div class="rm"><b>${i + 1}</b><span>${resName(r.exercise)}</span></div>`).join('')}</div>
     <div class="rproto"><span>Machine Of Choice</span><b>${task}</b>${r0.sets ? `<b class="s">${r0.sets} Sets</b>` : ''}</div>
-    <div class="rlog"><b>📲 Log Your Numbers Before You Leave The Machine</b><span>Machine · Rounds · Total Distance Or Cals. Tell Your Coach Or Tap It In On The iPad</span></div>
+    <div class="rlog"><div class="rlt"><b>📲 Scan To Log Your Numbers</b><span>Before You Leave The Machine. Machine · Work Time · Total Distance Or Cals. 15 Seconds On Your Phone</span></div><div class="rqr"></div></div>
     <div class="rfin"><em>When Complete</em>Arm Or Glute Finisher</div></div>`; }
 function draw(){
   const el = document.getElementById('lifts');
@@ -586,7 +586,10 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
     boxes.forEach((b, i) => { if (b.parentNode !== aside) aside.insertBefore(b, aside.children[i] || null); });
     d0();
     const pg = pages[pageIdx], intro = !!(pg && pg.nm === 'REACTIVE' && /intro/i.test(pg.q)), jp = !!(pg && !pg.last && pg.nm === 'REACTIVE' && !intro);
-    document.body.classList.toggle('jpage', jp); document.body.classList.toggle('ipage', intro);   // force plate intro: side boxes as before, minus the QR
+    document.body.classList.toggle('jpage', jp); document.body.classList.toggle('ipage', intro);
+    // Resiliency: the banner QR opens the phone logger for this class only (res.html); hide the lift QR so there's one code to scan
+    const rp = !!(pg && /RESIL/i.test(pg.nm)); document.body.classList.toggle('ipage', intro || rp);
+    const rq = rp && document.querySelector('#lifts .rqr'); if (rq && !rq.children.length && sessionId) try { new QRCode(rq, { text: APP_URL.replace(/log\.html$/, 'res.html') + '?s=' + sessionId, width: 220, height: 220 }); } catch (e) {}   // force plate intro: side boxes as before, minus the QR
     if (!jp) return;
     const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
     const row = document.createElement('div'); row.className = 'qrrow'; boxes.forEach(b => row.appendChild(b));
