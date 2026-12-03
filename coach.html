@@ -834,4 +834,51 @@ document.addEventListener('click', e => { const r = e.target.closest('.mrow.rhid
   setTimeout(pickSync, 60); }, true);
 document.addEventListener('input', () => setTimeout(pickSync, 0));
 </script>
+<script>
+// Weight chips (Rich, Dec 2026): weight boxes are tap-only. Tap a box, pick a chip (10 to 100 by 5, More for heavier).
+// The box itself still holds the number, so saving, Apply To All and last-time all work the same.
+(function(){
+  const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww]';
+  const css = document.createElement('style');
+  css.textContent = `
+  .wchip-in{caret-color:transparent;cursor:pointer}
+  #wchips{position:fixed;inset:0;z-index:9000;background:rgba(18,22,31,.55);display:flex;align-items:flex-end;justify-content:center}
+  #wchips .sh{background:#12161F;color:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:78vh;overflow:auto;font-family:Montserrat,sans-serif}
+  #wchips .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  #wchips .hd b{font-family:'Bebas Neue';font-weight:400;font-size:28px;letter-spacing:.04em}
+  #wchips .hd button{background:none;border:0;color:#9AA3B2;font:700 14px Montserrat,sans-serif;cursor:pointer;width:auto;padding:6px}
+  #wchips .g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  #wchips .g button{font-family:'Bebas Neue';font-size:26px;letter-spacing:.03em;padding:12px 0;border-radius:10px;border:1px solid #2C3446;background:#1C2230;color:#fff;cursor:pointer;width:auto}
+  #wchips .g button.on{background:#EB5345;border-color:#EB5345}
+  #wchips .g button.sp{font-size:18px;color:#9AA3B2}
+  #wchips .g button.lt{border-color:#EB5345;color:#EB5345}`;
+  document.head.appendChild(css);
+  const lock = el => { if (el.dataset.chip) return; el.dataset.chip = '1'; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('wchip-in'); };
+  const scan = root => (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(lock);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(SEL)) lock(n); scan(n); } }))).observe(document.documentElement, { childList: true, subtree: true });
+  scan(document);
+  const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+  function open(el){
+    const bw = /BW|bodyweight/i.test((el.placeholder || '') + ' ' + (el.title || '')) || !!(el.parentElement && el.parentElement.querySelector('.bw'));
+    const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') ? el.placeholder : '';
+    let hi = 100;
+    const draw = () => { const vals = []; for (let v = 10; v <= hi; v += 5) vals.push(String(v));
+      const g = [bw ? '<button data-v="0" class="sp">BW</button>' : '', last && !vals.includes(last) ? `<button data-v="${last}" class="lt">${last}</button>` : '',
+        ...vals.map(v => `<button data-v="${v}" class="${v === cur ? 'on' : v === last ? 'lt' : ''}">${v}</button>`),
+        hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
+      box.querySelector('.g').innerHTML = g; };
+    const box = document.createElement('div'); box.id = 'wchips';
+    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (lb)</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
+    box.addEventListener('click', e => { const b = e.target.closest('button');
+      if (e.target === box || (b && b.dataset.x)) return box.remove();
+      if (!b) return;
+      if (b.dataset.more) { hi = Math.min(300, hi + 100); return draw(); }
+      if (b.dataset.clr) { set(el, ''); return box.remove(); }
+      if (b.dataset.v != null) { set(el, b.dataset.v); box.remove(); } });
+    document.getElementById('wchips')?.remove(); document.body.appendChild(box); draw();
+  }
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest(SEL); if (!el || !el.dataset.chip) return; e.preventDefault(); el.blur(); open(el); }, true);
+  document.addEventListener('focusin', e => { const el = e.target; if (el.matches && el.matches(SEL) && el.dataset.chip) el.blur(); });
+})();
+</script>
 </body></html>
