@@ -363,6 +363,7 @@ let t; $('search').oninput = e => { clearTimeout(t); t = setTimeout(async()=>{
 // PIN on the shared iPad: first time a member sets a 4-digit PIN, after that they punch it in.
 // Coaches can clear a forgotten PIN from the Coach Board. Skipped if the database login step isn't in yet.
 async function pinGate(m){
+  return true;   // at EMPWR: the gym iPad is signed in by a coach, so members just tap their name, no code (Rich, Dec 3 2026)
   const st = await sb.rpc('pin_status', { p_member: String(m.id) });
   if (st.error) return true;
   return new Promise(resolve => {
