@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=sled1"></script>
+<script src="fw.js?v=band1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -782,7 +782,8 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
 // Weight chips (Rich, Dec 2026): weight boxes are tap-only. Tap a box, pick a chip (10 to 100 by 5, More for heavier).
 // The box itself still holds the number, so saving, Apply To All and last-time all work the same.
 (function(){
-  const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww]';
+  const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww], input[data-w][title="Band Size"], input[data-w][placeholder="Band"]';
+  const isBand = el => el.title === 'Band Size' || el.placeholder === 'Band';
   const css = document.createElement('style');
   css.textContent = `
   .wchip-in{caret-color:transparent;cursor:pointer}
@@ -806,6 +807,14 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
     const bw = /BW|bodyweight/i.test((el.placeholder || '') + ' ' + (el.title || '')) || !!(el.parentElement && el.parentElement.querySelector('.bw'));
     const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') ? el.placeholder : '';
     let hi = 100;
+    if (isBand(el)) {   // band jumps: pick the band thickness
+      const B = [['0.25', '1/4"'], ['0.5', '1/2"'], ['0.75', '3/4"'], ['1', '1"']];
+      const bb = document.createElement('div'); bb.id = 'wchips';
+      bb.innerHTML = `<div class="sh"><div class="hd"><b>Band Size</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g" style="grid-template-columns:repeat(4,1fr)">${B.map(([v, t]) => `<button data-v="${v}" class="${String(+cur) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+      bb.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === bb || (b && b.dataset.x)) return bb.remove(); if (!b) return;
+        if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
+      document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
+    }
     const draw = () => { const vals = []; for (let v = 10; v <= hi; v += 5) vals.push(String(v));
       const g = [bw ? '<button data-v="0" class="sp">BW</button>' : '', last && !vals.includes(last) ? `<button data-v="${last}" class="lt">${last}</button>` : '',
         ...vals.map(v => `<button data-v="${v}" class="${v === cur ? 'on' : v === last ? 'lt' : ''}">${v}</button>`),
