@@ -55,7 +55,7 @@ footer{text-align:center;margin-top:30px;font-family:'Bebas Neue';letter-spacing
 
 <!-- 2: code -->
 <section id="sPin" class="hidden">
-  <p class="hint" id="pinHi">Your code is the last 4 digits of your cell (same as the iPad)</p>
+  <p class="hint" id="pinHi">Enter the last 4 digits of your cell number.</p>
   <input id="pin" class="code" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="····">
   <div class="err" id="pinErr"></div>
   <button class="ln" id="notMe">Not you? Pick your name again</button>
@@ -105,12 +105,10 @@ $('q').addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(async
   const { data: d } = await sb.rpc('res_find', { p_q: v });
   $('hits').innerHTML = (d || []).map(m => `<button data-id="${esc(m.id)}" data-n="${esc(m.name)}">${esc(m.name)}</button>`).join('') || '<p class="hint">No match. Ask your coach.</p>';
 }, 250); });
-// Current members: tap your name and go, no code (Rich, Dec 3 2026)
-$('hits').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
-  who = { id: b.dataset.id, name: b.dataset.n }; b.disabled = true; b.textContent = 'Opening…';
-  const { data: r, error } = await sb.rpc('res_open', { p_member: who.id, p_pin: '', p_session: SID });
-  if (error || !r || r.status !== 'ok') { b.disabled = false; b.textContent = who.name; $('hits').insertAdjacentHTML('beforeend', '<p class="hint">Could not open. Try again or tell your coach.</p>'); return; }
-  pin = ''; data = r; drawMachines(); show('sLog'); window.scrollTo(0, 0); });
+// Phone: last 4 digits of their cell. No cell on file? The first 4 digits they enter become their code.
+$('hits').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  who = { id: b.dataset.id, name: b.dataset.n }; $('pinHi').textContent = `${who.name.split(' ')[0]}, enter the last 4 digits of your cell number.`;
+  $('pin').value = ''; $('pinErr').textContent = ''; show('sPin'); setTimeout(() => $('pin').focus(), 50); });
 $('notMe').onclick = $('notMe2').onclick = () => { who = null; data = null; done.clear(); $('form').classList.add('hidden'); $('saved').classList.add('hidden'); $('finish').classList.add('hidden'); $('q').value = ''; $('hits').innerHTML = ''; show('sWho'); $('q').focus(); };
 
 // 2: code
@@ -120,7 +118,7 @@ $('pin').addEventListener('input', async () => { const v = $('pin').value.replac
   $('pin').disabled = false;
   if (error || !r) { $('pinErr').textContent = 'Could not connect. Try again.'; $('pin').value = ''; return; }
   if (r.status === 'locked') { $('pinErr').textContent = 'Too many tries. Wait 10 minutes or ask a coach.'; $('pin').value = ''; return; }
-  if (r.status === 'none') { $('pinErr').textContent = 'No code on file yet. Ask your coach to log it for you today.'; $('pin').value = ''; return; }
+  if (r.status === 'none') { $('pinErr').textContent = 'Enter 4 digits.'; $('pin').value = ''; return; }
   if (r.status !== 'ok') { $('pinErr').textContent = "That code didn't match. Try again."; $('pin').value = ''; return; }
   pin = v; data = r; drawMachines(); show('sLog'); });
 
