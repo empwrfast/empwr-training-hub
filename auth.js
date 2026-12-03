@@ -69,6 +69,52 @@
     });
   }
 
+  // Coach sign-in (no email): type your first name, then your 4 to 6 digit code. First time, you pick the code.
+  function coachFlow(note) {
+    return new Promise(resolve => {
+      overlay('EMPWR Coach Sign-In', 'One Time Per Device', note || 'Type your first name to sign this device in.');
+      $('ea-s1').innerHTML = `<input id="ea-name" type="text" autocomplete="off" autocapitalize="words" placeholder="Your first name"><button id="ea-next">Next</button>`;
+      $('ea-s2').innerHTML = `<p id="ea-ask" style="opacity:1;font-weight:600"></p><input id="ea-pin" class="code" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="····">
+        <input id="ea-pin2" class="code hidden" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Again" style="margin-top:10px">
+        <button id="ea-in">Sign In</button><button class="ln" id="ea-notme">Not you?</button>`;
+      const box = $('ea').querySelector('.bx'); box.insertAdjacentHTML('beforeend', '<button class="ln" id="ea-mail">Use an email code instead</button>');
+      const err = t => $('ea-err').textContent = t || '';
+      let coach = null, first = false;
+      $('ea-mail').onclick = () => resolve('email');
+      $('ea-name').onkeydown = e => { if (e.key === 'Enter') $('ea-next').click(); };
+      $('ea-next').onclick = async () => {
+        const v = $('ea-name').value.trim(); if (!v) return err('Type your first name.');
+        $('ea-next').disabled = true; err('');
+        const { data } = await sb.rpc('coach_find', { p_name: v });
+        $('ea-next').disabled = false;
+        coach = data && data[0]; if (!coach) return err("That name isn't on the coach list. Ask Rich to add you.");
+        first = !coach.has_code;
+        $('ea-ask').textContent = first ? `Hi ${coach.name}. Pick your code: 4 to 6 digits. You'll use it on every EMPWR device.` : `Hi ${coach.name}. Enter your code.`;
+        $('ea-pin2').classList.toggle('hidden', !first); $('ea-in').textContent = first ? 'Save My Code' : 'Sign In';
+        $('ea-s1').classList.add('hidden'); $('ea-s2').classList.remove('hidden'); $('ea-pin').value = ''; $('ea-pin2').value = ''; $('ea-pin').focus();
+      };
+      ['ea-pin', 'ea-pin2'].forEach(id => $(id).oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+      $('ea-pin').onkeydown = $('ea-pin2').onkeydown = e => { if (e.key === 'Enter') $('ea-in').click(); };
+      $('ea-notme').onclick = () => { coach = null; $('ea-s2').classList.add('hidden'); $('ea-s1').classList.remove('hidden'); err(''); $('ea-name').focus(); };
+      $('ea-in').onclick = async () => {
+        const c = $('ea-pin').value;
+        if (!/^\d{4,6}$/.test(c)) return err('4 to 6 digits.');
+        $('ea-in').disabled = true; err('');
+        if (first) {
+          if ($('ea-pin2').value !== c) { $('ea-in').disabled = false; return err("Those two don't match. Try again."); }
+          const { data: r } = await sb.rpc('coach_set_code', { p_email: coach.email, p_code: c });
+          if (r === 'taken') { first = false; $('ea-pin2').classList.add('hidden'); $('ea-in').textContent = 'Sign In'; $('ea-in').disabled = false; return err('A code is already set for you. Enter it, or ask Rich to reset it.'); }
+          if (r !== 'ok') { $('ea-in').disabled = false; return err('Could not save that code. Try again.'); }
+        }
+        const { error } = await sb.auth.signInWithPassword({ email: coach.email, password: 'empwr-' + c });
+        $('ea-in').disabled = false;
+        if (error) { $('ea-pin').value = ''; return err(/rate|many/i.test(error.message) ? 'Too many tries. Wait a few minutes.' : 'Wrong code. Try again.'); }
+        resolve('ok');
+      };
+      setTimeout(() => $('ea-name').focus(), 50);
+    });
+  }
+
   async function whoami() {
     const { data, error } = await sb.rpc('whoami');
     if (error) return { staff: false, member: null, error };
@@ -81,16 +127,17 @@
   // If the database login step has not been run yet, the page keeps working exactly as before.
   async function staffGate() {
     const w = await whoami();
+    if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
     if (w.error || !w.gate) return;   // device sign-in switched off: page works as before
     if (w.staff) return;
-    let note = 'Sign this device in with the EMPWR device email. It stays signed in after this.';
-    if (w.member) { await sb.auth.signOut(); note = 'This device needs the EMPWR device email, not a member login.'; }
+    let note = 'Type your first name. This device stays signed in after this.';
+    if (w.member) { await sb.auth.signOut(); note = 'This device needs a coach sign-in, not a member login.'; }
     for (;;) {
-      await signInFlow('EMPWR Device Sign-In', 'One Time Only', note);
+      if (await coachFlow(note) === 'email') await signInFlow('EMPWR Device Sign-In', 'One Time Only', note);
       const again = await whoami();
       if (again.staff) return location.reload();
       await sb.auth.signOut();
-      note = 'That email is not on the EMPWR staff list. Use the gym device email.';
+      note = 'That sign-in is not on the EMPWR coach list. Try again.';
     }
   }
 
