@@ -71,6 +71,8 @@ main{margin-top:1.5vh}
 .choose{border:.4vh dashed var(--red);border-radius:1.4vh;padding:.8vh .8vw 1vh;display:flex;flex-direction:column;gap:.5vh}
 .chz{font-family:'Bebas Neue';color:var(--red);font-size:3vh;letter-spacing:.08em;line-height:1}
 .choose.pairs{border:0;padding:0}.pairbox{display:flex;flex-direction:column;gap:.5vh;border:.4vh dashed var(--red);border-radius:1.2vh;padding:.6vh .6vw}.choose.then{border:.4vh solid var(--fg);margin-top:1vh}.choose.then .chz{color:var(--fg)}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
+.lift.stk{grid-template-columns:1fr auto auto}.stkl{display:grid;grid-template-columns:5.5vw 1fr;align-items:center}.stkl+.stkl{margin-top:.6vh}.stkl .sn{font-family:'Bebas Neue';font-size:4.6vh;color:var(--red)}
+.stc{font-family:'Mr Dafoe';color:var(--red);font-size:9vh;line-height:1;padding:0 2vw 0 1vw;border-left:.3vh solid rgba(235,83,69,.35);align-self:stretch;display:flex;align-items:center}.stc:empty{display:none}
 .orw{font-family:'Mr Dafoe';color:var(--red);text-transform:none;font-size:1.25em;margin:0 .25em;letter-spacing:0;font-weight:400}
 .or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
 /* long pages (warm-up) go two columns */
@@ -380,7 +382,9 @@ function draw(){
   el.innerHTML =
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
-    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>`<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
+    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}"><div class="n"></div>
+      <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div></div>` : `<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
       <div class="scheme">${scheme(r)}</div></div>`))+
     `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
