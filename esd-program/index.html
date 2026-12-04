@@ -81,6 +81,8 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .snapMsg{font-size:14px;margin:4px 0 0;min-height:1em}
 .snapMsg.bad{color:var(--red);font-weight:700}
 input.snapped{outline:3px solid var(--red);outline-offset:1px}
+body:not(.owner) .painOnly{display:none!important}
+.swapInfo{text-align:left;margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px}.swapInfo h3{margin:0 0 4px;font-size:16px}.swapInfo ol{margin:6px 0 0;padding-left:20px}
 .peak{display:flex;gap:8px;margin-top:10px}.peak input{flex:1}.peak button{flex:none}
 footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:600px;margin:0 auto}
 .pp{width:120px}.pp svg{display:block;width:100%;height:auto}
@@ -103,8 +105,8 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   </div>
   <div class="rdy" id="ready" hidden>
     <h2 style="margin:6px 0 4px">Before You Ride</h2>
-    <label>Pain right now</label>
-    <div class="chips" id="rdPain"></div>
+    <div class="painOnly"><label>Pain right now</label>
+    <div class="chips" id="rdPain"></div></div>
     <label>Energy</label>
     <div class="chips" id="rdEn"><button data-v="1">Low</button><button data-v="2">OK</button><button data-v="3">Good</button></div>
     <p class="warn" id="rdWarn" hidden>Pain above 3. Swap to an easy recovery spin today, or skip it.</p>
@@ -115,31 +117,34 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <p class="wake" id="wake"></p>
   <label for="pick">Doing a different session?</label>
   <select id="pick"></select>
+  <div id="machWrap" hidden><label for="mach">Machine</label>
+  <select id="mach"><option value="bike">Echo Bike</option><option value="row">Rower</option><option value="versa">VersaClimber</option></select></div>
+  <div class="swapInfo" id="swapInfo" hidden></div>
   <p class="note">Beeps on every change. Volume up.</p>
 </section>
 
 <section class="card" id="logCard">
   <h2>Punch In The Screen</h2>
-  <p class="note" style="margin-top:0">At the end, copy what the bike screen shows. Leave blank anything it doesn't show. Miles get saved as km so the chart stays apples to apples.</p>
+  <p class="note" style="margin-top:0">At the end, copy what the machine screen shows. Leave blank anything it doesn't show. Miles get saved as km so the chart stays apples to apples.</p>
   <div id="snapWrap" hidden>
     <button class="go snap" id="snapBtn" type="button">Snap The Screen</button>
     <input id="snapIn" type="file" accept="image/*" capture="environment" hidden>
     <p class="snapMsg note" id="snapMsg">Take a photo of the screen. The numbers fill in below. Check them, then save. The photo isn't kept.</p>
   </div>
-  <label for="units">Units on the bike screen</label>
-  <select id="units"><option value="km">Kilometres (km, km/h)</option><option value="mi">Miles (mi, mph)</option></select>
+  <div id="unitsWrap"><label for="units">Units on the bike screen</label>
+  <select id="units"><option value="km">Kilometres (km, km/h)</option><option value="mi">Miles (mi, mph)</option></select></div>
   <div class="grid">
     <div><label for="f_time">Time (min)</label><input id="f_time" type="number" inputmode="decimal"></div>
     <div><label for="f_dist" id="l_dist">Distance (km)</label><input id="f_dist" type="number" inputmode="decimal"></div>
-    <div><label for="f_spd" id="l_spd">Avg speed (km/h)</label><input id="f_spd" type="number" inputmode="decimal"></div>
+    <div id="spdWrap"><label for="f_spd" id="l_spd">Avg speed (km/h)</label><input id="f_spd" type="number" inputmode="decimal"></div>
     <div><label for="f_cal">Calories</label><input id="f_cal" type="number" inputmode="numeric"></div>
     <div><label for="f_avgw">Avg watts</label><input id="f_avgw" type="number" inputmode="numeric"></div>
     <div><label for="f_maxw">Max watts</label><input id="f_maxw" type="number" inputmode="numeric"></div>
-    <div><label for="f_rpm">Cadence (RPM)</label><input id="f_rpm" type="number" inputmode="numeric"></div>
+    <div><label for="f_rpm" id="l_rpm">Cadence (RPM)</label><input id="f_rpm" type="number" inputmode="numeric"></div>
     <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
     <div id="repsWrap" style="grid-column:1/-1"><label for="f_reps" id="l_reps">Hard reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"><p class="note" id="repsHint" style="margin:4px 0 0"></p></div>
   </div>
-  <label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select>
+  <div class="painOnly"><label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select></div>
   <label for="f_note">Notes</label><textarea id="f_note" placeholder="Anything worth remembering. Seat height, how it felt, what you changed."></textarea>
   <button class="go" id="save" style="width:100%;margin-top:14px">Save Session</button>
   <p class="note" id="saved"></p>
@@ -168,7 +173,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 
 <section class="card">
   <h2>The 4 Week Plan</h2>
-  <p class="note" style="margin-top:0">Same days as your runs. Tuesday long, Friday recovery, Saturday intervals. Move up a week only if the morning after stays at 0 or 1.</p>
+  <p class="note" style="margin-top:0">Same days as your runs. Tuesday long, Friday recovery, Saturday intervals.<span class="painOnly"> Move up a week only if the morning after stays at 0 or 1.</span></p>
   <div class="week" id="plan"></div>
 </section>
 
@@ -188,9 +193,9 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <h2>The Rules</h2>
   <ul class="plain">
     <li>Stay seated. Drive with your arms.</li>
-    <li>Pain above 3 during, back off. Doesn't settle, stop.</li>
-    <li>Morning after worse than 1 or 2, repeat the week.</li>
-    <li>No all out sprints until 2 clean weeks.</li>
+    <li class="painOnly">Pain above 3 during, back off. Doesn't settle, stop.</li>
+    <li class="painOnly">Morning after worse than 1 or 2, repeat the week.</li>
+    <li class="painOnly">No all out sprints until 2 clean weeks.</li>
     <li>Rest between reps is easy spinning, never stopped.</li>
   </ul>
 </section>
@@ -201,6 +206,10 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 {
 const S=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* pain check-ins are only for Rich's own rehab: shown on his devices, hidden for everyone else */
+let owner=ls.get('bpOwner',null);if(owner===null){owner=ls.get('bpLog',[]).length>0;ls.set('bpOwner',owner)}
+document.body.classList.toggle('owner',owner);
+function setOwner(v){owner=!!v;ls.set('bpOwner',owner);document.body.classList.toggle('owner',owner);render()}
 /* theme: two-way, default light; icon shows current mode */
 let theme=ls.get('bpTheme','light');
 function applyTheme(){document.documentElement.dataset.theme=theme;S('tog').textContent=theme==='dark'?'☾':'☀'}
@@ -222,6 +231,23 @@ function sessions(w){const x=W[w];const tg=tgtW();return{
  sat:{key:'sat',name:'Power Intervals',sub:'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log max watts and reps that hit target'],
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
 }}
+/* Run Swap: Nike Run Club run types done on a machine. Match time and effort (1 to 10), not distance. */
+const MACH={bike:{n:'Echo Bike',v:'Spin',hill:'Big seated pushes, arms and legs driving'},row:{n:'Rower',v:'Row',hill:'Power strokes at 20 to 24 strokes per min, full drive every stroke'},versa:{n:'VersaClimber',v:'Climb',hill:'Resistance up, slow strong steps'}};
+const RS_ORDER=['recovery','long','progression','tempo','longint','shortint','hills','fartlek'];
+const RS_NAME={recovery:'Recovery',long:'Long',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hills',fartlek:'Fartlek'};
+function swapSession(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm Up',s:n*60,t:'easy'}),cd={n:'Cool Down',s:300,t:'easy'};
+ const reps=(n,on,off,lbl,rest)=>{const a=[];for(let r=1;r<=n;r++){a.push({n:lbl,s:on,t:'work',r,of:n});if(r<n)a.push({n:rest,s:off,t:'rest',r,of:n})}return a};
+ const lm=W[wkIdx].tue;let o;
+ if(type==='recovery')o={sub:'30 min very easy, 3 out of 10',steps:['Easy enough to talk the whole time','Flush, not training','Replaces a recovery run'],segs:[{n:'Easy '+v+' 3/10',s:1800,t:'easy'}]};
+ else if(type==='long')o={sub:lm+' min steady, 4 to 5 out of 10',steps:['Same time as your long run, not the distance','Nose breathing or full sentences the whole way','Replaces your Tuesday long run'],segs:[{n:'Zone 2 '+v,s:lm*60,t:'easy'}]};
+ else if(type==='progression')o={sub:'30 min, easy to tempo',steps:['10 min easy, 3 out of 10','10 min steady, 5 out of 10','10 min tempo, 7 out of 10. Finish strong'],segs:[{n:'Easy 3/10',s:600,t:'easy'},{n:'Steady 5/10',s:600,t:'rest'},{n:'Tempo 7/10',s:600,t:'work'}]};
+ else if(type==='tempo')o={sub:'2 x 10 min at 7 out of 10',steps:['Warm up 10 min','2 x 10 min comfortably hard, 2 min easy between','Cool down 5 min'],segs:[wu(10),...reps(2,600,120,'Tempo 7/10','Easy '+v),cd]};
+ else if(type==='longint')o={sub:'5 x 3 min at 8 out of 10',steps:['Warm up 10 min','5 x 3 min hard, 2 min easy between','Every rep the same effort, no fading','Cool down 5 min'],segs:[wu(10),...reps(5,180,120,'Hard 8/10','Easy '+v),cd]};
+ else if(type==='shortint')o={sub:'10 x 1 min hard / 1 min easy',steps:['Warm up 10 min','10 x 1 min at 8 to 9 out of 10, 1 min easy between','Cool down 5 min'],segs:[wu(10),...reps(10,60,60,'Hard 8-9/10','Easy '+v),cd]};
+ else if(type==='hills')o={sub:'8 x 40 sec heavy / 80 sec easy',steps:['Warm up 10 min',M.hill,'8 x 40 sec at 8 to 9 out of 10, 80 sec easy between','Cool down 5 min'],segs:[wu(10),...reps(8,40,80,'Heavy 8-9/10','Easy '+v),cd]};
+ else {const P=[[30,90],[60,60],[15,45],[120,120],[45,75],[20,40],[90,90],[30,60],[60,60],[15,45]],a=[wu(8)];P.forEach(([on,off],k)=>{a.push({n:'Surge',s:on,t:'work',r:k+1,of:P.length});a.push({n:'Cruise 5/10',s:off,t:'rest',r:k+1,of:P.length})});a.push(cd);
+  o={sub:'20 min of surges, 15 sec to 2 min',steps:['Warm up 8 min','Surges at 8 out of 10, cruise at 5 out of 10 between','The timer calls each surge','Cool down 5 min'],segs:a}}
+ return {key:'rs_'+type+'_'+m,type,mach:m,du:m==='row'?'m':m==='versa'?'ft':null,name:RS_NAME[type]+' · '+M.n,...o}}
 const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 let wkIdx=Math.max(0,Math.min(3,Math.floor((t0-START)/(7*DAY))));
 const dow=t0.getDay();
@@ -240,8 +266,9 @@ function renderToday(){const s=sessions(wkIdx);
  :'<span class="tag">Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">No Bike Today</h2><p class="k" style="margin:0">Lift or rest. Next up: '+(dow<2||dow===6?'Tuesday long ride':dow<5?'Friday recovery spin':'Saturday power intervals')+'. Pick a session below to ride anyway.</p>')
  +'<button class="go startBig" id="goToday">'+(todayKey?'Start Today\'s Ride':'Ride Anyway')+'</button>';
  S('goToday').onclick=()=>{S('start').scrollIntoView({behavior:'smooth',block:'center'});S('start').click()};
- S('pick').innerHTML=['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')}
-S('pick').onchange=()=>{cur=sessions(wkIdx)[S('pick').value];load()};
+ S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Run Swap">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+({recovery:'Recovery Run',long:'Long Run',progression:'Progression Run',tempo:'Tempo Run',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup>'}
+S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
+S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSession(cur.type,S('mach').value);load()}};
 
 /* timer */
 let segs=[],i=0,left=0,tick=null,ctx=null;
@@ -256,7 +283,7 @@ async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeL
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible')wakeOn()});
 let skipped=0,started=false,rd={p:null,en:null};
-function load(){clearInterval(tick);tick=null;wakeOff();started=false;skipped=0;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast()}
+function load(){clearInterval(tick);tick=null;wakeOff();started=false;skipped=0;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI()}
 function finish(){clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();
  if(S('f_time').value==='')S('f_time').value=Math.round((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>S('logCard').scrollIntoView({behavior:'smooth',block:'start'}),700)}
@@ -270,7 +297,7 @@ S('pause').onclick=()=>{clearInterval(tick);tick=null;wakeOff()};S('reset').oncl
 /* two-tap readiness check */
 S('rdPain').innerHTML=[0,1,2,3,4,5].map(n=>'<button data-v="'+n+'">'+(n===5?'5+':n)+'</button>').join('');
 function rdPaint(){[['rdPain','p'],['rdEn','en']].forEach(([id,k])=>S(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===rd[k])));S('rdWarn').hidden=!(rd.p>3)}
-function rdTap(k){return ev=>{const b=ev.target.closest('button');if(!b)return;rd[k]=+b.dataset.v;rdPaint();if(rd.p!=null&&rd.en!=null&&rd.p<=3)setTimeout(run,250)}}
+function rdTap(k){return ev=>{const b=ev.target.closest('button');if(!b)return;rd[k]=+b.dataset.v;rdPaint();if(rd.en!=null&&(!owner||(rd.p!=null&&rd.p<=3)))setTimeout(run,250)}}
 S('rdPain').onclick=rdTap('p');S('rdEn').onclick=rdTap('en');
 S('rdGo').onclick=run;S('rdSkip').onclick=()=>{rd={p:null,en:null};rdPaint();run()};
 
@@ -279,10 +306,15 @@ const F=['time','dist','spd','cal','avgw','maxw','rpm','hr','reps'];
 const opts=[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
 S('f_pain').innerHTML=opts;
 let units=ls.get('bpUnits','km');S('units').value=units;
-function unitLbl(){S('l_dist').textContent='Distance ('+(units==='mi'?'mi':'km')+')';S('l_spd').textContent='Avg speed ('+(units==='mi'?'mph':'km/h')+')'}
+function machUI(){const m=cur.mach;S('machWrap').hidden=!m;S('swapInfo').hidden=!m;
+ if(m){S('mach').value=m;S('swapInfo').innerHTML='<h3>'+esc(cur.name)+'</h3><p class="note" style="margin:0">'+esc(cur.sub)+'</p><ol>'+cur.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'}
+ const raw=!!cur.du;S('unitsWrap').hidden=raw;S('spdWrap').hidden=raw;
+ S('l_dist').textContent=m==='row'?'Distance (m)':m==='versa'?'Total feet':'Distance ('+(units==='mi'?'mi':'km')+')';
+ S('l_rpm').textContent=m==='row'?'Stroke rate (spm)':m==='versa'?'Steps per min':'Cadence (RPM)'}
+function unitLbl(){if(cur&&cur.du)return;S('l_dist').textContent='Distance ('+(units==='mi'?'mi':'km')+')';S('l_spd').textContent='Avg speed ('+(units==='mi'?'mph':'km/h')+')'}
 S('units').onchange=()=>{units=S('units').value;ls.set('bpUnits',units);unitLbl()};unitLbl();
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fillLast(){const l=lastOf(cur.key);F.forEach(f=>{let v=l?l[f]:null;if(v!=null&&(f==='dist'||f==='spd'))v=kmOut(v);S('f_'+f).placeholder=v!=null?'Last: '+v:''})}
+function fillLast(){const l=lastOf(cur.key);F.forEach(f=>{let v=l?l[f]:null;if(v!=null&&!l.du&&(f==='dist'||f==='spd'))v=kmOut(v);S('f_'+f).placeholder=v!=null?'Last: '+v:''})}
 /* Snap The Screen: photo -> numbers. The photo is shrunk on the phone, read once, then dropped. */
 const SCAN_URL='';
 if(SCAN_URL)S('snapWrap').hidden=false;
@@ -296,22 +328,22 @@ S('snapIn').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.t
   const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'read failed');
   const mi=units==='mi',num=v=>typeof v==='number'&&isFinite(v)?v:null,r1=v=>Math.round(v*10)/10;
   let dist=num(d.distance),spd=num(d.speed);
-  if(dist!=null){const u=d.distance_unit;if(u==='m')dist=dist/1000;if(u==='mi'&&!mi)dist=dist*1.609344;if((u==='km'||u==='m')&&mi)dist=dist/1.609344;dist=Math.round(dist*100)/100}
+  if(dist!=null&&!cur.du){const u=d.distance_unit;if(u==='m')dist=dist/1000;if(u==='mi'&&!mi)dist=dist*1.609344;if((u==='km'||u==='m')&&mi)dist=dist/1.609344;dist=Math.round(dist*100)/100}
   if(spd!=null){if(d.speed_unit==='mph'&&!mi)spd=spd*1.609344;if(d.speed_unit==='km/h'&&mi)spd=spd/1.609344;spd=r1(spd)}
   const got={time:num(d.time_min)!=null?r1(d.time_min):null,dist,spd,cal:num(d.calories),avgw:num(d.avg_watts),maxw:num(d.max_watts),rpm:num(d.rpm),hr:num(d.avg_hr)};
   let n=0;Object.entries(got).forEach(([k,v])=>{const el=S('f_'+k);el.classList.remove('snapped');if(v!=null){el.value=v;el.classList.add('snapped');n++}});
   snapSay(n?'Got '+n+' number'+(n>1?'s':'')+' (outlined in red). Check them against the screen, fix anything off, then save.'+(d.confidence==='low'?' Hard to read, check closely.':''):'Couldn\'t read any numbers. Try again closer, straight on, no glare.',!n);
  }catch(e){snapSay('Couldn\'t read it. Try again, or type the numbers in.',true)}
  S('snapBtn').disabled=false};
-S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,w:wkIdx+1,p:+S('f_pain').value,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
+S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||undefined,du:cur.du||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'&&!cur.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Cadence'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
-function renderSel(){S('metSel').innerHTML=MET.map(([k,l])=>'<button data-m="'+k+'" class="'+(k===met?'on':'')+'">'+l+'</button>').join('');S('kSel').innerHTML=['all','tue','fri','sat'].map(k=>'<button data-k="'+k+'" class="'+(k===metK?'on':'')+'">'+({all:'All',tue:'Long',fri:'Recovery',sat:'Power'})[k]+'</button>').join('')}
+function renderSel(){S('metSel').innerHTML=MET.map(([k,l])=>'<button data-m="'+k+'" class="'+(k===met?'on':'')+'">'+l+'</button>').join('');S('kSel').innerHTML=['all','tue','fri','sat','swap'].map(k=>'<button data-k="'+k+'" class="'+(k===metK?'on':'')+'">'+({all:'All',tue:'Long',fri:'Recovery',sat:'Power',swap:'Run Swap'})[k]+'</button>').join('')}
 S('kSel').onclick=S('metSel').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)met=b.dataset.m;if(b.dataset.k)metK=b.dataset.k;renderSel();chart()};
 function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!W2)return;
- const pts=ls.get('bpLog',[]).slice().reverse().filter(e=>e[met]!=null&&(metK==='all'||e.k===metK));
+ const pts=ls.get('bpLog',[]).slice().reverse().filter(e=>e[met]!=null&&(metK==='all'||e.k===metK||(metK==='swap'&&String(e.k).startsWith('rs_'))));
  if(pts.length<1){s.innerHTML='<text x="'+W2/2+'" y="'+H/2+'" text-anchor="middle" fill="var(--mute)" font-size="14">Log a session to see your line</text>';S('trend').textContent='';return}
  const v=pts.map(e=>e[met]),mn=Math.min(...v),mx=Math.max(...v),pad=(mx-mn)||mx*.1||1,lo=mn-pad*.2,hi=mx+pad*.2;
  const L=36,R=12,T=14,B=26,x=j=>pts.length===1?(L+(W2-L-R)/2):L+j*(W2-L-R)/(pts.length-1),y=val=>T+(1-(val-lo)/(hi-lo))*(H-T-B);
@@ -327,13 +359,13 @@ function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!
 const ro=new ResizeObserver(chart);ro.observe(S('fig'));
 
 function render(){const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
- S('hist').innerHTML=log.length?log.map((e,k)=>{const bits=[e.time!=null?e.time+' min':'',e.dist!=null?e.dist+' km':'',e.spd!=null?e.spd+' km/h':'',e.avgw!=null?e.avgw+' W avg':'',e.maxw!=null?e.maxw+' W max':'',e.cal!=null?e.cal+' cal':'',e.rpm!=null?e.rpm+' rpm':'',e.hr!=null?e.hr+' bpm':'',e.reps!=null?e.reps+' reps':''].filter(Boolean).join(' · ');
-  return '<li><span><b>'+esc(e.d)+'</b> · Wk '+esc(e.w)+' '+nm[e.k]+'<br><span class="note">'+esc(bits||'no numbers')+' · pain '+esc(e.p)+(e.am==null?'':' · morning '+esc(e.am))+(e.rp==null?'':' · before '+esc(e.rp)+(e.en?', energy '+['','low','ok','good'][e.en]:''))+'</span>'+(e.note?'<br><span class="note"><i>'+esc(e.note)+'</i></span>':'')+'</span><span class="row" style="flex:none;gap:6px">'+(e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
+ S('hist').innerHTML=log.length?log.map((e,k)=>{const bits=[e.time!=null?e.time+' min':'',e.dist!=null?e.dist+' '+(e.du||'km'):'',e.spd!=null?e.spd+' km/h':'',e.avgw!=null?e.avgw+' W avg':'',e.maxw!=null?e.maxw+' W max':'',e.cal!=null?e.cal+' cal':'',e.rpm!=null?e.rpm+' '+(e.m==='row'?'spm':e.m==='versa'?'steps/min':'rpm'):'',e.hr!=null?e.hr+' bpm':'',e.reps!=null?e.reps+' reps':''].filter(Boolean).join(' · ');
+  return '<li><span><b>'+esc(e.d)+'</b> · Wk '+esc(e.w)+' '+esc(nm[e.k]||e.nm||'Ride')+'<br><span class="note">'+esc(bits||'no numbers')+(owner&&e.p!=null?' · pain '+esc(e.p):'')+(!owner||e.am==null?'':' · morning '+esc(e.am))+((owner&&e.rp!=null)||e.en?' · '+(owner&&e.rp!=null?'before '+esc(e.rp)+(e.en?', ':''):'')+(e.en?'energy '+['','low','ok','good'][e.en]:''):'')+'</span>'+(e.note?'<br><span class="note"><i>'+esc(e.note)+'</i></span>':'')+'</span><span class="row" style="flex:none;gap:6px">'+(owner&&e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
  const cut=t0-14*DAY,recent=log.filter(e=>new Date(e.d+'T12:00').getTime()>=cut);
  const first=log.length?new Date(log[log.length-1].d+'T12:00').getTime():t0;
- const clean=recent.length>=4&&recent.every(e=>e.p<=1&&(e.am==null||e.am<=1))&&first<=cut;
+ const clean=!owner||recent.length>=4&&recent.every(e=>e.p<=1&&(e.am==null||e.am<=1))&&first<=cut;
  S('gate').classList.toggle('ready',clean);
- S('gate').innerHTML='<h2>'+(clean?'Ready For The Real Peak Test':'Not Yet: No Max Sprint Test')+'</h2><p style="margin:0">'+(clean?'Two weeks at 0 or 1. Next Saturday: warm up, then 2 or 3 all out 6 sec sprints with 3 min rest. Best watts is your peak. After that, every rep goes at 80% of peak.':'Unlocks after 2 weeks of logs with pain at 0 or 1, mornings included.')+'</p>'
+ S('gate').innerHTML='<h2>'+(!owner?'Peak Watts Test':clean?'Ready For The Real Peak Test':'Not Yet: No Max Sprint Test')+'</h2><p style="margin:0">'+(!owner?'Warm up, then 2 or 3 all out 6 sec sprints from a rolling start, 3 min rest between. Best watts is your peak. After that, every hard rep goes at 80% of peak.':clean?'Two weeks at 0 or 1. Next Saturday: warm up, then 2 or 3 all out 6 sec sprints with 3 min rest. Best watts is your peak. After that, every rep goes at 80% of peak.':'Unlocks after 2 weeks of logs with pain at 0 or 1, mornings included.')+'</p>'
   +(clean||peakW()?'<label for="peakIn">Your peak watts (best 6 sec sprint)</label><div class="peak"><input id="peakIn" type="number" inputmode="numeric" value="'+(peakW()||'')+'" placeholder="e.g. 900"><button class="go" id="peakSave">Save</button></div>'+(peakW()?'<p class="note" style="margin:6px 0 0">Saturday target: '+tgtW()+' W every rep. Retest each block.</p>':''):'');
  if(S('peakSave'))S('peakSave').onclick=()=>{const v=+S('peakIn').value;if(v>0){ls.set('bpPeak',v);cur=sessions(wkIdx)[cur.key];render();renderToday()}};
  S('plan').innerHTML=W.map((x,j)=>{const s=sessions(j);return '<div class="wk'+(j===wkIdx?' now':'')+'"><h3>Week '+(j+1)+(j===wkIdx?' · This Week':'')+(j===3?' · Lighter':'')+'</h3><p><b>Tue</b> '+s.tue.name+': '+s.tue.sub+'</p><p><b>Fri</b> '+s.fri.name+': '+s.fri.sub+'</p><p><b>Sat</b> '+s.sat.name+': '+s.sat.sub+'</p></div>'}).join('');
@@ -387,7 +419,7 @@ async function hubBoot(){
  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');await loadScript('../auth.js?v=esd1',{'data-mode':'member'})}catch(e){syncUI();return}
  hub=window.EMPWR;if(!hub){syncUI();return}
  const {data}=await hub.sb.auth.getSession();if(data.session)await hubWho(data.session);syncUI();if(who)syncNow()}
-async function hubWho(session){const w=await hub.whoami();if(w&&(w.staff||w.member))who={email:(session.user.email||'').toLowerCase(),member_id:w.member?String(w.member.id):null};else who=null}
+async function hubWho(session){const w=await hub.whoami();if(w&&(w.staff||w.member))who={email:(session.user.email||'').toLowerCase(),member_id:w.member?String(w.member.id):null};else who=null;if(who)setOwner(who.email==='rich@empwrfast.com')}
 S('syncBtn').onclick=async()=>{if(!hub){syncSay('No connection right now. Try again when you\'re online.',true);return}
  const p=hub.start();
  setTimeout(()=>{const bx=document.querySelector('#ea .bx');if(bx&&!document.getElementById('ea-close')){const b=document.createElement('button');b.id='ea-close';b.className='ln';b.textContent='Not now';b.onclick=()=>document.getElementById('ea').remove();bx.appendChild(b)}},50);
