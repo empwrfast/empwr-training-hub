@@ -303,9 +303,11 @@ const SIDE_RX = /\s*(SAME REPS ON EACH SIDE|EACH SIDE)\s*/ig, MIXED = /\bOVR\b|\
 let optId = {};
 // keep gym shorthand in caps (DB, KB, RDL...) and capitalize words in brackets
 const fixAb = x => x.replace(/\b(db|kb|bb|ssb|rdl|mb|sl|sa|trx)\b/gi, m => m.toUpperCase()).replace(/\((\w)/g, (m, c) => '(' + c.toUpperCase());
+// 1 leg wall sit (knee pain): a pick next to 1 leg squat / skater squat, never shown on the TV (Rich, Dec 4)
+const hideOpt = (raw, L) => /1\s*-?\s*LEG\s*SQUAT|SKATER\s*SQUAT/i.test(raw) && !/WALL\s*SIT/i.test(raw) ? [...L, { name: '1 LEG WALL SIT (KNEE PAIN)', label: '1 Leg Wall Sit (Knee Pain) · Reps = Seconds', id: 4273, sides: false, bw: true }] : L;
 function optsOf(it){ const raw = String((it && it.exercise) || ''); if (!/\s\/\s/.test(raw)) return null; const each = /EACH SIDE/i.test(raw);
-  return raw.split(/\s+\/\s+/).map(q => { const n = q.replace(SIDE_RX, ' ').trim(), chin = CHIN.test(n) || MIXED.test(n);
-    return { name: n, label: fixAb(chin && !/CHIN|PULL/i.test(n) ? 'Chin-Up ' + tcx(n.replace(/\bOVR\b/i, 'OVER')) : tcx(n)), id: optId[n.toUpperCase()] || null, sides: each, bw: chin }; }); }
+  return hideOpt(raw, raw.split(/\s+\/\s+/).map(q => { const n = q.replace(SIDE_RX, ' ').trim(), chin = CHIN.test(n) || MIXED.test(n);
+    return { name: n, label: fixAb(chin && !/CHIN|PULL/i.test(n) ? 'Chin-Up ' + tcx(n.replace(/\bOVR\b/i, 'OVER')) : tcx(n)), id: optId[n.toUpperCase()] || null, sides: each, bw: chin }; })); }
 const modeOf = (it, oi) => { const o = optsOf(it); if (o) return o[oi || 0] || o[0]; const x = String((it && it.exercise) || '');
   return { sides: (/EACH SIDE/i.test(x) && MIXED.test(x)) || !!(it && it.lr), bw: CHIN.test(x) }; };
 const exIdOf = (it, oi) => { const o = optsOf(it); return (o && (o[oi || 0] || {}).id) || it.exercise_id; };
@@ -587,7 +589,7 @@ async function loadSession(){
     const wFor = s => { if (mr && w1) return it.max_30 && s === nSets-1 ? Math.max(0, w1 - 10) : w1; if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && x.weight ? (isInertia(x.weight) ? +x.weight : round5((+x.weight + (hit ? 5 : 0))*pct)) : ''; };
     const rFor = s => { if (md.bw) return ''; if (mr) { if (s === nSets-1) return ''; return base; } return parseInt(repsOf(it))||''; };
     return `<div class="card ex${gapSet.has(idx)?' gap':''}${md.sides ? ' sd' : ''}" data-idx="${idx}" data-o="0" data-mult="${mult}" data-prev="${L ? L.sets.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0)*mult : 0}">${head}
-      ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise) : ''}
+      ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw && CHIN.test(o.name)) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise) : ''}
       <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}`).join(' · ')}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
         ${p.heaviest?`<br>PRs: heaviest ${p.heaviest} | est. 5RM ${p.est_5rm||'-'} | best volume ${p.session_volume||'-'}`:''}</div>
       ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) <button class="fill" data-c="w">Autofill ↓</button></span><span>Reps${repsOf(it) ? ` · Target <b>${repsOf(it)}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
