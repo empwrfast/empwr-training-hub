@@ -11,9 +11,9 @@ const wVal = inp => { const v = (inp && inp.value) || ''; return /[A-Z]/.test(v)
 // lifts measured by power or time, not lb x reps. Saved in the weight column with reps 1; never counted in lb, 5RM or volume.
 const MEAS = n => /ECHO\s*BIKE\s*SPRINT/i.test(n || '') ? { k: 'watts', u: 'W', ph: 'Max W', lbl: 'Max Watts' }
   : /^\s*SKI\s*ERG\s*$/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time' }
-  : /SLED/i.test(n || '') && /SPRINT|ACCEL/i.test(n || '') ? { k: 'plates', u: 'plates', ph: 'Plates', lbl: 'Plates On Sled' }
-  : /BAND[\s-]*RESISTED[\s\S]*(JUMP|BOUND|HOP|SKIP)/i.test(n || '') ? { k: 'band', u: 'in', ph: 'Band', lbl: 'Band Size' } : null;   // band jumps: band thickness, not lb   // sled sprints: how many plates, not lb
-const bandTxt = v => ({ 0.25: '1/4"', 0.5: '1/2"', 0.75: '3/4"', 1: '1"' })[+v] || `${+v}"`;
+  : /SLED/i.test(n || '') && /SPRINT|ACCEL|PUSH/i.test(n || '') ? { k: 'plates', u: 'plates', ph: 'Plates', lbl: 'Plates On Sled' }
+  : /BAND[\s-]*RESISTED/i.test(n || '') ? { k: 'band', u: 'in', ph: 'Band', lbl: 'Band Size' } : null;   // band jumps: band thickness, not lb   // sled sprints: how many plates, not lb
+const bandTxt = v => ({ 0.125: '1/8"', 0.25: '1/4"', 0.5: '1/2"', 0.75: '3/4"', 1: '1"' })[+v] || `${+v}"`;
 const measTxt = (m, v) => m.k === 'band' ? `${bandTxt(v)} band` : m.k === 'time' ? `${+(+v).toFixed(1)}s` : m.k === 'plates' ? `${+(+v).toFixed(1)} plate${+v === 1 ? '' : 's'}` : `${Math.round(+v)}W`;
 const measBest = (m, a, b) => a == null ? b : m.k === 'time' ? Math.min(a, b) : Math.max(a, b);
 const setTxt = (name, w, r) => { const m = MEAS(name); return m ? measTxt(m, w) : `${+w ? fmtW(w) : 'BW'} × ${r}`; };
