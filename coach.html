@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=kg1"></script>
+<script src="fw.js?v=band3"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -347,7 +347,7 @@ const lcHtml = it => { const n = String((it && it.exercise) || '');
   if (/\bFLY/i.test(n) && /CABLE/i.test(n)) return `<div class="pills lcs" data-g="tool">${['Cable Machine', 'Ancore X'].map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`;
   // skater squat: assisted or not, and how many pads (1 box = 2 pads) (Rich, Dec 4)
   // long lever hip lift: add a band or weight (Rich, Dec 4)
-  if (/LONG\s*LEVER[\s\S]*HIP\s*LIFT/i.test(n)) return [['hres', 'Resistance (Weight Box = Added lb, Blank = BW)', ['No Resistance', 'Band', 'Weight']], ['hband', 'Band Size', ['1/8 in Band', '1/4 in Band', '1/2 in Band', '3/4 in Band', '1 in Band']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');
+  if (/LONG\s*LEVER[\s\S]*HIP\s*LIFT/i.test(n)) return [['hres', 'Resistance (Weight Box = Added lb, Blank = BW)', ['No Resistance', 'Band', 'Weight']], ['hband', 'Band Size', ['1/4 in Red', '3/4 in Black', '1 in Purple', '1 1/4 in Green']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');
   // TRX row: feet, body angle, legs, added weight (Rich, Dec 4)
   // pushups: chains for added weight, 1 chain = 25 lb (Rich, Dec 4)
   if (/PUSH\s*-?\s*UP/i.test(n) && !/BAND[\s-]*RESISTED/i.test(n)) return [['puw', 'Added Weight (1 Chain = 25 lb, Fills The Weight Box)', ['No Added Weight', '1 Chain', '2 Chains', '3 Chains', '4 Chains', 'Other Weight']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');
@@ -902,9 +902,9 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
     const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') && !el.closest('[data-kg="1"]') ? el.placeholder : '';
     let hi = 100;
     if (isBand(el)) {   // band jumps: pick the band thickness
-      const B = [['0.125', '1/8"'], ['0.25', '1/4"'], ['0.5', '1/2"'], ['0.75', '3/4"'], ['1', '1"']];
+      const B = [['0.25', '1/4" Red'], ['0.75', '3/4" Black'], ['1', '1" Purple'], ['1.25', '1 1/4" Green']];   // EMPWR bands (Rich, Dec 4)
       const bb = document.createElement('div'); bb.id = 'wchips';
-      bb.innerHTML = `<div class="sh"><div class="hd"><b>Band Size</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g" style="grid-template-columns:repeat(5,1fr)">${B.map(([v, t]) => `<button data-v="${v}" class="${String(+cur) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+      bb.innerHTML = `<div class="sh"><div class="hd"><b>Band Size</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g" style="grid-template-columns:repeat(4,1fr)">${B.map(([v, t]) => `<button data-v="${v}" class="${String(+cur) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
       bb.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === bb || (b && b.dataset.x)) return bb.remove(); if (!b) return;
         if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
