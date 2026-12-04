@@ -382,7 +382,7 @@ function draw(){
   el.innerHTML =
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
-    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}"><div class="n"></div>
+    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}">
       <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
       <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div></div>` : `<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
