@@ -272,7 +272,7 @@ const peakW=()=>ls.get('bpPeak',null);let prevCur=null;
 const tgtW=()=>{const p=peakW();return p?Math.round(p*.8/5)*5:null};
 const peakFor=m=>{const P=ls.get('bpPeakM',{})||{};return P[m]||(m==='bike'?peakW():null)};
 const peakDate=m=>(ls.get('bpPeakMD',{})||{})[m]||null;
-function setPeak(m,v){const P=ls.get('bpPeakM',{})||{},D=ls.get('bpPeakMD',{})||{};P[m]=v;D[m]=new Date().toISOString().slice(0,10);ls.set('bpPeakM',P);ls.set('bpPeakMD',D);if(m==='bike')ls.set('bpPeak',v)}
+function setPeak(m,v){const P=ls.get('bpPeakM',{})||{},D=ls.get('bpPeakMD',{})||{};const Hh=ls.get('bpPeakHist',{})||{};(Hh[m]=Hh[m]||[]).push(v);ls.set('bpPeakHist',Hh);P[m]=v;D[m]=new Date().toISOString().slice(0,10);ls.set('bpPeakM',P);ls.set('bpPeakMD',D);if(m==='bike')ls.set('bpPeak',v)}
 /* retest after a calendar month or 12 bouts on that modality, whichever comes first */
 function peakDue(m){if(SPDT.has(m))return false;if(!peakFor(m))return true;const d=peakDate(m);if(!d)return false;const L=ls.get('bpLog',[]).filter(e=>(e.m||'bike')===m&&e.d>d).length;const mo=new Date(d+'T12:00');mo.setMonth(mo.getMonth()+1);return Date.now()>=mo.getTime()||L>=12}
 function sessions(w){const x=W[w];const tg=tgtW();return{
@@ -405,12 +405,14 @@ function renderCps(){const log=ls.get('bpLog',[]),PL=ls.get('bpPlan',null),goal=
  const first=s=>{let best=null;Object.keys(MACH).forEach(m=>{const L=log.filter(e=>sysOf(e.k)===s&&(e.m||'bike')===m&&boutVal(e,s,'w')!=null);if(L.length>=2){const f=boutVal(L[L.length-1],s,'w'),l=Math.max(...L.slice(0,3).map(e=>boutVal(e,s,'w')));const pc=Math.round((l/f-1)*100);if(best==null||pc>best.pc)best={pc,m}}});return best};
  const B=first('battery'),Fi=first('fire');
  const hrDrop=(()=>{const L=log.filter(e=>sysOf(e.k)==='battery'&&e.avgw!=null&&e.hr!=null);if(L.length<2)return null;const o=L[L.length-1],n=L[0];if(n.avgw>=o.avgw*0.97&&n.hr<o.hr)return o.hr-n.hr;return 0})();
+ const PH=ls.get('bpPeakHist',{})||{};let pk=null;Object.entries(PH).forEach(([m,a])=>{if(a.length>=2){const pc=Math.round((a[a.length-1]/a[0]-1)*100);if(pk==null||pc>pk.pc)pk={pc,m}}});
  const total=log.length,rows=[
   [thisWk>=goal,'This week: '+Math.min(thisWk,goal)+' of '+goal+' bouts'+(PL&&thisWk>goal?' plus your bonus':'')],
   [streak>=4,'Weeks in a row on plan: '+streak+' of 4'+(streak>=4?'. You earned another bout. Tap Redo My Plan and add one.':'')],
   [!!B&&B.pc>=5,'🔋 Battery watts up 5%: '+(B?(B.pc>0?'+':'')+B.pc+'% on the '+MACH[B.m].n:'log 2 🔋 bouts with watts')],
   [!!Fi&&Fi.pc>=5,'🔥 Fire watts up 5%: '+(Fi?(Fi.pc>0?'+':'')+Fi.pc+'% on the '+MACH[Fi.m].n:'log 2 🔥 bouts with rep watts')],
   [hrDrop>0,'Same watts, lower heart rate on 🔋: '+(hrDrop==null?'log watts and heart rate twice':hrDrop>0?hrDrop+' bpm lower':'not yet')],
+  [!!pk&&pk.pc>=5,'🚀 Peak watts up 5% on a retest: '+(pk?(pk.pc>0?'+':'')+pk.pc+'% on the '+MACH[pk.m].n:'retest after your first month')],
   [total>=10,'10 bouts logged: '+Math.min(total,10)+' of 10'],[total>=25,'25 bouts logged: '+Math.min(total,25)+' of 25'],[total>=50,'50 bouts logged: '+Math.min(total,50)+' of 50']];
  S('cps').innerHTML='<ul class="cpl">'+rows.map(([ok,t])=>'<li class="'+(ok?'ok':'')+'">'+(ok?'✓':'○')+' '+esc(t)+'</li>').join('')+'</ul>'}
 function renderRanges(){let out='';Object.keys(MACH).forEach(m=>{const rows=Object.keys(SYS).map(s=>[s,rangeOf(s,m)]).filter(x=>x[1]);if(!rows.length)return;
@@ -573,28 +575,31 @@ S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)r
 /* Build My Plan: short quiz, a little teaching, then a weekly plan. Err on the side of less, with an optional bonus bout */
 const QZ=[
  {k:'intro'},
- {k:'why',q:'Why are you doing this?',o:[['feel','Feel better day to day'],['head','Clear my head and manage stress'],['heart','Heart health and living longer'],['sport','Get better at my sport'],['fat','Lose body fat (we track the habits that get you there)']]},
+ {k:'why',q:'What brought you here?',o:[['feel','Feel better day to day'],['head','Clear my head and manage stress'],['heart','Heart health and living longer'],['sport','Get better at my sport'],['fat','Lose body fat (we track the habits that get you there)']]},
  {k:'for',q:'Is this more for sport or for life?',o:[['life','Life'],['sport','Sport'],['both','Both']]},
  {k:'sport',q:'Which sport?',o:[['hockey','Hockey'],['soccer','Soccer'],['basketball','Basketball'],['football','Football'],['rugby','Rugby'],['lacrosse','Lacrosse'],['baseball','Baseball'],['tennis','Tennis or racquet sports'],['volleyball','Volleyball'],['ringette','Ringette'],['fieldhockey','Field hockey'],['combat','Boxing or MMA'],['swimming','Swimming'],['running','Running'],['other','Something else']]},
- {k:'goal',q:'What do you want to be able to do?',o:[['longer','Go longer without gassing out'],['recover','Recover faster between hard efforts'],['fast','Be faster and more powerful'],['easy','Feel less out of breath doing everyday stuff']]},
+ {k:'goal',q:'Three months from now, what do you want to be able to do that is hard for you today?',o:[['longer','Go longer without gassing out'],['recover','Recover faster between hard efforts'],['fast','Be faster and more powerful'],['easy','Feel less out of breath doing everyday stuff'],['move','Not sure yet, I just want to keep moving']]},
  {k:'days',q:'How many days a week will you really do this, even on a busy week?',o:[[1,'1 day'],[2,'2 days'],[3,'3 days'],[4,'4 days']]},
  {k:'conf',q:'How sure are you that you will hit that every week for the next month?',o:[[10,'Very sure (9 or 10 out of 10)'],[7,'Pretty sure (7 or 8)'],[5,'Not that sure (6 or less)']]},
- {k:'tool',q:'What will you use most?',o:Object.entries(MACH).map(([k,v])=>[k,v.n])},
+ {k:'tool',q:'What do you have access to? Pick all that apply.',multi:true,o:[['all','Not sure, I can use a few']].concat(Object.entries(MACH).map(([k,v])=>[k,v.n]))},
  {k:'len',q:'How much time do you have per bout?',o:[[20,'About 20 min'],[30,'About 30 min'],[45,'About 45 min'],[60,'An hour']]},
  {k:'plan'}];
 let qDir=1,qi=0,qa=ls.get('bpQuiz',{})||{};
-function buildPlan(a){let core=a.days||2;if((a.conf||10)<9)core=Math.max(1,core-1);const len=a.len||30,sp=a.for!=='life'?a.sport:null,burst=['baseball','football','volleyball','tennis'].includes(sp),rpt=['hockey','soccer','basketball','rugby','lacrosse','ringette','fieldhockey','combat'].includes(sp),pw=a.goal==='fast'||burst;
- const BL=len>=45?'rs:jj_ss2':'rs:jj_ss1',BE=len>=45?'rs:jj_ss1':'rs:recovery',FI=rpt?'rs:shortint':a.why==='head'||a.why==='feel'?'rs:fartlek':len>=45?'rs:jj_nor4x4':'rs:jj_gthresh',PO='rs:jj_gpower';
- const S={1:[BL],2:[BL,pw?PO:FI],3:rpt?[BL,FI,PO]:[BL,BE,pw?PO:FI],4:[BL,BE,FI,PO]}[core];return {core:S,bonus:BE,days:core,asked:a.days||2,tool:a.tool||'bike'}}
+function buildPlan(a){let core=a.days||2;if((a.conf||10)<9)core=Math.max(1,core-1);const len=a.len||30,sp=a.for!=='life'?a.sport:null,burst=['baseball','football','volleyball','tennis'].includes(sp),rpt=['hockey','soccer','basketball','rugby','lacrosse','ringette','fieldhockey','combat'].includes(sp),pw=a.goal==='fast'||burst,mv=a.goal==='move';
+ const BL=len>=45?'rs:jj_ss2':'rs:jj_ss1',BE=len>=45?'rs:jj_ss1':'rs:recovery',FI=mv?'rs:fartlek':rpt?'rs:shortint':a.why==='head'||a.why==='feel'?'rs:fartlek':len>=45?'rs:jj_nor4x4':'rs:jj_gthresh',PO='rs:jj_gpower';
+ const S={1:[BL],2:[BL,pw?PO:FI],3:rpt?[BL,FI,PO]:[BL,BE,pw?PO:FI],4:[BL,BE,FI,PO]}[core];return {core:S,bonus:BE,days:core,asked:a.days||2,tool:a.tool||'bike',tools:a.tools||[a.tool||'bike']}}
 function planName(v){const t=v.slice(3),x=swapSession(t,ls.get('bpMach','bike'));return SYS[sysOf(x.key)].ic+' '+x.name.replace(/ · .*$/,'')+' · '+x.sub}
 function qDraw(){const Q=QZ[qi],B=S('qBody');
  if(Q.k==='intro'){B.innerHTML='<p class="qs">Build My Plan</p><h2>Three Engines</h2><p><b>🔋 Battery.</b> Easy, steady work. It builds the base everything else runs on.</p><p><b>🔥 Fire.</b> Hard intervals with easy work between. It raises your ceiling.</p><p><b>🚀 Power.</b> Short, fast efforts with full rest. It keeps you quick and powerful.</p><p>Most of your time goes into 🔋. That is not the boring part, that is the secret.</p><p>Six quick questions and you get a plan.</p><div class="qn"><button id="qSkip">Not Now</button><button class="go" id="qNext">Let\'s Go</button></div>';}
  else if(Q.k==='plan'){const P=buildPlan(qa);ls.set('bpQuiz',qa);ls.set('bpPlan',P);ls.set('bpMach',P.tool);S('mach').value=P.tool;
   B.innerHTML='<p class="qs">Your Plan</p><h2>'+P.days+' Bout'+(P.days>1?'s':'')+' A Week</h2>'+(P.days<P.asked?'<p>You said '+P.asked+'. We are starting you at '+P.days+' so you win every week. Hit it for a month and we add one.</p>':'<p>Start here. Hit it every week for a month before you add more.</p>')
   +P.core.map((v,k)=>'<div class="pl"><b>Bout '+(k+1)+'</b>'+esc(planName(v))+'</div>').join('')
-  +'<div class="pl" style="border-style:dashed"><b>Bonus (only if you feel great)</b>'+esc(planName(P.bonus))+'</div>'
+  +'<p style="margin:8px 0"><b>Your modalities:</b> '+esc((P.tools||[P.tool]).map(k=>MACH[k].n).join(', '))+'. Every bout works on any of them. Switch it up whenever you want.</p>'+'<div class="pl" style="border-style:dashed"><b>Bonus (only if you feel great)</b>'+esc(planName(P.bonus))+'</div>'
   +'<p><b>With your strength training:</b> do 🔋 bouts any day, even right after a lift. Keep 🔥 and 🚀 bouts away from heavy leg days, or do them first on their own day.</p><p>Log every bout with how hard it felt. The app sets your next targets from that.</p><div class="qn"><button id="qBack">Back</button><button class="go" id="qDone">Start My Plan</button></div>';}
  else if(Q.k==='sport'&&qa.for==='life'){qi+=qDir;qDraw();return}
+ else if(Q.multi){const sel=new Set(qa.tools||[]);B.innerHTML='<p class="qs">Question '+qi+' of '+(QZ.length-2-(qa.for==='life'?1:0))+'</p><h2>'+esc(Q.q)+'</h2><div class="qo">'+Q.o.map(([v,l])=>'<button data-v="'+esc(v)+'" class="'+(sel.has(v)?'on':'')+'">'+esc(l)+'</button>').join('')+'</div><div class="qn"><button id="qBack">Back</button><button class="go" id="qMulti">Next</button></div>';
+  B.querySelector('.qo').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;if(v==='all'){qa.tools=Object.keys(MACH);}else{const s=new Set((qa.tools||[]).filter(x=>x));s.has(v)?s.delete(v):s.add(v);qa.tools=[...s]}qDraw()};
+  S('qMulti').onclick=()=>{if(!(qa.tools||[]).length)qa.tools=Object.keys(MACH);qa.tool=qa.tools[0];qDir=1;qi++;qDraw()}}
  else{const multi=false;B.innerHTML='<p class="qs">Question '+qi+' of '+(QZ.length-2-(qa.for==='life'?1:0))+'</p><h2>'+esc(Q.q)+'</h2>'+(Q.k==='days'?'<p style="margin:0">Pick the number you know you will hit on a bad week. Better to crush 2 than miss 4.</p>':'')+'<div class="qo">'+Q.o.map(([v,l])=>'<button data-v="'+esc(v)+'" class="'+(String(qa[Q.k])===String(v)?'on':'')+'">'+esc(l)+'</button>').join('')+'</div><div class="qn"><button id="qBack">Back</button><button id="qSkip">Not Now</button></div>';
   B.querySelector('.qo').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;qa[Q.k]=isNaN(+v)?v:+v;qDir=1;qi++;qDraw()}}
  if(S('qNext'))S('qNext').onclick=()=>{qDir=1;qi++;qDraw()};if(S('qBack'))S('qBack').onclick=()=>{qDir=-1;qi=Math.max(0,qi-1);qDraw()};
