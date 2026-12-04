@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=band2"></script>
+<script src="fw.js?v=kg1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -329,7 +329,7 @@ function optsOf(it){ const raw = String((it && it.exercise) || ''); if (!/\s\/\s
     const e = LIB.find(x => x.name.trim().toUpperCase() === n.toUpperCase());
     return { name: n, label: fixAb(chin && !/CHIN|PULL/i.test(n) ? 'Chin-Up ' + tc(n.replace(/\bOVR\b/i, 'OVER')) : tc(n)), id: e ? e.id : null, sides: each, bw: chin }; })); }
 const modeOf = (it, oi) => { const o = optsOf(it); if (o) return o[oi || 0] || o[0]; const x = String((it && it.exercise) || '');
-  return { sides: (/EACH SIDE/i.test(x) && MIXED.test(x)) || !!(it && it.lr), bw: CHIN.test(x) }; };
+  return { sides: (/EACH SIDE/i.test(x) && MIXED.test(x)) || !!(it && it.lr), bw: CHIN.test(x) || /TRX\s*ROW/i.test(x) }; };   // TRX row: bodyweight, weight box = added lb
 // leg curls: log the side and the platform
 const LC_PLAT = ['Rowing Machine', 'Slideboard', 'Gliders On Turf', 'Stability Ball'];
 const lcHtml = it => { const n = String((it && it.exercise) || '');
@@ -338,6 +338,8 @@ const lcHtml = it => { const n = String((it && it.exercise) || '');
   // cable fly: cable machine or Ancore X (saved with the sets)
   if (/\bFLY/i.test(n) && /CABLE/i.test(n)) return `<div class="pills lcs" data-g="tool">${['Cable Machine', 'Ancore X'].map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`;
   // skater squat: assisted or not, and how many pads (1 box = 2 pads) (Rich, Dec 4)
+  // TRX row: feet, body angle, legs, added weight (Rich, Dec 4)
+  if (/TRX\s*ROW/i.test(n)) return [['trxf', 'Feet', ['Feet On Floor', 'Feet On Box']], ['trxb', 'Body', ['Lean Back', 'Lie Underneath']], ['trxl', 'Legs', ['Straight Leg', 'Bent Leg']], ['trxw', 'Added Weight (Weight Box = Added lb, Blank = BW)', ['No Added Weight', 'Chain', 'Other Weight']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');
   // 1 leg squat / skater squat: counter weight held out front (Rich, Dec 4)
   if (/SKATER\s*SQUAT|1\s*-?\s*LEG\s*SQUAT/i.test(n)) { const g2 = (k, vs) => `<div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`, hd = t => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t}</div>`;
     return hd('COUNTER WEIGHT') + g2('cw', ['No Counter Weight', '1 x 10 lb Plate', '2 x 10 lb Plates (1 Each Hand)', '2 x 5 lb Plates (1 Each Hand)'])
@@ -369,7 +371,7 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
   const rAt = s => md.bw ? '' : !mx ? r : s < n - 1 ? base : '';
   const box = s => setBox(s + 1, w(s), rAt(s), md).replace(mx && s === n - 1 ? /placeholder="reps"/g : /$^/, it.max_30 ? 'placeholder="30s"' : `placeholder="${rg[0]}-${rg[1]}" data-min="${rg[0]}"`);
   return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw)}</small>${sugHtml(p, it, L, md, mx)}</div>
-    <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it)}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
+    <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it)}${KBX.test(it.exercise || '') ? kgTog() : ''}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 // Echo Bike Sprint = max watts, Ski Erg = time per rep. One box per set, no reps.
 function measRow(p, it, n, L, ms){ const lx = s => L && (L[s] || L[L.length - 1]);
   const box = s => `<div class="st"><span>${s + 1}</span><input type="number" inputmode="decimal" step="any" placeholder="${lx(s) ? +lx(s).weight : ''}" data-w title="${ms.lbl}"><i>${ms.u}</i><input type="hidden" data-r value="1">${s > 0 ? '<i class="xs" title="Remove this set">✕</i>' : ''}</div>`;
@@ -874,7 +876,7 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
   const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
   function open(el){
     const bw = /BW|bodyweight/i.test((el.placeholder || '') + ' ' + (el.title || '')) || !!(el.parentElement && el.parentElement.querySelector('.bw'));
-    const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') ? el.placeholder : '';
+    const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') && !el.closest('[data-kg="1"]') ? el.placeholder : '';
     let hi = 100;
     if (isBand(el)) {   // band jumps: pick the band thickness
       const B = [['0.125', '1/8"'], ['0.25', '1/4"'], ['0.5', '1/2"'], ['0.75', '3/4"'], ['1', '1"']];
@@ -884,13 +886,14 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
         if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
     }
-    const draw = () => { const vals = []; for (let v = 10; v <= hi; v += 5) vals.push(String(v));
+    const kg = !!el.closest('[data-kg="1"]');
+    const draw = () => { const vals = []; if (kg) vals.push(...KGV); else for (let v = 10; v <= hi; v += 5) vals.push(String(v));
       const g = [bw ? '<button data-v="0" class="sp">BW</button>' : '', last && !vals.includes(last) ? `<button data-v="${last}" class="lt">${last}</button>` : '',
         ...vals.map(v => `<button data-v="${v}" class="${v === cur ? 'on' : v === last ? 'lt' : ''}">${v}</button>`),
-        hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
+        !kg && hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
       box.querySelector('.g').innerHTML = g; };
     const box = document.createElement('div'); box.id = 'wchips';
-    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (lb)</b><span><button data-type="1" style="color:#fff">⌨ Type It</button><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
+    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (${kg ? 'kg' : 'lb'})</b><span><button data-type="1" style="color:#fff">⌨ Type It</button><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
     box.addEventListener('click', e => { const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.x)) return box.remove();
       if (!b) return;
