@@ -321,10 +321,12 @@ function nrcSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Coo
  const d=D[key]||D.rundown;let r=0;const segs=d.segs();const n=segs.filter(x=>x.t==='work').length;segs.forEach(x=>{if(x.t==='work'){r++;x.r=r;x.of=n}});
  return {name:d.name,sub:d.sub,steps:d.steps,segs,mind:!!d.mind}}
 /* Methods: Norwegian 4x4 plus Joel Jamieson's methods, sorted into Battery / Fire / Power. Starting doses sit at the low end of work and reps, high end of rest (his progression rule) */
-const JJ_ORDER=['ss1','ss2','tempo','gthresh','nor4x4','rthresh','redmax','rpe','gpower','rpower','gpe'];
+const JJ_ORDER=['fin10','walkrun','ss1','ss2','tempo','gthresh','nor4x4','rthresh','redmax','rpe','gpower','rpower','gpe'];
 function jjSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Cool Down',s:n,t:'easy'}),W2=(n,s)=>({n,s,t:'work'}),R2=(n,s)=>({n,s,t:'rest'});
  const times=(n,f)=>{let a=[];for(let k=0;k<n;k++)a=a.concat(f(k));return a},out=a=>{if(a.length&&a[a.length-1].t==='rest')a.pop();return a};
  const D={
+ fin10:{sys:'battery',name:'10 Min Finisher',sub:'10 min easy to steady, right after your lift',steps:['Straight after your strength session','Easy to steady, 3 to 4 out of 10','Walk, bike, row, anything. It counts'],segs:()=>[{n:'Steady 3-4/10',s:600,t:'easy'}]},
+ walkrun:{sys:'fire',name:'Walk-Run Intervals',sub:'6 x 1 min jog, 2 min brisk walk',steps:['Warm up 5 min brisk walk','1 min jog at 6 to 7 out of 10','2 min brisk walk between (on a machine: 2 min easy)','Build to 2 min jog, 1 min walk over the weeks'],segs:()=>[wu(300),...out(times(6,()=>[W2('Jog 6-7/10',60),R2('Brisk walk 3/10',120)])),cd(180)]},
  ss1:{sys:'battery',name:'Steady State 1',sub:'30 min easy, 3 out of 10',steps:['Easy enough to breathe through your nose','Joel Jamieson SS1: recovery and aerobic base','Go longer (up to 60 min) when it feels easy'],segs:()=>[{n:'Easy 3/10',s:1800,t:'easy'}]},
  ss2:{sys:'battery',name:'Steady State 2',sub:'45 min steady, 4 to 5 out of 10',steps:['Top end of easy. Full sentences, but working','Joel Jamieson SS2: builds the aerobic engine','Go up to 60 min or more as it gets easier'],segs:()=>[{n:'Steady 4-5/10',s:2700,t:'easy'}]},
  tempo:{sys:'battery',name:'Tempo Method',sub:'12 x 10 sec at 7/10, 60 sec easy',steps:['Warm up 5 min','10 sec quick at about 7 out of 10, not all out','60 sec easy between. Good for easy days'],segs:()=>[wu(300),...out(times(12,()=>[W2('Quick 7/10',10),R2('Easy 3/10',60)])),cd(180)]},
@@ -577,6 +579,7 @@ const QZ=[
  {k:'intro'},
  {k:'why',q:'What brought you here?',o:[['feel','Feel better day to day'],['head','Clear my head and manage stress'],['heart','Heart health and living longer'],['sport','Get better at my sport'],['fat','Lose body fat (we track the habits that get you there)']]},
  {k:'for',q:'Is this more for sport or for life?',o:[['life','Life'],['sport','Sport'],['both','Both']]},
+ {k:'start',q:'Where are you starting from?',o:[['walk','Mostly walking'],['some','A little cardio here and there'],['reg','Cardio most weeks'],['hard','I already train hard']]},
  {k:'sport',q:'Which sport?',o:[['hockey','Hockey'],['soccer','Soccer'],['basketball','Basketball'],['football','Football'],['rugby','Rugby'],['lacrosse','Lacrosse'],['baseball','Baseball'],['tennis','Tennis or racquet sports'],['volleyball','Volleyball'],['ringette','Ringette'],['fieldhockey','Field hockey'],['combat','Boxing or MMA'],['swimming','Swimming'],['running','Running'],['other','Something else']]},
  {k:'goal',q:'Three months from now, what do you want to be able to do that is hard for you today?',o:[['longer','Go longer without gassing out'],['recover','Recover faster between hard efforts'],['fast','Be faster and more powerful'],['easy','Feel less out of breath doing everyday stuff'],['move','Not sure yet, I just want to keep moving']]},
  {k:'days',q:'How many days a week will you really do this, even on a busy week?',o:[[1,'1 day'],[2,'2 days'],[3,'3 days'],[4,'4 days']]},
@@ -587,13 +590,14 @@ const QZ=[
 let qDir=1,qi=0,qa=ls.get('bpQuiz',{})||{};
 function buildPlan(a){let core=a.days||2;if((a.conf||10)<9)core=Math.max(1,core-1);const len=a.len||30,sp=a.for!=='life'?a.sport:null,burst=['baseball','football','volleyball','tennis'].includes(sp),rpt=['hockey','soccer','basketball','rugby','lacrosse','ringette','fieldhockey','combat'].includes(sp),pw=a.goal==='fast'||burst,mv=a.goal==='move';
  const BL=len>=45?'rs:jj_ss2':'rs:jj_ss1',BE=len>=45?'rs:jj_ss1':'rs:recovery',FI=mv?'rs:fartlek':rpt?'rs:shortint':a.why==='head'||a.why==='feel'?'rs:fartlek':len>=45?'rs:jj_nor4x4':'rs:jj_gthresh',PO='rs:jj_gpower';
- const S={1:[BL],2:[BL,pw?PO:FI],3:rpt?[BL,FI,PO]:[BL,BE,pw?PO:FI],4:[BL,BE,FI,PO]}[core];return {core:S,bonus:BE,days:core,asked:a.days||2,tool:a.tool||'bike',tools:a.tools||[a.tool||'bike']}}
+ const S={1:[BL],2:[BL,pw?PO:FI],3:rpt?[BL,FI,PO]:[BL,BE,pw?PO:FI],4:[BL,BE,FI,PO]}[core];if(a.start==='walk'){const W={1:['rs:jj_fin10'],2:['rs:jj_fin10','rs:jj_walkrun'],3:['rs:jj_fin10','rs:jj_ss1','rs:jj_walkrun'],4:['rs:jj_fin10','rs:jj_ss1','rs:jj_walkrun','rs:jj_fin10']}[core];return {core:W,bonus:'rs:jj_fin10',days:core,asked:a.days||2,tool:a.tool||'road',tools:a.tools||[a.tool||'road'],start:'walk'}}
+ return {core:S,bonus:BE,days:core,asked:a.days||2,tool:a.tool||'bike',tools:a.tools||[a.tool||'bike']}}
 function planName(v){const t=v.slice(3),x=swapSession(t,ls.get('bpMach','bike'));return SYS[sysOf(x.key)].ic+' '+x.name.replace(/ · .*$/,'')+' · '+x.sub}
 function qDraw(){const Q=QZ[qi],B=S('qBody');
  if(Q.k==='intro'){B.innerHTML='<p class="qs">Build My Plan</p><h2>Three Engines</h2><p><b>🔋 Battery.</b> Easy, steady work. It builds the base everything else runs on.</p><p><b>🔥 Fire.</b> Hard intervals with easy work between. It raises your ceiling.</p><p><b>🚀 Power.</b> Short, fast efforts with full rest. It keeps you quick and powerful.</p><p>Most of your time goes into 🔋. That is not the boring part, that is the secret.</p><p>Six quick questions and you get a plan.</p><div class="qn"><button id="qSkip">Not Now</button><button class="go" id="qNext">Let\'s Go</button></div>';}
  else if(Q.k==='plan'){const P=buildPlan(qa);ls.set('bpQuiz',qa);ls.set('bpPlan',P);ls.set('bpMach',P.tool);S('mach').value=P.tool;
   B.innerHTML='<p class="qs">Your Plan</p><h2>'+P.days+' Bout'+(P.days>1?'s':'')+' A Week</h2>'+(P.days<P.asked?'<p>You said '+P.asked+'. We are starting you at '+P.days+' so you win every week. Hit it for a month and we add one.</p>':'<p>Start here. Hit it every week for a month before you add more.</p>')
-  +P.core.map((v,k)=>'<div class="pl"><b>Bout '+(k+1)+'</b>'+esc(planName(v))+'</div>').join('')
+  +(P.start==='walk'?'<p>Walking is great movement. These bouts are training: a little harder, on purpose. Start with 10 minutes after your lift instead of heading for the door.</p>':'')+P.core.map((v,k)=>'<div class="pl"><b>Bout '+(k+1)+'</b>'+esc(planName(v))+'</div>').join('')
   +'<p style="margin:8px 0"><b>Your modalities:</b> '+esc((P.tools||[P.tool]).map(k=>MACH[k].n).join(', '))+'. Every bout works on any of them. Switch it up whenever you want.</p>'+'<div class="pl" style="border-style:dashed"><b>Bonus (only if you feel great)</b>'+esc(planName(P.bonus))+'</div>'
   +'<p><b>With your strength training:</b> do 🔋 bouts any day, even right after a lift. Keep 🔥 and 🚀 bouts away from heavy leg days, or do them first on their own day.</p><p>Log every bout with how hard it felt. The app sets your next targets from that.</p><div class="qn"><button id="qBack">Back</button><button class="go" id="qDone">Start My Plan</button></div>';}
  else if(Q.k==='sport'&&qa.for==='life'){qi+=qDir;qDraw();return}
