@@ -82,6 +82,7 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 body.testMode{overflow:hidden}body.testMode .timer{position:fixed;inset:0;z-index:80;margin:0;border-radius:0;background:#0d0d0f;color:#fff;overflow-y:auto;padding:24px 18px}
 body.testMode .timer .vrow,body.testMode .timer .note,body.testMode .timer .wake{display:none}
 .testBar{display:none}body.testMode .testBar{display:block;text-align:center;margin-bottom:8px}.testBar h2{margin:0;color:#fff}.testEnd{margin-top:14px}
+.cpl{list-style:none;padding:0;margin:6px 0 0}.cpl li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.cpl li.ok{font-weight:800;color:var(--red)}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.aim{margin:6px 0 0;font-size:15px;font-weight:700;min-height:20px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1 0 44px;min-height:48px;padding:0 6px}
 .chips button.on{background:var(--onyx);color:#fff;border-color:var(--onyx)}
@@ -185,6 +186,11 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <p class="note" id="saved"></p>
 </section>
 
+<section class="card" id="cpCard">
+  <h2>Your Checkpoints</h2>
+  <p class="note" style="margin-top:0">Progress you can see every week. Show up, and the numbers follow.</p>
+  <div id="cps"></div>
+</section>
 <section class="card" id="rangeCard">
   <h2>Your Working Ranges</h2>
   <p class="note" style="margin-top:0">Built from what you log, not a test. Each bout updates your range and the effort to aim for next time.</p>
@@ -391,6 +397,22 @@ function aimText(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';
  if(cur.parts&&cur.parts.includes(sg.n)){const L=lastParts();return L[sg.n]!=null?'Last time this part: '+L[sg.n]+' W':'First time. Note your watts for this part.'}
  const s=sysOf(cur.key);if(s==='power'&&peakFor(m)&&!SPDT.has(m)){const t=Math.round(peakFor(m)*.8/5)*5;return sg.t==='work'?'Hit '+t+' W or more':'Easy. Next rep: '+t+' W'}const R=rangeOf(s,m);if(!R)return sg.t==='work'?'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10':'';
  if(s==='battery')return 'Aim for about '+fv(R.next,R)+' average';return sg.t==='work'?'Aim for about '+fv(R.next,R):'Easy. Next hard rep: about '+fv(R.next,R)}
+/* checkpoints: process markers, not outcomes */
+function wkStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function renderCps(){const log=ls.get('bpLog',[]),PL=ls.get('bpPlan',null),goal=PL?PL.days:3,now=Date.now();
+ const thisWk=log.filter(e=>new Date(e.d+'T12:00').getTime()>=wkStart(now)).length;
+ let streak=0;for(let w=1;w<=52;w++){const a=wkStart(now)-w*7*864e5,b=a+7*864e5,n=log.filter(e=>{const t=new Date(e.d+'T12:00').getTime();return t>=a&&t<b}).length;if(n>=goal)streak++;else break}
+ const first=s=>{let best=null;Object.keys(MACH).forEach(m=>{const L=log.filter(e=>sysOf(e.k)===s&&(e.m||'bike')===m&&boutVal(e,s,'w')!=null);if(L.length>=2){const f=boutVal(L[L.length-1],s,'w'),l=Math.max(...L.slice(0,3).map(e=>boutVal(e,s,'w')));const pc=Math.round((l/f-1)*100);if(best==null||pc>best.pc)best={pc,m}}});return best};
+ const B=first('battery'),Fi=first('fire');
+ const hrDrop=(()=>{const L=log.filter(e=>sysOf(e.k)==='battery'&&e.avgw!=null&&e.hr!=null);if(L.length<2)return null;const o=L[L.length-1],n=L[0];if(n.avgw>=o.avgw*0.97&&n.hr<o.hr)return o.hr-n.hr;return 0})();
+ const total=log.length,rows=[
+  [thisWk>=goal,'This week: '+Math.min(thisWk,goal)+' of '+goal+' bouts'+(PL&&thisWk>goal?' plus your bonus':'')],
+  [streak>=4,'Weeks in a row on plan: '+streak+' of 4'+(streak>=4?'. You earned another bout. Tap Redo My Plan and add one.':'')],
+  [!!B&&B.pc>=5,'🔋 Battery watts up 5%: '+(B?(B.pc>0?'+':'')+B.pc+'% on the '+MACH[B.m].n:'log 2 🔋 bouts with watts')],
+  [!!Fi&&Fi.pc>=5,'🔥 Fire watts up 5%: '+(Fi?(Fi.pc>0?'+':'')+Fi.pc+'% on the '+MACH[Fi.m].n:'log 2 🔥 bouts with rep watts')],
+  [hrDrop>0,'Same watts, lower heart rate on 🔋: '+(hrDrop==null?'log watts and heart rate twice':hrDrop>0?hrDrop+' bpm lower':'not yet')],
+  [total>=10,'10 bouts logged: '+Math.min(total,10)+' of 10'],[total>=25,'25 bouts logged: '+Math.min(total,25)+' of 25'],[total>=50,'50 bouts logged: '+Math.min(total,50)+' of 50']];
+ S('cps').innerHTML='<ul class="cpl">'+rows.map(([ok,t])=>'<li class="'+(ok?'ok':'')+'">'+(ok?'✓':'○')+' '+esc(t)+'</li>').join('')+'</ul>'}
 function renderRanges(){let out='';Object.keys(MACH).forEach(m=>{const rows=Object.keys(SYS).map(s=>[s,rangeOf(s,m)]).filter(x=>x[1]);if(!rows.length)return;
  out+='<p class="rgM">'+MACHN[m]+'</p><table class="rg"><tr><th></th><th>Range</th><th>Next</th><th>Felt</th><th>HR avg / end</th></tr>'+rows.map(([s,R])=>'<tr><td>'+SYS[s].ic+' '+SYS[s].nm+'</td><td>'+fv(R.lo,R).replace(/ \(.*/,'')+' to '+fv(R.hi,R).replace(/ \(.*/,'')+'</td><td><b>'+fv(R.next,R)+'</b></td><td>'+(R.rpe!=null?R.rpe+'/10':'not logged')+'</td><td>'+(R.hr||'?')+' / '+(R.hrend||'?')+'</td></tr>').join('')+'</table>'});
  S('ranges').innerHTML=out||'<p class="note">Nothing yet. Log a few bouts with your watts and how hard each one felt, and your ranges show up here.</p>'}
@@ -527,7 +549,7 @@ function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!
  S('trend').textContent=pts.length>1?(lbl+': first '+v[0]+', latest '+v[v.length-1]+' ('+(v[v.length-1]>=v[0]?'+':'')+Math.round((v[v.length-1]-v[0])*10)/10+'). Best '+mx+'.'):(lbl+': '+v[0]+'. One more session to see a trend.')}
 const ro=new ResizeObserver(chart);ro.observe(S('fig'));
 
-function render(){try{renderRanges()}catch(e){}const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
+function render(){try{renderRanges();renderCps()}catch(e){}const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
  S('hist').innerHTML=log.length?log.map((e,k)=>{const bits=[e.time!=null?e.time+' min':'',e.dist!=null?e.dist+' '+(e.du||'km'):'',e.spd!=null?e.spd+' km/h':'',e.avgw!=null?e.avgw+' W avg':'',e.maxw!=null?e.maxw+' W max':'',e.cal!=null?e.cal+' cal':'',e.rpm!=null?e.rpm+' '+(e.m==='row'?'spm':e.m==='versa'?'steps/min':'rpm'):'',e.hr!=null?e.hr+' bpm':'',e.reps!=null?e.reps+' reps':''].filter(Boolean).join(' · ');
   return '<li><span><b>'+esc(e.d)+'</b> · Wk '+esc(e.w)+' '+esc(nm[e.k]||e.nm||'Ride')+'<br><span class="note">'+esc(bits||'no numbers')+(owner&&e.p!=null?' · pain '+esc(e.p):'')+(!owner||e.am==null?'':' · morning '+esc(e.am))+((owner&&e.rp!=null)||e.en?' · '+(owner&&e.rp!=null?'before '+esc(e.rp)+(e.en?', ':''):'')+(e.en?'energy '+['','low','ok','good'][e.en]:''):'')+'</span>'+(e.note?'<br><span class="note"><i>'+esc(e.note)+'</i></span>':'')+'</span><span class="row" style="flex:none;gap:6px">'+(owner&&e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
  const cut=t0-14*DAY,recent=log.filter(e=>new Date(e.d+'T12:00').getTime()>=cut);
@@ -551,9 +573,9 @@ S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)r
 /* Build My Plan: short quiz, a little teaching, then a weekly plan. Err on the side of less, with an optional bonus bout */
 const QZ=[
  {k:'intro'},
- {k:'why',q:'Why are you doing this?',o:[['feel','Feel better day to day'],['head','Clear my head and manage stress'],['heart','Heart health and living longer'],['fat','Lose body fat'],['sport','Get fitter for my sport']]},
+ {k:'why',q:'Why are you doing this?',o:[['feel','Feel better day to day'],['head','Clear my head and manage stress'],['heart','Heart health and living longer'],['sport','Get better at my sport'],['fat','Lose body fat (we track the habits that get you there)']]},
  {k:'for',q:'Is this more for sport or for life?',o:[['life','Life'],['sport','Sport'],['both','Both']]},
- {k:'sport',q:'Which sport?',o:[['hockey','Hockey'],['soccer','Soccer'],['basketball','Basketball'],['football','Football'],['rugby','Rugby'],['lacrosse','Lacrosse'],['baseball','Baseball'],['tennis','Tennis or racquet sports'],['volleyball','Volleyball'],['swimming','Swimming'],['running','Running'],['other','Something else']]},
+ {k:'sport',q:'Which sport?',o:[['hockey','Hockey'],['soccer','Soccer'],['basketball','Basketball'],['football','Football'],['rugby','Rugby'],['lacrosse','Lacrosse'],['baseball','Baseball'],['tennis','Tennis or racquet sports'],['volleyball','Volleyball'],['ringette','Ringette'],['fieldhockey','Field hockey'],['combat','Boxing or MMA'],['swimming','Swimming'],['running','Running'],['other','Something else']]},
  {k:'goal',q:'What do you want to be able to do?',o:[['longer','Go longer without gassing out'],['recover','Recover faster between hard efforts'],['fast','Be faster and more powerful'],['easy','Feel less out of breath doing everyday stuff']]},
  {k:'days',q:'How many days a week will you really do this, even on a busy week?',o:[[1,'1 day'],[2,'2 days'],[3,'3 days'],[4,'4 days']]},
  {k:'conf',q:'How sure are you that you will hit that every week for the next month?',o:[[10,'Very sure (9 or 10 out of 10)'],[7,'Pretty sure (7 or 8)'],[5,'Not that sure (6 or less)']]},
@@ -561,7 +583,7 @@ const QZ=[
  {k:'len',q:'How much time do you have per bout?',o:[[20,'About 20 min'],[30,'About 30 min'],[45,'About 45 min'],[60,'An hour']]},
  {k:'plan'}];
 let qDir=1,qi=0,qa=ls.get('bpQuiz',{})||{};
-function buildPlan(a){let core=a.days||2;if((a.conf||10)<9)core=Math.max(1,core-1);const len=a.len||30,sp=a.for!=='life'?a.sport:null,burst=['baseball','football','volleyball','tennis'].includes(sp),rpt=['hockey','soccer','basketball','rugby','lacrosse'].includes(sp),pw=a.goal==='fast'||burst;
+function buildPlan(a){let core=a.days||2;if((a.conf||10)<9)core=Math.max(1,core-1);const len=a.len||30,sp=a.for!=='life'?a.sport:null,burst=['baseball','football','volleyball','tennis'].includes(sp),rpt=['hockey','soccer','basketball','rugby','lacrosse','ringette','fieldhockey','combat'].includes(sp),pw=a.goal==='fast'||burst;
  const BL=len>=45?'rs:jj_ss2':'rs:jj_ss1',BE=len>=45?'rs:jj_ss1':'rs:recovery',FI=rpt?'rs:shortint':a.why==='head'||a.why==='feel'?'rs:fartlek':len>=45?'rs:jj_nor4x4':'rs:jj_gthresh',PO='rs:jj_gpower';
  const S={1:[BL],2:[BL,pw?PO:FI],3:rpt?[BL,FI,PO]:[BL,BE,pw?PO:FI],4:[BL,BE,FI,PO]}[core];return {core:S,bonus:BE,days:core,asked:a.days||2,tool:a.tool||'bike'}}
 function planName(v){const t=v.slice(3),x=swapSession(t,ls.get('bpMach','bike'));return SYS[sysOf(x.key)].ic+' '+x.name.replace(/ · .*$/,'')+' · '+x.sub}
