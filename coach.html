@@ -410,8 +410,16 @@ let lt; $('late').oninput = e => { clearTimeout(lt); lt = setTimeout(async () =>
   const q = e.target.value.trim(); if (q.length < 2) { $('lateRes').innerHTML = ''; return; }
   const { data } = await sb.from('members').select('id,first_name,last_name').eq('active', true).or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`).limit(6);
   $('lateRes').innerHTML = (data || []).filter(m => !picked.some(p => p.id === m.id))
-    .map(m => `<button data-id="${m.id}" data-n="${esc(m.first_name)} ${esc(m.last_name)}" style="display:block;width:100%;text-align:left;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:600">${esc(m.first_name)} ${esc(m.last_name)}</button>`).join(''); }, 250); };
-$('lateRes').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const p = { id: b.dataset.id, name: b.dataset.n };
+    .map(m => `<button data-id="${m.id}" data-n="${esc(m.first_name)} ${esc(m.last_name)}" style="display:block;width:100%;text-align:left;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:600">${esc(m.first_name)} ${esc(m.last_name)}</button>`).join('')
+    // brand new member not in the hub yet: add them right here (Rich, Dec 4)
+    + (/^\S+\s+\S+/.test(q) && !(data || []).some(m => `${m.first_name} ${m.last_name}`.toLowerCase() === q.toLowerCase())
+      ? `<button data-new="${esc(q)}" style="display:block;width:100%;text-align:left;padding:10px;margin-top:6px;border:1px dashed var(--red);border-radius:8px;background:#fff;font-weight:700;color:var(--red)">+ Add "${esc(q)}" As A New Member</button>` : ''); }, 250); };
+$('lateRes').onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.new) { const w = b.dataset.new.trim().split(/\s+/), fn = w[0].replace(/^./, c => c.toUpperCase()), ln = w.slice(1).join(' ').replace(/(^|\s|-)\S/g, c => c.toUpperCase());
+    if (!confirm(`Add ${fn} ${ln} as a new member?`)) return;
+    const { data: nm, error } = await sb.from('members').insert({ first_name: fn, last_name: ln, program: 'SGPT', plan: 'gym', active: true, start_date: new Date().toLocaleDateString('en-CA') }).select('id,first_name,last_name').single();
+    if (error || !nm) { alert('Could not add. Is this device signed in?'); return; } b.dataset.id = nm.id; b.dataset.n = `${nm.first_name} ${nm.last_name}`; }
+  const p = { id: b.dataset.id, name: b.dataset.n };
   picked.push(p); $('late').value = ''; $('lateRes').innerHTML = ''; await loadHist([p.id]);
   document.querySelectorAll('.ex').forEach(card => { const it = items[+card.dataset.idx]; card.insertAdjacentHTML('beforeend', isCardio(it) ? cardioRow(p, it) : rowHtml(p, it)); });
   drawOn(); totals(); };
