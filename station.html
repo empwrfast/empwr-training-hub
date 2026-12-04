@@ -45,6 +45,7 @@ button.ln{background:none;font:600 14px Montserrat,sans-serif;text-decoration:un
 footer{text-align:center;margin-top:30px;font-family:'Bebas Neue';letter-spacing:.06em;color:var(--mute);font-size:18px}
 .names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .names button{background:var(--card);border:1px solid var(--line);font-size:28px;padding:18px 10px;line-height:1.05}
+.names button{position:relative}.names .x{position:absolute;top:4px;right:6px;font:700 15px Montserrat,sans-serif;color:var(--mute);padding:6px 8px;line-height:1}
 .names button.done{border-color:#3BB273}.names button.done::after{content:' ✓';color:#3BB273}
 .cls{display:flex;align-items:center;justify-content:center;gap:8px;margin:-6px 0 12px;font:700 13px Montserrat,sans-serif;color:var(--mute)}
 .cls select{width:auto;padding:6px 10px;font-size:15px}
@@ -81,6 +82,7 @@ header .lgL{display:none}body.light header .lgD{display:none}body.light header .
 <!-- 1: who -->
 <section id="sWho">
   <div class="names" id="names"></div>
+  <button class="ln hidden" id="hidden"></button>
   <p class="hint" style="margin-top:18px">Not on the list? Type your name</p>
   <input id="q" type="text" autocomplete="off" autocapitalize="words" placeholder="Your name">
   <div class="list" id="hits"></div>
@@ -149,8 +151,15 @@ async function loadNames(){ const d = new Date(), days = [d.toLocaleDateString('
   (ro || []).forEach(r => { t[r.member_id] = 1e15; });
   const ids = Object.keys(t); if (!ids.length) { $('names').innerHTML = '<p class="hint" style="grid-column:1/-1">No one checked in yet today. Type your name below.</p>'; return; }
   const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
-  $('names').innerHTML = (ms || []).sort((a, b) => t[b.id] - t[a.id] || a.first_name.localeCompare(b.first_name))
-    .map(m => { const n = `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`; return `<button data-id="${esc(m.id)}" data-n="${esc(n)}" class="${doneWho.has(String(m.id)) ? 'done' : ''}">${esc(n)}</button>`; }).join(''); }
+  // ✕ on a name hides it from this class for the rest of today (left the gym, already done)
+  const hid = hiddenSet(), shown = (ms || []).filter(m => !hid.has(String(m.id)));
+  $('hidden').classList.toggle('hidden', !hid.size); $('hidden').textContent = `Show ${hid.size} hidden name${hid.size > 1 ? 's' : ''}`;
+  if (!shown.length) { $('names').innerHTML = '<p class="hint" style="grid-column:1/-1">Everyone here is logged or hidden. Type your name below.</p>'; return; }
+  $('names').innerHTML = shown.sort((a, b) => t[b.id] - t[a.id] || a.first_name.localeCompare(b.first_name))
+    .map(m => { const n = `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`; return `<button data-id="${esc(m.id)}" data-n="${esc(n)}" class="${doneWho.has(String(m.id)) ? 'done' : ''}">${esc(n)}<span class="x" title="Remove from this list">✕</span></button>`; }).join(''); }
+const hideKey = () => 'empwrStHide:' + new Date().toLocaleDateString('en-CA') + ':' + (($('slot').selectedOptions[0] || {}).value || '');
+const hiddenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(hideKey()) || '[]')); } catch (e) { return new Set(); } };
+const saveHidden = h => { try { localStorage.setItem(hideKey(), JSON.stringify([...h])); } catch (e) {} };
 
 function home(){ clearTimeout(homeT); who = null; data = null; done.clear(); $('form').classList.add('hidden'); $('saved').classList.add('hidden'); $('finish').classList.add('hidden');
   $('q').value = ''; $('hits').innerHTML = ''; show('sWho'); loadNames(); window.scrollTo(0, 0); }
@@ -167,7 +176,8 @@ async function pick(b){ if (!b || !SID) { if (!SID) show('sNo'); return; } who =
   const { data: r, error } = await sb.rpc('res_open', { p_member: who.id, p_pin: '', p_session: SID });
   if (error || !r || r.status !== 'ok') { alert('Could not open. Ask your coach to sign this iPad in again.'); return; }
   data = r; drawMachines(); show('sLog'); window.scrollTo(0, 0); }
-$('names').addEventListener('click', e => pick(e.target.closest('button')));
+$('names').addEventListener('click', e => { const x = e.target.closest('.x'); if (x) { const h = hiddenSet(); h.add(x.parentElement.dataset.id); saveHidden(h); loadNames(); return; } pick(e.target.closest('button')); });
+$('hidden').onclick = () => { saveHidden(new Set()); loadNames(); };
 $('hits').addEventListener('click', e => pick(e.target.closest('button')));
 $('notMe2').onclick = home;
 
