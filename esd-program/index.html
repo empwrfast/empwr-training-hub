@@ -68,6 +68,8 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 .last{font-size:13px;margin:8px 0 0;color:#c9ccd3}.last b{color:#fff}
 .tgt{display:inline-block;margin-top:8px;background:#fff;color:var(--onyx);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px}
 .startBig{width:100%;margin-top:12px;min-height:56px;font-size:18px}
+.flash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,10,10,.93);color:#fff;text-align:center;padding:20px}.flash[hidden]{display:none}.flash.work{background:rgba(200,16,46,.95)}.flash .fN{font:400 clamp(120px,42vw,220px)/.9 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums}.flash .fL{font:400 clamp(28px,9vw,44px)/1.1 'Bebas Neue',sans-serif;letter-spacing:.04em;margin-top:8px}.flash .fS{font-size:15px;opacity:.85;margin-top:10px}
+.vbtn{margin:8px auto 0;display:block;font-size:14px;padding:8px 14px}
 .rdy{text-align:left;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
 .rdy[hidden]{display:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1 0 44px;min-height:48px;padding:0 6px}
@@ -115,6 +117,8 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <div class="row" id="ctrls"><button class="go" id="start">Start</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
   <button id="skipWu" class="startBig" type="button" hidden>Skip Warm Up</button>
   <p class="wake" id="wake"></p>
+  <button class="vbtn" id="voice">Voice Cues: On</button>
+  <div class="flash" id="flash" hidden><div class="fN" id="fN"></div><div class="fL" id="fL"></div><div class="fS" id="fS"></div></div>
   <label for="pick">Doing a different session?</label>
   <select id="pick"></select>
   <div id="machWrap" hidden><label for="mach">Machine</label>
@@ -235,7 +239,43 @@ function sessions(w){const x=W[w];const tg=tgtW();return{
 const MACH={bike:{n:'Echo Bike',v:'Spin',hill:'Big seated pushes, arms and legs driving'},row:{n:'Rower',v:'Row',hill:'Power strokes at 20 to 24 strokes per min, full drive every stroke'},versa:{n:'VersaClimber',v:'Climb',hill:'Resistance up, slow strong steps'}};
 const RS_ORDER=['recovery','long','progression','tempo','longint','shortint','hills','fartlek'];
 const RS_NAME={recovery:'Recovery',long:'Long',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hills',fartlek:'Fartlek'};
-function swapSession(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm Up',s:n*60,t:'easy'}),cd={n:'Cool Down',s:300,t:'easy'};
+/* NRC Speed: Nike Run Club guided speed runs, rebuilt as efforts on the bike, rower or Versa */
+const NRC_ORDER=['rundown','lsf','five5','turn','fartblue','fartcory','triple7','cox','twelve','sally','crank','deuces','mindful'];
+const E={easy:'Easy 3/10',k10:'10K effort 7/10',k5:'5K effort 8/10',mile:'Mile effort 9/10',best:'All out 10/10',tempo:'Tempo 7/10',strong:'Strong 7/10',fast:'Fast 9/10',hard:'Hard 8/10'};
+function nrcSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Cool Down',s:n,t:'easy'}),W=(e,s)=>({n:E[e],s,t:'work'}),R=s=>({n:E.easy,s,t:'rest'});
+ const out=(a)=>{if(a.length&&a[a.length-1].t==='rest')a.pop();return a},times=(n,f)=>{let a=[];for(let k=0;k<n;k++)a=a.concat(f(k));return a};
+ const D={
+ rundown:{name:'The Rundown',sub:'39 min · mile and 5K efforts, 3 then 2 then 1',steps:['Warm up 5 min','1 min mile effort / 1 min easy, and 2 min 5K effort / 90 sec easy','3 rounds, then 2, then 1'],
+  segs:()=>[wu(300),...times(3,()=>[W('mile',60),R(60)]),...times(3,()=>[W('k5',120),R(90)]),...times(2,()=>[W('mile',60),R(60)]),...times(2,()=>[W('k5',120),R(90)]),W('mile',60),R(60),W('k5',120),cd(180)]},
+ lsf:{name:'Long & Strong & Fast',sub:'68 min · 8 min 10K, 4 min 5K, 2 min mile, x3',steps:['Warm up 5 min','8 min 10K effort, 3 min easy','4 min 5K effort, 2 min easy','2 min mile effort, 2 min easy','Do the set 3 times'],
+  segs:()=>[wu(300),...out(times(3,()=>[W('k10',480),R(180),W('k5',240),R(120),W('mile',120),R(120)])),cd(120)]},
+ five5:{name:'5 x 5 at 10K',sub:'41 min · 5 x 5 min 10K effort',steps:['Warm up 5 min','5 x 5 min at 10K effort, 2 min easy between','Same effort every rep'],
+  segs:()=>[wu(300),...out(times(5,()=>[W('k10',300),R(120)])),cd(180)]},
+ turn:{name:'Turn It Over',sub:'25 min · 2 min strong, 1 min fast, x4',steps:['Warm up 5 min','2 min strong, 1 min easy, 1 min fast, 1 min easy','4 rounds. Go by feel, not the numbers'],
+  segs:()=>[wu(300),...out(times(4,()=>[W('strong',120),R(60),W('fast',60),R(60)])),cd(60)]},
+ fartblue:{name:'Fartlek 1 on / 2 off',sub:'27 min · 21 min of 1 min hard, 2 min easy',steps:['Warm up 5 min','7 rounds of 1 min hard, 2 min easy','Play with your speed'],
+  segs:()=>[wu(300),...times(7,()=>[W('hard',60),R(120)]),cd(60)]},
+ fartcory:{name:'Fartlek 1 on / 1 off',sub:'21 min · 15 min of 1 min hard, 1 min easy',steps:['Warm up 5 min','8 hard minutes with 1 min easy between','Play with your speed'],
+  segs:()=>[wu(300),...out(times(8,()=>[W('hard',60),R(60)])),cd(60)]},
+ triple7:{name:'Triple 7\'s',sub:'32 min · 3 x 7 min 5K effort',steps:['Warm up 5 min','3 x 7 min at 5K effort, 2:30 easy between','Hold back on rep 1 so rep 3 is your best'],
+  segs:()=>[wu(300),...out(times(3,()=>[W('k5',420),R(150)])),cd(60)]},
+ cox:{name:'5K and Mile Sets',sub:'38 min · 3 min 5K + 4 x 30 sec mile, x3',steps:['Warm up 5 min','3 min 5K effort, then 4 x 30 sec mile effort','1 min easy between, 2 min after each set','Do the set 3 times'],
+  segs:()=>[wu(300),...out(times(3,k=>[W('k5',180),R(60),W('mile',30),R(60),W('mile',30),R(60),W('mile',30),R(60),W('mile',30),R(120)])),cd(120)]},
+ twelve:{name:'12 x 1 Min',sub:'32 min · 4 at 5K, 4 at 10K, 4 at mile',steps:['Warm up 5 min','4 x 1 min 5K effort, then 4 at 10K effort, then 4 at mile effort','1 min easy between, 2 min after the last 5K and last 10K'],
+  segs:()=>{const g=(e,last)=>times(4,k=>[W(e,60),R(k===3?last:60)]);return [wu(300),...g('k5',120),...g('k10',120),...out(g('mile',60)),cd(120)]}},
+ sally:{name:'5K and Tempo Sandwich',sub:'38 min · 3 x 2 min 5K, 10 min tempo, 3 x 2 min 5K',steps:['Warm up 7 min','3 x 2 min 5K effort, 1 min easy between','10 min tempo, 2 min easy','3 x 2 min 5K effort'],
+  segs:()=>[wu(420),...times(3,()=>[W('k5',120),R(60)]),W('tempo',600),R(120),...out(times(3,()=>[W('k5',120),R(60)])),cd(120)]},
+ crank:{name:'Crank & Cruise',sub:'32 min · 3 x (30 sec mile into 3:30 10K), 4 x 1 min 5K',steps:['Warm up 5 min','30 sec mile effort straight into 3:30 at 10K effort, 2 min easy','3 of those, then 4 x 1 min 5K effort, 1 min easy between'],
+  segs:()=>[wu(300),...times(3,()=>[W('mile',30),W('k10',210),R(120)]),...out(times(4,()=>[W('k5',60),R(60)])),cd(120)]},
+ deuces:{name:'Deuces',sub:'40 min · 10 x 2 min 5K effort',steps:['Warm up 5 min','10 x 2 min at 5K effort, 90 sec easy between','Same effort every rep'],
+  segs:()=>[wu(300),...out(times(10,()=>[W('k5',120),R(90)])),cd(120)]},
+ mindful:{name:'Mindful Speed',sub:'33 min · 10K, 5K, mile, then 30 sec all out',steps:['Warm up 5 min','2 x 3:30 10K effort, 2 x 2:30 5K effort, 2 x 1:30 mile effort','30 sec all out to finish','90 sec easy between. Use the easy parts to slow your mind down'],
+  segs:()=>[wu(300),W('k10',210),R(90),W('k10',210),R(90),W('k5',150),R(90),W('k5',150),R(90),W('mile',90),R(90),W('mile',90),R(90),W('best',30),cd(180)],mind:1}};
+ const d=D[key]||D.rundown;let r=0;const segs=d.segs();const n=segs.filter(x=>x.t==='work').length;segs.forEach(x=>{if(x.t==='work'){r++;x.r=r;x.of=n}});
+ return {name:d.name,sub:d.sub,steps:d.steps,segs,mind:!!d.mind}}
+function swapSession(type,m){if(String(type).startsWith('nrc_')){const M=MACH[m]||MACH.bike,o=nrcSession(type.slice(4));return {key:'rs_'+type+'_'+m,type,mach:m,du:m==='row'?'m':m==='versa'?'ft':null,...o,name:o.name+' · '+M.n,steps:[...o.steps,'Efforts are out of 10 on the '+M.n]}}
+ return swapSessionRS(type,m)}
+function swapSessionRS(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm Up',s:n*60,t:'easy'}),cd={n:'Cool Down',s:300,t:'easy'};
  const reps=(n,on,off,lbl,rest)=>{const a=[];for(let r=1;r<=n;r++){a.push({n:lbl,s:on,t:'work',r,of:n});if(r<n)a.push({n:rest,s:off,t:'rest',r,of:n})}return a};
  const lm=W[wkIdx].tue;let o;
  if(type==='recovery')o={sub:'30 min very easy, 3 out of 10',steps:['Easy enough to talk the whole time','Flush, not training','Replaces a recovery run'],segs:[{n:'Easy '+v+' 3/10',s:1800,t:'easy'}]};
@@ -266,7 +306,7 @@ function renderToday(){const s=sessions(wkIdx);
  :'<span class="tag">Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">No Bike Today</h2><p class="k" style="margin:0">Lift or rest. Next up: '+(dow<2||dow===6?'Tuesday long ride':dow<5?'Friday recovery spin':'Saturday power intervals')+'. Pick a session below to ride anyway.</p>')
  +'<button class="go startBig" id="goToday">'+(todayKey?'Start Today\'s Ride':'Ride Anyway')+'</button>';
  S('goToday').onclick=()=>{S('start').scrollIntoView({behavior:'smooth',block:'center'});S('start').click()};
- S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Run Swap">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+({recovery:'Recovery Run',long:'Long Run',progression:'Progression Run',tempo:'Tempo Run',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup>'}
+ S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Run Swap">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+({recovery:'Recovery Run',long:'Long Run',progression:'Progression Run',tempo:'Tempo Run',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="NRC Speed">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>'+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
 S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
 S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSession(cur.type,S('mach').value);load()}};
 
@@ -274,26 +314,46 @@ S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSe
 let segs=[],i=0,left=0,tick=null,ctx=null;
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function beep(f,d){try{if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.value=.25;o.start();o.stop(ctx.currentTime+d)}catch(e){}}
+/* voice cues and flash countdown */
+let voice=ls.get('bpVoice',true),fl=null;
+function vPaint(){S('voice').textContent='Voice Cues: '+(voice?'On':'Off')}
+function say(t){if(!voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+const dt=s=>s<60?s+' seconds':s%60===0?(s===60?'1 minute':s/60+' minutes'):s===90?'90 seconds':Math.floor(s/60)+' minute'+(s>=120?'s ':' ')+(s%60)+' seconds';
+const spokenLbl=n=>n.replace(/(\d+)-(\d+)\/10/,'$1 to $2 out of 10').replace(/(\d+)\/10/,'$1 out of 10').replace('5K','5 K').replace('10K','10 K');
+const MIND=['Easy now. Let your breathing settle.','Relax your hands and your face. Nothing to fix.','Let that rep go. Just this moment.','Notice the breath coming in and going out.','Thoughts come and go. Come back to the breath.','Soft shoulders, slow breath. The next one will come to you.'];let mindI=0;
+function flash(big,label,sub,work,until){S('fN').textContent=big;S('fL').textContent=label;S('fS').textContent=sub||'';S('flash').className='flash'+(work?' work':'');S('flash').hidden=false;fl={seg:i,until}}
+function flashOff(){S('flash').hidden=true;fl=null}
+function cueStart(){const sg=segs[i];if(!sg)return;const nx=sg.t==='work';
+ flash(nx?'GO':sg.n==='Cool Down'?'DONE SOON':sg.n==='Warm Up'?'WARM UP':'EASY',sg.n,dt(sg.s)+(sg.r&&nx?' · Rep '+sg.r+' of '+sg.of:''),nx,Math.max(0,sg.s-2));
+ if(nx)say('Go. '+dt(sg.s)+', '+spokenLbl(sg.n));
+ else if(cur.mind&&sg.t==='rest')say(dt(sg.s)+' easy. '+MIND[mindI++%MIND.length]);
+ else say(sg.n==='Cool Down'?'Cool down, '+dt(sg.s)+'. Nice work.':sg.n==='Warm Up'?'Warm up, '+dt(sg.s):'Easy, '+dt(sg.s))}
+function cueTick(){const sg=segs[i];if(!sg)return;const nxt=segs[i+1];
+ if(sg.t==='work'&&[120,90,60,30,10].includes(left)&&sg.s>left){flash(fmt(left),'Left In This Rep',sg.n.replace('/10',' out of 10'),true,left<=10?0:left-2);say(left===10?'10 seconds. Finish it.':dt(left)+' left')}
+ else if(sg.t!=='work'&&nxt&&nxt.t==='work'&&[30,10].includes(left)&&sg.s>left){flash(fmt(left),left===10?'Get Ready':'Rest Left','Next: '+nxt.n.replace('/10',' out of 10')+' for '+dt(nxt.s),false,left<=10?0:left-2);say(left===10?'10 seconds. Get ready.':'30 seconds of rest left. Next, '+dt(nxt.s)+', '+spokenLbl(nxt.n))}}
+function flashDraw(){if(!fl)return;if(fl.seg!==i||left<=fl.until&&fl.until>0){flashOff();return}if(fl.until===0)S('fN').textContent=left<=10?String(left):fmt(left)}
+S('flash').onclick=flashOff;
 function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&sg.n==='Warm Up'&&left>5);if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
  S('clock').textContent=fmt(left);S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
- S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s)}
+ S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s);flashDraw()}
 /* screen stays awake while the timer runs */
 let wl=null;
 async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');S('wake').textContent='Screen stays on while the timer runs.'}else S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}catch(e){S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}}
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible')wakeOn()});
 let skipped=0,started=false,rd={p:null,en:null};
-function load(){clearInterval(tick);tick=null;wakeOff();started=false;skipped=0;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI()}
+function load(){clearInterval(tick);tick=null;flashOff();try{speechSynthesis.cancel()}catch(e){}wakeOff();started=false;skipped=0;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI()}
 function finish(){clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();
  if(S('f_time').value==='')S('f_time').value=Math.round((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>S('logCard').scrollIntoView({behavior:'smooth',block:'start'}),700)}
 function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work')beep(660,.08);
- if(left<=0){i++;if(i>=segs.length){finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3)}draw()}
-function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){tick=setInterval(step,1000);beep(700,.15);wakeOn()}}
+ if(left<=0){i++;if(i>=segs.length){flashOff();say('Done. Punch in your numbers.');finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3);draw();cueStart();return}cueTick();draw()}
+function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;tick=setInterval(step,1000);beep(700,.15);wakeOn();try{voice&&'speechSynthesis' in window&&speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}if(fresh)cueStart()}}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return}run()};
 /* skip warm up: 5 sec countdown, then straight into rep 1 */
 S('skipWu').onclick=()=>{if(segs[i]&&segs[i].n==='Warm Up'&&left>5){skipped+=left-5;left=5;draw();if(!tick)run()}};
-S('pause').onclick=()=>{clearInterval(tick);tick=null;wakeOff()};S('reset').onclick=load;
+S('pause').onclick=()=>{clearInterval(tick);tick=null;wakeOff();flashOff();try{speechSynthesis.cancel()}catch(e){}};
+S('voice').onclick=()=>{voice=!voice;ls.set('bpVoice',voice);vPaint();if(voice)say('Voice cues on')};vPaint();S('reset').onclick=load;
 /* two-tap readiness check */
 S('rdPain').innerHTML=[0,1,2,3,4,5].map(n=>'<button data-v="'+n+'">'+(n===5?'5+':n)+'</button>').join('');
 function rdPaint(){[['rdPain','p'],['rdEn','en']].forEach(([id,k])=>S(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===rd[k])));S('rdWarn').hidden=!(rd.p>3)}
