@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=band2"></script>
+<script src="fw.js?v=kg1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -309,12 +309,13 @@ function optsOf(it){ const raw = String((it && it.exercise) || ''); if (!/\s\/\s
   return hideOpt(raw, raw.split(/\s+\/\s+/).map(q => { const n = q.replace(SIDE_RX, ' ').trim(), chin = CHIN.test(n) || MIXED.test(n);
     return { name: n, label: fixAb(chin && !/CHIN|PULL/i.test(n) ? 'Chin-Up ' + tcx(n.replace(/\bOVR\b/i, 'OVER')) : tcx(n)), id: optId[n.toUpperCase()] || null, sides: each, bw: chin }; })); }
 const modeOf = (it, oi) => { const o = optsOf(it); if (o) return o[oi || 0] || o[0]; const x = String((it && it.exercise) || '');
-  return { sides: (/EACH SIDE/i.test(x) && MIXED.test(x)) || !!(it && it.lr), bw: CHIN.test(x) }; };
+  return { sides: (/EACH SIDE/i.test(x) && MIXED.test(x)) || !!(it && it.lr), bw: CHIN.test(x) || /TRX\s*ROW/i.test(x) }; };   // TRX row: bodyweight, weight box = added lb
 const exIdOf = (it, oi) => { const o = optsOf(it); return (o && (o[oi || 0] || {}).id) || it.exercise_id; };
 // switch chin-up / lat pulldown: weights from that one's history, L + R reps for over/under grip
 // 1 leg squat / skater squat: counter weight, and for skater squat assisted or not + pads (Rich, Dec 4)
-const sqSetup = n => { n = String(n || ''); if (!/SKATER\s*SQUAT|1\s*-?\s*LEG\s*SQUAT/i.test(n)) return '';
-  const g = (k, t, vs) => `<div class="optp sqs" data-g="${k}"><div class="chz2">${t}</div>${vs.map(v => `<button data-sq="${v}">${v}</button>`).join('')}</div>`;
+const sqSetup = n => { n = String(n || ''); const g = (k, t, vs) => `<div class="optp sqs" data-g="${k}"><div class="chz2">${t}</div>${vs.map(v => `<button data-sq="${v}">${v}</button>`).join('')}</div>`;
+  if (/TRX\s*ROW/i.test(n)) return [['trxf', 'Feet', ['Feet On Floor', 'Feet On Box']], ['trxb', 'Body', ['Lean Back', 'Lie Underneath']], ['trxl', 'Legs', ['Straight Leg', 'Bent Leg']], ['trxw', 'Added Weight (Weight Box = Added lb, Blank = BW)', ['No Added Weight', 'Chain', 'Other Weight']]].map(([k, t, vs]) => g(k, t, vs)).join('');   // TRX row setup (Rich, Dec 4)
+  if (!/SKATER\s*SQUAT|1\s*-?\s*LEG\s*SQUAT/i.test(n)) return '';
   return g('cw', 'Counter Weight', ['No Counter Weight', '1 x 10 lb Plate', '2 x 10 lb Plates (1 Each Hand)', '2 x 5 lb Plates (1 Each Hand)'])
     + (/SKATER\s*SQUAT/i.test(n) ? g('assist', 'Skater Squat: Assisted?', ['Assisted', 'Not Assisted']) + g('pads', 'Skater Squat: Pads', ['1 Pad', '2 Pads', '3 Pads', '1 Box (2 Pads)']) : ''); };
 document.addEventListener('click', e => { const b = e.target.closest('.sqs button'); if (!b) return; e.stopPropagation(); const on = !b.classList.contains('on');
@@ -589,7 +590,7 @@ async function loadSession(){
     const wFor = s => { if (mr && w1) return it.max_30 && s === nSets-1 ? Math.max(0, w1 - 10) : w1; if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && x.weight ? (isInertia(x.weight) ? +x.weight : round5((+x.weight + (hit ? 5 : 0))*pct)) : ''; };
     const rFor = s => { if (md.bw) return ''; if (mr) { if (s === nSets-1) return ''; return base; } return parseInt(repsOf(it))||''; };
     return `<div class="card ex${gapSet.has(idx)?' gap':''}${md.sides ? ' sd' : ''}" data-idx="${idx}" data-o="0" data-mult="${mult}" data-prev="${L ? L.sets.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0)*mult : 0}">${head}
-      ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw && CHIN.test(o.name)) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise) : ''}
+      ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw && CHIN.test(o.name)) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise) : ''}${lift && KBX.test(it.exercise || '') ? kgTog() : ''}
       <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}`).join(' · ')}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
         ${p.heaviest?`<br>PRs: heaviest ${p.heaviest} | est. 5RM ${p.est_5rm||'-'} | best volume ${p.session_volume||'-'}`:''}</div>
       ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) <button class="fill" data-c="w">Autofill ↓</button></span><span>Reps${repsOf(it) ? ` · Target <b>${repsOf(it)}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
@@ -823,7 +824,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
   function open(el){
     const bw = /BW|bodyweight/i.test((el.placeholder || '') + ' ' + (el.title || '')) || !!(el.parentElement && el.parentElement.querySelector('.bw'));
-    const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') ? el.placeholder : '';
+    const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') && !el.closest('[data-kg="1"]') ? el.placeholder : '';
     let hi = 100;
     if (isBand(el)) {   // band jumps: pick the band thickness
       const B = [['0.125', '1/8"'], ['0.25', '1/4"'], ['0.5', '1/2"'], ['0.75', '3/4"'], ['1', '1"']];
@@ -833,13 +834,14 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
         if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
     }
-    const draw = () => { const vals = []; for (let v = 10; v <= hi; v += 5) vals.push(String(v));
+    const kg = !!el.closest('[data-kg="1"]');
+    const draw = () => { const vals = []; if (kg) vals.push(...KGV); else for (let v = 10; v <= hi; v += 5) vals.push(String(v));
       const g = [bw ? '<button data-v="0" class="sp">BW</button>' : '', last && !vals.includes(last) ? `<button data-v="${last}" class="lt">${last}</button>` : '',
         ...vals.map(v => `<button data-v="${v}" class="${v === cur ? 'on' : v === last ? 'lt' : ''}">${v}</button>`),
-        hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
+        !kg && hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
       box.querySelector('.g').innerHTML = g; };
     const box = document.createElement('div'); box.id = 'wchips';
-    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (lb)</b><span><button data-type="1" style="color:#fff">⌨ Type It</button><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
+    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (${kg ? 'kg' : 'lb'})</b><span><button data-type="1" style="color:#fff">⌨ Type It</button><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
     box.addEventListener('click', e => { const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.x)) return box.remove();
       if (!b) return;
