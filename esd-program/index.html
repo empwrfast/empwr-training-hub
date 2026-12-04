@@ -119,7 +119,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <div class="plist" id="plist"></div>
   <label class="hour"><input type="checkbox" id="hourOn"> Long day: add steady work so the bout lasts an hour</label>
   <select id="pick" hidden></select>
-  <div id="machWrap" hidden><select id="mach"><option value="run">Indoor Run</option><option value="road">Outdoor Run</option><option value="bike">Echo Bike</option><option value="row">Rower</option><option value="versa">VersaClimber</option><option value="ski">SkiErg</option><option value="curve">Curved Treadmill</option></select></div>
+  <div id="machWrap" hidden><select id="mach"><option value="run">Indoor Run</option><option value="road">Outdoor Run</option><option value="bike">Echo Bike</option><option value="row">Rower</option><option value="versa">VersaClimber</option><option value="ski">SkiErg</option><option value="berg">BikeErg</option><option value="curve">Curved Treadmill</option></select></div>
   <div class="swapInfo" id="swapInfo" hidden></div>
 </section>
 
@@ -273,8 +273,8 @@ function sessions(w){const x=W[w];const tg=tgtW();return{
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
 }}
 /* Run Swap: Nike Run Club run types done on a machine. Match time and effort (1 to 10), not distance. */
-const MACH={run:{n:'Indoor Run',v:'Jog',hill:'Treadmill incline 6 to 8 percent, drive the arms'},road:{n:'Outdoor Run',v:'Jog',hill:'Find a hill, drive the arms, walk or jog back down'},bike:{n:'Echo Bike',v:'Spin',hill:'Big seated pushes, arms and legs driving'},row:{n:'Rower',v:'Row',hill:'Power strokes at 20 to 24 strokes per min, full drive every stroke'},versa:{n:'VersaClimber',v:'Climb',hill:'Resistance up, slow strong steps'},ski:{n:'SkiErg',v:'Ski',hill:'Big pulls, full hinge, hands finish past the hips'},curve:{n:'Curved Treadmill',v:'Jog',hill:'Lean in, short quick steps, drive the arms'}};
-const SPDT=new Set(['run','road','curve']);const duOf=m=>m==='row'||m==='ski'?'m':m==='versa'?'ft':null;
+const MACH={run:{n:'Indoor Run',v:'Jog',hill:'Treadmill incline 6 to 8 percent, drive the arms'},road:{n:'Outdoor Run',v:'Jog',hill:'Find a hill, drive the arms, walk or jog back down'},bike:{n:'Echo Bike',v:'Spin',hill:'Big seated pushes, arms and legs driving'},row:{n:'Rower',v:'Row',hill:'Power strokes at 20 to 24 strokes per min, full drive every stroke'},versa:{n:'VersaClimber',v:'Climb',hill:'Resistance up, slow strong steps'},ski:{n:'SkiErg',v:'Ski',hill:'Big pulls, full hinge, hands finish past the hips'},berg:{n:'BikeErg',v:'Spin',hill:'Damper up, seated, big smooth pushes'},curve:{n:'Curved Treadmill',v:'Jog',hill:'Lean in, short quick steps, drive the arms'}};
+const SPDT=new Set(['run','road','curve']);const duOf=m=>m==='row'||m==='ski'||m==='berg'?'m':m==='versa'?'ft':null;
 const RS_ORDER=['recovery','long','progression','tempo','longint','shortint','hills','fartlek'];
 const RS_NAME={recovery:'Recovery',long:'Long',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hills',fartlek:'Fartlek'};
 /* NRC Speed: Nike Run Club guided speed runs, rebuilt as efforts on the bike, rower or Versa */
@@ -474,7 +474,7 @@ let units=ls.get('bpUnits','km');S('units').value=units;
 function machUI(){const m=cur.mach,lm=m||ls.get('bpMach','bike'),ldu=cur.du||duOf(lm);{const s=sysOf(cur.key),S0=SYS[s];S('repwWrap').style.display=s==='battery'?'none':'';S('rpeHint').textContent=S0.ic+' '+S0.nm+' bouts should feel '+S0.lo+' to '+S0.hi+'. This sets how hard your next one should be.'}S('machWrap').hidden=true;S('swapInfo').hidden=!m;
  if(m){S('mach').value=m;S('swapInfo').innerHTML='<h3>'+esc(cur.name)+'</h3><p class="note" style="margin:0">'+esc(cur.sub)+'</p><ol>'+cur.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+effLine(cur.key,m)}
  const raw=!!ldu;S('unitsWrap').hidden=raw;S('spdWrap').hidden=raw;
- S('l_dist').textContent=lm==='row'||lm==='ski'?'Distance (m)':lm==='versa'?'Total feet':'Distance ('+(units==='mi'?'mi':'km')+')';
+ S('l_dist').textContent=lm==='row'||lm==='ski'||lm==='berg'?'Distance (m)':lm==='versa'?'Total feet':'Distance ('+(units==='mi'?'mi':'km')+')';
  const cu=lm==='row'||lm==='ski'?'(spm)':lm==='versa'?'(steps/min)':SPDT.has(lm)?'(steps/min)':'(RPM)';S('l_rpm').textContent=(lm==='row'||lm==='ski'?'Avg stroke rate ':'Avg cadence ')+cu;S('l_rpmx').textContent=(lm==='row'||lm==='ski'?'Max stroke rate ':'Max cadence ')+cu;S('l_repw').textContent=SPDT.has(lm)?'Speed on the hard reps (about, '+(units==='mi'?'mph':'km/h')+')':'Watts on the hard reps (about)'}
 function unitLbl(){if(cur&&(cur.du||duOf(cur.mach||ls.get('bpMach','bike'))))return;S('l_dist').textContent='Distance ('+(units==='mi'?'mi':'km')+')';S('l_spd').textContent='Avg speed ('+(units==='mi'?'mph':'km/h')+')'}
 S('units').onchange=()=>{units=S('units').value;ls.set('bpUnits',units);unitLbl()};unitLbl();
