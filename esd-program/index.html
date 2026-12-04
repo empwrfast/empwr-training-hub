@@ -78,6 +78,7 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 .plist{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow-y:auto}.plist button{text-align:left;padding:10px 12px;min-height:56px;display:block;width:100%}.plist button b{display:block;font-size:16px}.plist button span{display:block;font-size:13px;opacity:.75;font-weight:500;margin-top:2px}.plist button.on{border:2px solid var(--red)}
 .chips.mch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.chips.mch button{font-size:13px;min-height:44px;padding:0 4px}.hour{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:10px}.hour input{width:22px;height:22px}
       .ask{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px}.ask[hidden]{display:none}.askBox{background:var(--card,#fff);color:inherit;border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.qz{max-height:88vh;overflow-y:auto}.qz h2{margin:0 0 6px}.qz .qo{display:flex;flex-direction:column;gap:8px;margin:12px 0}.qz .qo button{text-align:left;min-height:50px;padding:10px 12px}.qz .qo button.on{border:2px solid var(--red)}.qz .qn{display:flex;justify-content:space-between;gap:8px;margin-top:8px}.qz .qs{font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em}.qz .pl{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px}.qz .pl b{display:block}
 body.testMode{overflow:hidden}body.testMode .timer{position:fixed;inset:0;z-index:80;margin:0;border-radius:0;background:#0d0d0f;color:#fff;overflow-y:auto;padding:24px 18px}
 body.testMode .timer .vrow,body.testMode .timer .note,body.testMode .timer .wake{display:none}
 .testBar{display:none}body.testMode .testBar{display:block;text-align:center;margin-bottom:8px}.testBar h2{margin:0;color:#fff}.testEnd{margin-top:14px}
@@ -108,6 +109,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 <p class="script">Energy System Development</p>
 <p class="note" style="margin:-6px 0 14px">Echo Bike · 4 Week Block</p>
 
+<div class="ask" id="quiz" hidden><div class="askBox qz"><div id="qBody"></div></div></div>
 <div class="ask" id="peakAsk" hidden><div class="askBox"><h2 style="margin:0 0 6px">Peak Watts Test</h2><p id="askTxt" style="margin:0 0 12px"></p><div class="row"><button class="go" id="askToday">Do It Today</button><button id="askLater">Another Day</button></div></div></div>
 <section class="card gate" id="gate"></section>
 <section class="card pickC" id="pickCard">
@@ -371,15 +373,16 @@ let pTab=null;
 function pickItems(){return [...S('pick').querySelectorAll('option')].map(o=>{const v=o.value,m=ls.get('bpMach','bike');let s,nm,sub,wk=!v.startsWith('rs:');
  if(wk){const x=sessions(wkIdx)[v];s=sysOf(v);nm='Week '+(wkIdx+1)+' · '+x.name;sub=x.sub+' · Echo Bike plan'}else{const t=v.slice(3),x=swapSession(t,m);s=sysOf(x.key);nm=x.name.replace(/ · .*$/,'');sub=x.sub}
  return {v,s,nm,sub,wk}})}
-function renderPicker(){const m=ls.get('bpMach','bike');if(!pTab)pTab=cur.mach?sysOf(cur.key):'week';
+function renderPicker(){const m=ls.get('bpMach','bike');if(!pTab)pTab=ls.get('bpPlan',null)?'plan':cur.mach?sysOf(cur.key):'week';
  S('mchips').innerHTML=Object.entries(MACHN).map(([k,n])=>'<button data-m="'+k+'" class="'+(k===m?'on':'')+'">'+n+'</button>').join('');
- S('ptabs').innerHTML=[['week','This Week'],['battery','🔋 Battery'],['fire','🔥 Fire'],['power','🚀 Power']].map(([k,l])=>'<button data-t="'+k+'" class="'+(k===pTab?'on':'')+'">'+l+'</button>').join('');
+ const PL=ls.get('bpPlan',null);if(pTab==='plan'&&!PL)pTab='week';S('ptabs').innerHTML=[PL?['plan','My Plan']:['week','This Week'],['battery','🔋 Battery'],['fire','🔥 Fire'],['power','🚀 Power']].map(([k,l])=>'<button data-t="'+k+'" class="'+(k===pTab?'on':'')+'">'+l+'</button>').join('');
+ if(pTab==='plan'&&PL){S('plist').innerHTML=PL.core.map((v,k)=>[v,'Bout '+(k+1)]).concat([[PL.bonus,'Bonus (only if you feel great)']]).map(([v,l])=>'<button data-v="'+esc(v)+'" class="'+(cur.key&&cur.key.startsWith('rs_'+v.slice(3)+'_')?'on':'')+'"><b>'+esc(l)+'</b><span>'+esc(planName(v))+'</span></button>').join('')+'<button id="redoPlan" style="min-height:44px"><b>Redo My Plan</b></button>';S('redoPlan').onclick=e=>{e.stopPropagation();openQuiz()};return}
  const it=pickItems().filter(x=>pTab==='week'?x.wk:(!x.wk&&x.s===pTab));
  S('plist').innerHTML=it.length?it.map(x=>'<button data-v="'+esc(x.v)+'" class="'+((x.wk?x.v===cur.key:cur.key&&cur.key.startsWith('rs_'+x.v.slice(3)+'_'))?'on':'')+'"><b>'+SYS[x.s].ic+' '+esc(x.nm)+'</b><span>'+esc(x.sub)+'</span></button>').join(''):'<p class="note">Nothing here yet. Power bouts live in This Week for now.</p>'}
 S('mchips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S('mach').value=b.dataset.m;ls.set('bpMach',b.dataset.m);setTimeout(()=>{render();askPeak()},50);if(cur.mach){cur=swapSession(cur.type,b.dataset.m);load()}renderPicker()};
 S('hourOn').checked=ls.get('bpHour',false);S('hourOn').onchange=()=>{ls.set('bpHour',S('hourOn').checked);load()};
 S('ptabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;pTab=b.dataset.t;renderPicker()};
-S('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;S('pick').value=b.dataset.v;S('pick').onchange();renderPicker();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),150)};
+S('plist').onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)return;S('pick').value=b.dataset.v;S('pick').onchange();renderPicker();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),150)};
 /* progression: log watts for each part, show last time's on the timer */
 function lastParts(){const l=lastOf(cur.key);return l&&l.pw||{}}
 function partsUI(){const P=cur.parts;S('partsWrap').style.display=P?'':'none';if(!P){S('partsWrap').innerHTML='';return}const L=lastParts();
@@ -545,12 +548,45 @@ function render(){try{renderRanges()}catch(e){}const log=ls.get('bpLog',[]);cons
  chart()}
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
 S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
-function askPeak(){const m=ls.get('bpMach','bike'),today=new Date().toISOString().slice(0,10);if(SPDT.has(m)||ls.get('bpPeakLater',null)===today||document.body.classList.contains('testMode'))return;
+/* Build My Plan: short quiz, a little teaching, then a weekly plan. Err on the side of less, with an optional bonus bout */
+const QZ=[
+ {k:'intro'},
+ {k:'why',q:'Why are you doing this?',o:[['feel','Feel better day to day'],['head','Clear my head and manage stress'],['heart','Heart health and living longer'],['fat','Lose body fat'],['sport','Get fitter for my sport']]},
+ {k:'for',q:'Is this more for sport or for life?',o:[['life','Life'],['sport','Sport'],['both','Both']]},
+ {k:'sport',q:'Which sport?',o:[['hockey','Hockey'],['soccer','Soccer'],['basketball','Basketball'],['football','Football'],['rugby','Rugby'],['lacrosse','Lacrosse'],['baseball','Baseball'],['tennis','Tennis or racquet sports'],['volleyball','Volleyball'],['swimming','Swimming'],['running','Running'],['other','Something else']]},
+ {k:'goal',q:'What do you want to be able to do?',o:[['longer','Go longer without gassing out'],['recover','Recover faster between hard efforts'],['fast','Be faster and more powerful'],['easy','Feel less out of breath doing everyday stuff']]},
+ {k:'days',q:'How many days a week will you really do this, even on a busy week?',o:[[1,'1 day'],[2,'2 days'],[3,'3 days'],[4,'4 days']]},
+ {k:'conf',q:'How sure are you that you will hit that every week for the next month?',o:[[10,'Very sure (9 or 10 out of 10)'],[7,'Pretty sure (7 or 8)'],[5,'Not that sure (6 or less)']]},
+ {k:'tool',q:'What will you use most?',o:Object.entries(MACH).map(([k,v])=>[k,v.n])},
+ {k:'len',q:'How much time do you have per bout?',o:[[20,'About 20 min'],[30,'About 30 min'],[45,'About 45 min'],[60,'An hour']]},
+ {k:'plan'}];
+let qDir=1,qi=0,qa=ls.get('bpQuiz',{})||{};
+function buildPlan(a){let core=a.days||2;if((a.conf||10)<9)core=Math.max(1,core-1);const len=a.len||30,sp=a.for!=='life'?a.sport:null,burst=['baseball','football','volleyball','tennis'].includes(sp),rpt=['hockey','soccer','basketball','rugby','lacrosse'].includes(sp),pw=a.goal==='fast'||burst;
+ const BL=len>=45?'rs:jj_ss2':'rs:jj_ss1',BE=len>=45?'rs:jj_ss1':'rs:recovery',FI=rpt?'rs:shortint':a.why==='head'||a.why==='feel'?'rs:fartlek':len>=45?'rs:jj_nor4x4':'rs:jj_gthresh',PO='rs:jj_gpower';
+ const S={1:[BL],2:[BL,pw?PO:FI],3:rpt?[BL,FI,PO]:[BL,BE,pw?PO:FI],4:[BL,BE,FI,PO]}[core];return {core:S,bonus:BE,days:core,asked:a.days||2,tool:a.tool||'bike'}}
+function planName(v){const t=v.slice(3),x=swapSession(t,ls.get('bpMach','bike'));return SYS[sysOf(x.key)].ic+' '+x.name.replace(/ · .*$/,'')+' · '+x.sub}
+function qDraw(){const Q=QZ[qi],B=S('qBody');
+ if(Q.k==='intro'){B.innerHTML='<p class="qs">Build My Plan</p><h2>Three Engines</h2><p><b>🔋 Battery.</b> Easy, steady work. It builds the base everything else runs on.</p><p><b>🔥 Fire.</b> Hard intervals with easy work between. It raises your ceiling.</p><p><b>🚀 Power.</b> Short, fast efforts with full rest. It keeps you quick and powerful.</p><p>Most of your time goes into 🔋. That is not the boring part, that is the secret.</p><p>Six quick questions and you get a plan.</p><div class="qn"><button id="qSkip">Not Now</button><button class="go" id="qNext">Let\'s Go</button></div>';}
+ else if(Q.k==='plan'){const P=buildPlan(qa);ls.set('bpQuiz',qa);ls.set('bpPlan',P);ls.set('bpMach',P.tool);S('mach').value=P.tool;
+  B.innerHTML='<p class="qs">Your Plan</p><h2>'+P.days+' Bout'+(P.days>1?'s':'')+' A Week</h2>'+(P.days<P.asked?'<p>You said '+P.asked+'. We are starting you at '+P.days+' so you win every week. Hit it for a month and we add one.</p>':'<p>Start here. Hit it every week for a month before you add more.</p>')
+  +P.core.map((v,k)=>'<div class="pl"><b>Bout '+(k+1)+'</b>'+esc(planName(v))+'</div>').join('')
+  +'<div class="pl" style="border-style:dashed"><b>Bonus (only if you feel great)</b>'+esc(planName(P.bonus))+'</div>'
+  +'<p><b>With your strength training:</b> do 🔋 bouts any day, even right after a lift. Keep 🔥 and 🚀 bouts away from heavy leg days, or do them first on their own day.</p><p>Log every bout with how hard it felt. The app sets your next targets from that.</p><div class="qn"><button id="qBack">Back</button><button class="go" id="qDone">Start My Plan</button></div>';}
+ else if(Q.k==='sport'&&qa.for==='life'){qi+=qDir;qDraw();return}
+ else{const multi=false;B.innerHTML='<p class="qs">Question '+qi+' of '+(QZ.length-2-(qa.for==='life'?1:0))+'</p><h2>'+esc(Q.q)+'</h2>'+(Q.k==='days'?'<p style="margin:0">Pick the number you know you will hit on a bad week. Better to crush 2 than miss 4.</p>':'')+'<div class="qo">'+Q.o.map(([v,l])=>'<button data-v="'+esc(v)+'" class="'+(String(qa[Q.k])===String(v)?'on':'')+'">'+esc(l)+'</button>').join('')+'</div><div class="qn"><button id="qBack">Back</button><button id="qSkip">Not Now</button></div>';
+  B.querySelector('.qo').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;qa[Q.k]=isNaN(+v)?v:+v;qDir=1;qi++;qDraw()}}
+ if(S('qNext'))S('qNext').onclick=()=>{qDir=1;qi++;qDraw()};if(S('qBack'))S('qBack').onclick=()=>{qDir=-1;qi=Math.max(0,qi-1);qDraw()};
+ if(S('qSkip'))S('qSkip').onclick=()=>{ls.set('bpQuizLater',new Date().toISOString().slice(0,10));S('quiz').hidden=true;history.replaceState(null,'',location.pathname);setTimeout(askPeak,300)};
+ if(S('qDone'))S('qDone').onclick=()=>{S('quiz').hidden=true;history.replaceState(null,'',location.pathname);pTab='plan';renderPicker();renderToday();setTimeout(askPeak,300)}}
+function openQuiz(){qi=0;S('quiz').hidden=false;qDraw()}
+function askQuiz(){if(!quizDue())return false;openQuiz();return true}
+function quizDue(){return /[?&]quiz=1/.test(location.search)||!owner&&!ls.get('bpPlan',null)&&ls.get('bpQuizLater',null)!==new Date().toISOString().slice(0,10)}
+function askPeak(){if(!S('quiz').hidden||quizDue())return;const m=ls.get('bpMach','bike'),today=new Date().toISOString().slice(0,10);if(SPDT.has(m)||ls.get('bpPeakLater',null)===today||document.body.classList.contains('testMode'))return;
  const log=ls.get('bpLog',[]),cut=Date.now()-14*864e5,recent=log.filter(e=>new Date(e.d+'T12:00').getTime()>=cut),first=log.length?new Date(log[log.length-1].d+'T12:00').getTime():Date.now(),clean=!owner||recent.length>=4&&recent.every(e=>e.p<=1&&(e.am==null||e.am<=1))&&first<=cut;
  if(!clean||!peakDue(m))return;const had=peakFor(m);
  S('askTxt').textContent=(had?'It has been a month (or 12 bouts) since your last '+MACH[m].n+' peak of '+had+' W. Time to retest.':'Find your top power on the '+MACH[m].n+'. 10 min warm up, then 3 all out 6 sec sprints.')+' Your Power targets come from this number.';S('peakAsk').hidden=false}
 S('askToday').onclick=()=>startTest();S('askLater').onclick=()=>{ls.set('bpPeakLater',new Date().toISOString().slice(0,10));S('peakAsk').hidden=true;render()};
-renderToday();renderSel();load();render();setTimeout(askPeak,600);
+renderToday();renderSel();load();render();setTimeout(()=>{if(!askQuiz())askPeak()},600);
 /* ===== Online backup: saves on the phone first, then syncs to the EMPWR training hub when signed in ===== */
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
 const _set=ls.set.bind(ls);
