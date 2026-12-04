@@ -74,6 +74,9 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 .vrow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap}.vbtn{font-size:14px;padding:8px 14px}#vPick{width:auto;max-width:210px;font-size:14px;padding:8px}
 .rdy{text-align:left;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
 .rdy[hidden]{display:none}
+.ptabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 8px}.ptabs button{min-height:44px;padding:0 4px;font-size:13px;white-space:nowrap}.ptabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+.plist{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow-y:auto}.plist button{text-align:left;padding:10px 12px;min-height:56px;display:block;width:100%}.plist button b{display:block;font-size:16px}.plist button span{display:block;font-size:13px;opacity:.75;font-weight:500;margin-top:2px}.plist button.on{border:2px solid var(--red)}
+.mch button{font-size:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.aim{margin:6px 0 0;font-size:15px;font-weight:700;min-height:20px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1 0 44px;min-height:48px;padding:0 6px}
 .chips button.on{background:var(--onyx);color:#fff;border-color:var(--onyx)}
 :root[data-theme=dark] .chips button.on{background:var(--red);border-color:var(--red)}
@@ -100,6 +103,16 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 <p class="script">Energy System Development</p>
 <p class="note" style="margin:-6px 0 14px">Echo Bike · 4 Week Block</p>
 
+<section class="card pickC" id="pickCard">
+  <h2 style="margin:0 0 8px">Pick Your Bout</h2>
+  <div class="chips mch" id="mchips"></div>
+  <div class="ptabs" id="ptabs"></div>
+  <div class="plist" id="plist"></div>
+  <select id="pick" hidden></select>
+  <div id="machWrap" hidden><select id="mach"><option value="bike">Echo Bike</option><option value="row">Rower</option><option value="versa">VersaClimber</option></select></div>
+  <div class="swapInfo" id="swapInfo" hidden></div>
+</section>
+
 <section class="card today" id="today"></section>
 
 <section class="card timer">
@@ -107,6 +120,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
     <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/></svg>
     <div class="read"><div class="big" id="clock">0:00</div><div class="lbl" id="what">Ready</div><div class="rep" id="rep"></div></div>
   </div>
+  <p class="aim" id="aim"></p>
   <div class="rdy" id="ready" hidden>
     <h2 style="margin:6px 0 4px">Before You Ride</h2>
     <div class="painOnly"><label>Pain right now</label>
@@ -121,11 +135,6 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <p class="wake" id="wake"></p>
   <div class="vrow"><button class="vbtn" id="voice">Voice Cues: On</button><select id="vPick" aria-label="Coach voice"></select></div>
   <div class="flash" id="flash" hidden><div class="fN" id="fN"></div><div class="fL" id="fL"></div><div class="fS" id="fS"></div></div>
-  <label for="pick">Doing a different session?</label>
-  <select id="pick"></select>
-  <div id="machWrap" hidden><label for="mach">Machine</label>
-  <select id="mach"><option value="bike">Echo Bike</option><option value="row">Rower</option><option value="versa">VersaClimber</option></select></div>
-  <div class="swapInfo" id="swapInfo" hidden></div>
   <p class="note">Beeps on every change. Volume up.</p>
 </section>
 
@@ -150,6 +159,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
     <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
     <div><label for="f_hrend">Heart rate at the end</label><input id="f_hrend" type="number" inputmode="numeric"></div>
     <div id="repwWrap"><label for="f_repw">Watts on the hard reps (about)</label><input id="f_repw" type="number" inputmode="numeric"></div>
+    <div id="partsWrap" style="grid-column:1/-1;display:none"></div>
     <div id="repsWrap" style="grid-column:1/-1"><label for="f_reps" id="l_reps">Hard reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"><p class="note" id="repsHint" style="margin:4px 0 0"></p></div>
   </div>
   <label for="f_rpe">How hard was the whole bout? (1 to 10)</label><select id="f_rpe"></select><p class="note" id="rpeHint" style="margin:4px 0 8px"></p>
@@ -290,7 +300,7 @@ function swapSessionRS(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm 
  const lm=W[wkIdx].tue;let o;
  if(type==='recovery')o={sub:'30 min very easy, 3 out of 10',steps:['Easy enough to talk the whole time','Flush, not training','Replaces a recovery run'],segs:[{n:'Easy '+v+' 3/10',s:1800,t:'easy'}]};
  else if(type==='long')o={sub:lm+' min steady, 4 to 5 out of 10',steps:['Same time as your long run, not the distance','Nose breathing or full sentences the whole way','Replaces your Tuesday long run'],segs:[{n:'Zone 2 '+v,s:lm*60,t:'easy'}]};
- else if(type==='progression')o={sub:'30 min, easy to tempo',steps:['10 min easy, 3 out of 10','10 min steady, 5 out of 10','10 min tempo, 7 out of 10. Finish strong'],segs:[{n:'Easy 3/10',s:600,t:'easy'},{n:'Steady 5/10',s:600,t:'rest'},{n:'Tempo 7/10',s:600,t:'work'}]};
+ else if(type==='progression')o={parts:['Easy 3/10','Steady 5/10','Tempo 7/10'],sub:'30 min, easy to tempo',steps:['10 min easy, 3 out of 10','10 min steady, 5 out of 10','10 min tempo, 7 out of 10. Finish strong'],segs:[{n:'Easy 3/10',s:600,t:'easy'},{n:'Steady 5/10',s:600,t:'rest'},{n:'Tempo 7/10',s:600,t:'work'}]};
  else if(type==='tempo')o={sub:'2 x 10 min at 7 out of 10',steps:['Warm up 10 min','2 x 10 min comfortably hard, 2 min easy between','Cool down 5 min'],segs:[wu(10),...reps(2,600,120,'Tempo 7/10','Easy '+v),cd]};
  else if(type==='longint')o={sub:'5 x 3 min at 8 out of 10',steps:['Warm up 10 min','5 x 3 min hard, 2 min easy between','Every rep the same effort, no fading','Cool down 5 min'],segs:[wu(10),...reps(5,180,120,'Hard 8/10','Easy '+v),cd]};
  else if(type==='shortint')o={sub:'10 x 1 min hard / 1 min easy',steps:['Warm up 10 min','10 x 1 min at 8 to 9 out of 10, 1 min easy between','Cool down 5 min'],segs:[wu(10),...reps(10,60,60,'Hard 8-9/10','Easy '+v),cd]};
@@ -317,6 +327,27 @@ function rangeOf(s,m){const cut=Date.now()-42*864e5;const L=ls.get('bpLog',[]).f
  return {n:L.length,lo:Math.min(...v),hi:Math.max(...v),last:lv,rpe:r,next:Math.round(nx/5)*5,why,hr:avg(hr),hrend:avg(he)}}
 function effLine(k,m){const s=sysOf(k),S0=SYS[s],R=rangeOf(s,m||'bike');
  return '<p class="eff">'+S0.ic+' <b>'+S0.nm+' bout</b> · '+S0.how+'. Should feel <b>'+S0.lo+' to '+S0.hi+' out of 10</b>.<br>'+(R?'Aim for about <b>'+R.next+' W</b> '+S0.lbl+' ('+esc(R.why)+'). Your range: '+R.lo+' to '+R.hi+' W.':'First '+S0.nm+' bout on the '+MACHN[m||'bike']+'. Go by feel and log your watts '+S0.lbl+'. That starts your range.')+'</p>'}
+/* bout picker: big tappable list above the timer, grouped by Battery / Fire / Power */
+let pTab=null;
+function pickItems(){return [...S('pick').querySelectorAll('option')].map(o=>{const v=o.value,m=ls.get('bpMach','bike');let s,nm,sub,wk=!v.startsWith('rs:');
+ if(wk){const x=sessions(wkIdx)[v];s=sysOf(v);nm='Week '+(wkIdx+1)+' · '+x.name;sub=x.sub+' · Echo Bike plan'}else{const t=v.slice(3),x=swapSession(t,m);s=sysOf(x.key);nm=x.name.replace(/ · .*$/,'');sub=x.sub}
+ return {v,s,nm,sub,wk}})}
+function renderPicker(){const m=ls.get('bpMach','bike');if(!pTab)pTab=cur.mach?sysOf(cur.key):'week';
+ S('mchips').innerHTML=Object.entries(MACHN).map(([k,n])=>'<button data-m="'+k+'" class="'+(k===m?'on':'')+'">'+n+'</button>').join('');
+ S('ptabs').innerHTML=[['week','This Week'],['battery','🔋 Battery'],['fire','🔥 Fire'],['power','🚀 Power']].map(([k,l])=>'<button data-t="'+k+'" class="'+(k===pTab?'on':'')+'">'+l+'</button>').join('');
+ const it=pickItems().filter(x=>pTab==='week'?x.wk:(!x.wk&&x.s===pTab));
+ S('plist').innerHTML=it.length?it.map(x=>'<button data-v="'+esc(x.v)+'" class="'+((x.wk?x.v===cur.key:cur.key&&cur.key.startsWith('rs_'+x.v.slice(3)+'_'))?'on':'')+'"><b>'+SYS[x.s].ic+' '+esc(x.nm)+'</b><span>'+esc(x.sub)+'</span></button>').join(''):'<p class="note">Nothing here yet. Power bouts live in This Week for now.</p>'}
+S('mchips').onclick=e=>{const b=e.target.closest('button');if(!b)return;S('mach').value=b.dataset.m;ls.set('bpMach',b.dataset.m);if(cur.mach){cur=swapSession(cur.type,b.dataset.m);load()}renderPicker()};
+S('ptabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;pTab=b.dataset.t;renderPicker()};
+S('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;S('pick').value=b.dataset.v;S('pick').onchange();renderPicker();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),150)};
+/* progression: log watts for each part, show last time's on the timer */
+function lastParts(){const l=lastOf(cur.key);return l&&l.pw||{}}
+function partsUI(){const P=cur.parts;S('partsWrap').style.display=P?'':'none';if(!P){S('partsWrap').innerHTML='';return}const L=lastParts();
+ S('partsWrap').innerHTML='<label style="margin-top:0">Average watts for each part</label><div class="grid3">'+P.map((p,k)=>'<div><label for="pw'+k+'">'+esc(p.replace(/ \d.*$/,''))+'</label><input id="pw'+k+'" data-p="'+esc(p)+'" type="number" inputmode="numeric" placeholder="'+(L[p]!=null?'Last: '+L[p]:'')+'"></div>').join('')+'</div>'}
+function aimText(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';
+ if(cur.parts&&cur.parts.includes(sg.n)){const L=lastParts();return L[sg.n]!=null?'Last time this part: '+L[sg.n]+' W':'First time. Note your watts for this part.'}
+ const s=sysOf(cur.key),R=rangeOf(s,m);if(!R)return sg.t==='work'?'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10':'';
+ if(s==='battery')return 'Aim for about '+R.next+' W average';return sg.t==='work'?'Aim for about '+R.next+' W':'Easy. Next hard rep: about '+R.next+' W'}
 function renderRanges(){let out='';['bike','row','versa'].forEach(m=>{const rows=Object.keys(SYS).map(s=>[s,rangeOf(s,m)]).filter(x=>x[1]);if(!rows.length)return;
  out+='<p class="rgM">'+MACHN[m]+'</p><table class="rg"><tr><th></th><th>Range</th><th>Next</th><th>Felt</th><th>HR avg / end</th></tr>'+rows.map(([s,R])=>'<tr><td>'+SYS[s].ic+' '+SYS[s].nm+'</td><td>'+R.lo+' to '+R.hi+' W</td><td><b>'+R.next+' W</b></td><td>'+(R.rpe!=null?R.rpe+'/10':'not logged')+'</td><td>'+(R.hr||'?')+' / '+(R.hrend||'?')+'</td></tr>').join('')+'</table>'});
  S('ranges').innerHTML=out||'<p class="note">Nothing yet. Log a few bouts with your watts and how hard each one felt, and your ranges show up here.</p>'}
@@ -331,7 +362,7 @@ function renderToday(){const s=sessions(wkIdx);
  :'<span class="tag">Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">No Bike Today</h2><p class="k" style="margin:0">Lift or rest. Next up: '+(dow<2||dow===6?'Tuesday long ride':dow<5?'Friday recovery spin':'Saturday power intervals')+'. Pick a session below to ride anyway.</p>')
  +'<button class="go startBig" id="goToday">'+(todayKey?'Start Today\'s Ride':'Ride Anyway')+'</button>';
  S('goToday').onclick=()=>{S('start').scrollIntoView({behavior:'smooth',block:'center'});S('start').click()};
- S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>'+SYS[sysOf(k)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
+ setTimeout(renderPicker,0);S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>'+SYS[sysOf(k)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
 S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
 S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSession(cur.type,S('mach').value);load()}};
 
@@ -366,7 +397,7 @@ function cueTick(){const sg=segs[i];if(!sg)return;const nxt=segs[i+1];
  else if(sg.t!=='work'&&nxt&&nxt.t==='work'&&[30,10].includes(left)&&sg.s>left){flash(fmt(left),left===10?'Get Ready':'Rest Left','Next: '+nxt.n.replace('/10',' out of 10')+' for '+dt(nxt.s),false,left<=10?0:left-2);say(left===10?'10 seconds. Get ready.':'30 seconds of rest left. Next, '+dt(nxt.s)+', '+spokenLbl(nxt.n))}}
 function flashDraw(){if(!fl)return;if(fl.seg!==i||left<=fl.until&&fl.until>0){flashOff();return}if(fl.until===0)S('fN').textContent=left<=10?String(left):fmt(left)}
 S('flash').onclick=flashOff;
-function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&sg.n==='Warm Up'&&left>5);if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
+function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&left>5&&i<segs.length-1);if(sg){S('skipWu').textContent=sg.n==='Warm Up'?'Skip Warm Up':'Skip To Next Part';S('aim').textContent=aimText()}else S('aim').textContent='';if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
  S('clock').textContent=fmt(left);S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
  S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s);flashDraw()}
 /* screen stays awake while the timer runs */
@@ -375,7 +406,7 @@ async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeL
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible')wakeOn()});
 let skipped=0,started=false,rd={p:null,en:null};
-function load(){clearInterval(tick);tick=null;flashOff();try{speechSynthesis.cancel()}catch(e){}wakeOff();started=false;skipped=0;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI()}
+function load(){clearInterval(tick);tick=null;flashOff();try{speechSynthesis.cancel()}catch(e){}wakeOff();started=false;skipped=0;segs=cur.segs;i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI();partsUI()}
 function finish(){clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();
  if(S('f_time').value==='')S('f_time').value=Math.round((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>S('logCard').scrollIntoView({behavior:'smooth',block:'start'}),700)}
@@ -384,7 +415,7 @@ function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work')beep(
 function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;tick=setInterval(step,1000);beep(700,.15);wakeOn();try{voice&&'speechSynthesis' in window&&speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}if(fresh)cueStart()}}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return}run()};
 /* skip warm up: 5 sec countdown, then straight into rep 1 */
-S('skipWu').onclick=()=>{if(segs[i]&&segs[i].n==='Warm Up'&&left>5){skipped+=left-5;left=5;draw();if(!tick)run()}};
+S('skipWu').onclick=()=>{if(segs[i]&&left>5&&i<segs.length-1){skipped+=left-5;left=5;draw();if(!tick)run()}};
 S('pause').onclick=()=>{clearInterval(tick);tick=null;wakeOff();flashOff();try{speechSynthesis.cancel()}catch(e){}};
 S('voice').onclick=()=>{voice=!voice;ls.set('bpVoice',voice);vPaint();if(voice)say('Voice cues on')};vPaint();setTimeout(vLoad,0);try{speechSynthesis.onvoiceschanged=vLoad}catch(e){}
 S('vPick').onchange=()=>{ls.set('bpVoiceName',S('vPick').value);const was=voice;voice=true;say('Let\'s go. 2 minutes at 5 K effort.');voice=was};S('reset').onclick=load;
@@ -400,7 +431,7 @@ const F=['time','dist','spd','cal','avgw','maxw','rpm','hr','hrend','repw','reps
 const opts=[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
 S('f_pain').innerHTML=opts;S('f_rpe').innerHTML='<option value="">Pick one</option>'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+(n===1?' (barely working)':n===5?' (steady, could talk)':n===8?' (hard, short words only)':n===10?' (all out)':'')+'</option>').join('');
 let units=ls.get('bpUnits','km');S('units').value=units;
-function machUI(){const m=cur.mach;{const s=sysOf(cur.key),S0=SYS[s];S('repwWrap').style.display=s==='battery'?'none':'';S('rpeHint').textContent=S0.ic+' '+S0.nm+' bouts should feel '+S0.lo+' to '+S0.hi+'. This sets how hard your next one should be.'}S('machWrap').hidden=!m;S('swapInfo').hidden=!m;
+function machUI(){const m=cur.mach;{const s=sysOf(cur.key),S0=SYS[s];S('repwWrap').style.display=s==='battery'?'none':'';S('rpeHint').textContent=S0.ic+' '+S0.nm+' bouts should feel '+S0.lo+' to '+S0.hi+'. This sets how hard your next one should be.'}S('machWrap').hidden=true;S('swapInfo').hidden=!m;
  if(m){S('mach').value=m;S('swapInfo').innerHTML='<h3>'+esc(cur.name)+'</h3><p class="note" style="margin:0">'+esc(cur.sub)+'</p><ol>'+cur.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+effLine(cur.key,m)}
  const raw=!!cur.du;S('unitsWrap').hidden=raw;S('spdWrap').hidden=raw;
  S('l_dist').textContent=m==='row'?'Distance (m)':m==='versa'?'Total feet':'Distance ('+(units==='mi'?'mi':'km')+')';
@@ -430,7 +461,7 @@ S('snapIn').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.t
  }catch(e){snapSay('Couldn\'t read it. Try again, or type the numbers in.',true)}
  S('snapBtn').disabled=false};
 S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||undefined,du:cur.du||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null,rpe:S('f_rpe').value===''?null:+S('f_rpe').value};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'&&!cur.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'&&!cur.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}if(cur.parts){const pw={};S('partsWrap').querySelectorAll('input').forEach(x=>{if(x.value!=='')pw[x.dataset.p]=+x.value});if(Object.keys(pw).length){e.pw=pw;if(e.avgw==null){const a=Object.values(pw);e.avgw=Math.round(a.reduce((x,y)=>x+y,0)/a.length)}}}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast();partsUI()};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Cadence'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
