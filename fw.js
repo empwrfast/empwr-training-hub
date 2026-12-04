@@ -21,6 +21,7 @@ const kgTog = () => '<div class="kgu"><button type="button" data-u="lb" class="o
 // lifts measured by power or time, not lb x reps. Saved in the weight column with reps 1; never counted in lb, 5RM or volume.
 const MEAS = n => /ECHO\s*BIKE\s*SPRINT/i.test(n || '') ? { k: 'watts', u: 'W', ph: 'Max W', lbl: 'Max Watts' }
   : /^\s*SKI\s*ERG\s*$/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time' }
+  : /ROWER[\s\S]*PULL\s*BUM/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time (Approx)' }   // 50m row: about how long it took (Rich, Dec 4)
   : /SLED/i.test(n || '') && /SPRINT|ACCEL|PUSH/i.test(n || '') ? { k: 'plates', u: 'plates', ph: 'Plates', lbl: 'Plates On Sled' }
   : /BAND[\s-]*RESISTED/i.test(n || '') ? { k: 'band', u: 'in', ph: 'Band', lbl: 'Band Size' } : null;   // band jumps: band thickness, not lb   // sled sprints: how many plates, not lb
 const bandTxt = v => ({ 0.125: '1/8"', 0.25: '1/4"', 0.5: '1/2"', 0.75: '3/4"', 1: '1"' })[+v] || `${+v}"`;
