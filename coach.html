@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=band1"></script>
+<script src="fw.js?v=band2"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -863,7 +863,7 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
   #wchips .g button.lt{border-color:#EB5345;color:#EB5345}`;
   document.head.appendChild(css);
   const DESK = !(navigator.maxTouchPoints > 0) && !('ontouchstart' in window) && matchMedia('(pointer:fine)').matches;   // laptop: plain typing, no chips (Rich, Dec 4)
-  const lock = el => { if (DESK || el.dataset.chip) return; el.dataset.chip = '1'; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('wchip-in'); };
+  const lock = el => { if ((DESK && !isBand(el)) || el.dataset.chip) return; el.dataset.chip = '1'; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('wchip-in'); };
   const scan = root => (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(lock);
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(SEL)) lock(n); scan(n); } }))).observe(document.documentElement, { childList: true, subtree: true });
   scan(document);
@@ -873,9 +873,9 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
     const cur = String(el.value || ''), last = /^\d+(\.\d+)?$/.test(el.placeholder || '') ? el.placeholder : '';
     let hi = 100;
     if (isBand(el)) {   // band jumps: pick the band thickness
-      const B = [['0.25', '1/4"'], ['0.5', '1/2"'], ['0.75', '3/4"'], ['1', '1"']];
+      const B = [['0.125', '1/8"'], ['0.25', '1/4"'], ['0.5', '1/2"'], ['0.75', '3/4"'], ['1', '1"']];
       const bb = document.createElement('div'); bb.id = 'wchips';
-      bb.innerHTML = `<div class="sh"><div class="hd"><b>Band Size</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g" style="grid-template-columns:repeat(4,1fr)">${B.map(([v, t]) => `<button data-v="${v}" class="${String(+cur) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+      bb.innerHTML = `<div class="sh"><div class="hd"><b>Band Size</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g" style="grid-template-columns:repeat(5,1fr)">${B.map(([v, t]) => `<button data-v="${v}" class="${String(+cur) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
       bb.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === bb || (b && b.dataset.x)) return bb.remove(); if (!b) return;
         if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
