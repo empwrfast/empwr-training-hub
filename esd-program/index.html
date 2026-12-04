@@ -165,13 +165,14 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
     <div><label for="f_dist" id="l_dist">Distance (km)</label><input id="f_dist" type="number" inputmode="decimal"></div>
     <div id="spdWrap"><label for="f_spd" id="l_spd">Avg speed (km/h)</label><input id="f_spd" type="number" inputmode="decimal"></div>
     <div><label for="f_cal">Calories</label><input id="f_cal" type="number" inputmode="numeric"></div>
-    <div><label for="f_avgw">Avg watts</label><input id="f_avgw" type="number" inputmode="numeric"></div>
+    <div><label for="f_avgw" id="l_avgw">Avg watts</label><input id="f_avgw" type="number" inputmode="numeric"></div>
     <div><label for="f_maxw">Max watts</label><input id="f_maxw" type="number" inputmode="numeric"></div>
     <div><label for="f_rpm" id="l_rpm">Avg cadence (RPM)</label><input id="f_rpm" type="number" inputmode="numeric"></div>
     <div><label for="f_rpmx" id="l_rpmx">Max cadence (RPM)</label><input id="f_rpmx" type="number" inputmode="numeric"></div>
     <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
     <div><label for="f_hrend">Heart rate at the end</label><input id="f_hrend" type="number" inputmode="numeric"></div>
     <div id="repwWrap"><label for="f_repw" id="l_repw">Watts on the hard reps (about)</label><input id="f_repw" type="number" inputmode="numeric"></div>
+    <div id="repspWrap"><label for="f_repsp" id="l_repsp">Speed on the hard reps (about)</label><input id="f_repsp" type="number" inputmode="decimal"></div>
     <div id="partsWrap" style="grid-column:1/-1;display:none"></div>
     <div id="repsWrap" style="grid-column:1/-1"><label for="f_reps" id="l_reps">Hard reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"><p class="note" id="repsHint" style="margin:4px 0 0"></p></div>
   </div>
@@ -355,12 +356,12 @@ const lastOf=k=>ls.get('bpLog',[]).find(e=>e.k===k)||null;
 const SYS={battery:{ic:'🔋',nm:'Battery',lo:3,hi:5,met:'avgw',lbl:'average',how:'steady the whole way'},fire:{ic:'🔥',nm:'Fire',lo:7,hi:8,met:'repw',lbl:'on the hard reps',how:'hard reps, easy between'},power:{ic:'🚀',nm:'Power',lo:5,hi:7,met:'repw',lbl:'on the hard reps',how:'short, fast reps with full rest'}};
 function sysOf(k){k=String(k||'');{const j=k.match(/^rs_jj_([a-z0-9]+)_/);if(j)return jjSession(j[1]).sys}if(k==='tue'||k==='fri'||/^rs_(recovery|long|progression)_/.test(k))return 'battery';if(k==='sat'||k==='peak')return 'power';return 'fire'}
 const MACHN=Object.fromEntries(Object.entries(MACH).map(([k,v])=>[k,v.n]));
-function boutVal(e,s){if(SPDT.has(e.m||'bike')){return s==='battery'?(e.spd!=null?e.spd:null):(e.repw!=null?e.repw:null)}const v=e[SYS[s].met];return v!=null?v:(s==='power'&&e.maxw!=null?e.maxw:null)}
-function rangeOf(s,m){const cut=Date.now()-42*864e5;const L=ls.get('bpLog',[]).filter(e=>sysOf(e.k)===s&&(e.m||'bike')===m&&new Date(e.d).getTime()>=cut&&boutVal(e,s)!=null);
- if(!L.length)return null;const v=L.map(e=>boutVal(e,s)),hr=L.filter(e=>e.hr!=null).map(e=>e.hr),he=L.filter(e=>e.hrend!=null).map(e=>e.hrend),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
- const last=L[0],lv=boutVal(last,s),S0=SYS[s],r=last.rpe;let nx=lv,why='same as last time';
+function boutVal(e,s,md){if(md==='sp')return s==='battery'?(e.spd!=null?e.spd:null):(e.repsp!=null?e.repsp:null);const v=e[SYS[s].met];return v!=null?v:(s==='power'&&e.maxw!=null?e.maxw:null)}
+function rangeOf(s,m){const cut=Date.now()-42*864e5;const B=ls.get('bpLog',[]).filter(e=>sysOf(e.k)===s&&(e.m||'bike')===m&&new Date(e.d).getTime()>=cut);let md='w',L=B.filter(e=>boutVal(e,s,'w')!=null);if(!L.length&&SPDT.has(m)){md='sp';L=B.filter(e=>boutVal(e,s,'sp')!=null)}const bv=e=>boutVal(e,s,md);
+ if(!L.length)return null;const v=L.map(bv),hr=L.filter(e=>e.hr!=null).map(e=>e.hr),he=L.filter(e=>e.hrend!=null).map(e=>e.hrend),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+ const last=L[0],lv=bv(last),S0=SYS[s],r=last.rpe;let nx=lv,why='same as last time';
  if(r!=null&&r<S0.lo){nx=lv*1.05;why='last one felt easy at '+r+'/10, so a bit more'}else if(r!=null&&r>S0.hi){nx=lv*0.95;why='last one felt too hard at '+r+'/10, so a bit less'}else if(r!=null){nx=lv*1.02;why='last one was right on at '+r+'/10, so a touch more'}
- const sp=SPDT.has(m);return {sp,n:L.length,lo:Math.min(...v),hi:Math.max(...v),last:lv,rpe:r,next:sp?Math.round(nx*10)/10:Math.round(nx/5)*5,why,hr:avg(hr),hrend:avg(he)}}
+ const sp=md==='sp';return {sp,n:L.length,lo:Math.min(...v),hi:Math.max(...v),last:lv,rpe:r,next:sp?Math.round(nx*10)/10:Math.round(nx/5)*5,why,hr:avg(hr),hrend:avg(he)}}
 const pace=k=>{if(!k)return '';const s=Math.round(3600/k),mi=units==='mi';const ss=mi?Math.round(s*1.609344):s;return Math.floor(ss/60)+':'+String(ss%60).padStart(2,'0')+(mi?' /mi':' /km')};
 function fv(v,R){if(!R||!R.sp)return v+' W';const x=units==='mi'?Math.round(v/1.609344*10)/10:v;return x+(units==='mi'?' mph':' km/h')+' ('+pace(v)+')'}
 function effLine(k,m){const s=sysOf(k),S0=SYS[s],R=rangeOf(s,m||'bike');if(s==='power'&&peakFor(m||'bike')&&!SPDT.has(m||'bike')){const pk=peakFor(m||'bike');return '<p class="eff">🚀 <b>Power bout</b> · '+S0.how+'.<br>Every hard rep: <b>'+Math.round(pk*.8/5)*5+' W</b> (80% of your '+pk+' W peak). Two misses in a row ends the set.</p>'}
@@ -467,7 +468,7 @@ S('rdPain').onclick=rdTap('p');S('rdEn').onclick=rdTap('en');
 S('rdGo').onclick=run;S('rdSkip').onclick=()=>{rd={p:null,en:null};rdPaint();run()};
 
 /* log */
-const F=['time','dist','spd','cal','avgw','maxw','rpm','rpmx','hr','hrend','repw','reps'];
+const F=['time','dist','spd','cal','avgw','maxw','rpm','rpmx','hr','hrend','repw','repsp','reps'];
 const opts=[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
 S('f_pain').innerHTML=opts;S('f_rpe').innerHTML='<option value="">Pick one</option>'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+(n===1?' (barely working)':n===5?' (steady, could talk)':n===8?' (hard, short words only)':n===10?' (all out)':'')+'</option>').join('');
 let units=ls.get('bpUnits','km');S('units').value=units;
@@ -475,7 +476,7 @@ function machUI(){const m=cur.mach,lm=m||ls.get('bpMach','bike'),ldu=cur.du||duO
  if(m){S('mach').value=m;S('swapInfo').innerHTML='<h3>'+esc(cur.name)+'</h3><p class="note" style="margin:0">'+esc(cur.sub)+'</p><ol>'+cur.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+effLine(cur.key,m)}
  const raw=!!ldu;S('unitsWrap').hidden=raw;S('spdWrap').hidden=raw;
  S('l_dist').textContent=lm==='row'||lm==='ski'||lm==='berg'?'Distance (m)':lm==='versa'?'Total feet':'Distance ('+(units==='mi'?'mi':'km')+')';
- const cu=lm==='row'||lm==='ski'?'(spm)':lm==='versa'?'(steps/min)':SPDT.has(lm)?'(steps/min)':'(RPM)';S('l_rpm').textContent=(lm==='row'||lm==='ski'?'Avg stroke rate ':'Avg cadence ')+cu;S('l_rpmx').textContent=(lm==='row'||lm==='ski'?'Max stroke rate ':'Max cadence ')+cu;S('l_repw').textContent=SPDT.has(lm)?'Speed on the hard reps (about, '+(units==='mi'?'mph':'km/h')+')':'Watts on the hard reps (about)'}
+ const cu=lm==='row'||lm==='ski'?'(spm)':lm==='versa'?'(steps/min)':SPDT.has(lm)?'(steps/min)':'(RPM)';S('l_rpm').textContent=(lm==='row'||lm==='ski'?'Avg stroke rate ':'Avg cadence ')+cu;S('l_rpmx').textContent=(lm==='row'||lm==='ski'?'Max stroke rate ':'Max cadence ')+cu;S('l_repw').textContent=SPDT.has(lm)?'Running power on the hard reps (W, if your watch shows it)':'Watts on the hard reps (about)';S('l_avgw').textContent=SPDT.has(lm)?'Avg running power (W)':'Avg watts';S('l_repsp').textContent='Speed on the hard reps ('+(units==='mi'?'mph':'km/h')+')';{const sy=sysOf(cur.key);S('repspWrap').style.display=SPDT.has(lm)&&sy!=='battery'?'':'none'}}
 function unitLbl(){if(cur&&(cur.du||duOf(cur.mach||ls.get('bpMach','bike'))))return;S('l_dist').textContent='Distance ('+(units==='mi'?'mi':'km')+')';S('l_spd').textContent='Avg speed ('+(units==='mi'?'mph':'km/h')+')'}
 S('units').onchange=()=>{units=S('units').value;ls.set('bpUnits',units);unitLbl()};unitLbl();
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -501,7 +502,7 @@ S('snapIn').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.t
  }catch(e){snapSay('Couldn\'t read it. Try again, or type the numbers in.',true)}
  S('snapBtn').disabled=false};
 S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||ls.get('bpMach','bike'),du:cur.du||duOf(cur.mach||ls.get('bpMach','bike'))||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null,rpe:S('f_rpe').value===''?null:+S('f_rpe').value};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'&&!e.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10;if(e.repw!=null&&SPDT.has(cur.mach||'bike'))e.repw=Math.round(e.repw*1.609344*10)/10}if(cur.parts){const pw={};S('partsWrap').querySelectorAll('input').forEach(x=>{if(x.value!=='')pw[x.dataset.p]=+x.value});if(Object.keys(pw).length){e.pw=pw;if(e.avgw==null){const a=Object.values(pw);e.avgw=Math.round(a.reduce((x,y)=>x+y,0)/a.length)}}}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast();partsUI()};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'&&!e.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10;if(e.repsp!=null)e.repsp=Math.round(e.repsp*1.609344*10)/10}if(cur.parts){const pw={};S('partsWrap').querySelectorAll('input').forEach(x=>{if(x.value!=='')pw[x.dataset.p]=+x.value});if(Object.keys(pw).length){e.pw=pw;if(e.avgw==null){const a=Object.values(pw);e.avgw=Math.round(a.reduce((x,y)=>x+y,0)/a.length)}}}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast();partsUI()};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Avg cadence'],['rpmx','Max cadence'],['hrend','End HR'],['rpe','Effort'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
