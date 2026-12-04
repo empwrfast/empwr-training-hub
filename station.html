@@ -48,9 +48,34 @@ footer{text-align:center;margin-top:30px;font-family:'Bebas Neue';letter-spacing
 .names button.done{border-color:#3BB273}.names button.done::after{content:' ✓';color:#3BB273}
 .cls{display:flex;align-items:center;justify-content:center;gap:8px;margin:-6px 0 12px;font:700 13px Montserrat,sans-serif;color:var(--mute)}
 .cls select{width:auto;padding:6px 10px;font-size:15px}
+/* light mode (toggle top right, remembered on this iPad) */
+body.light{--onyx:#F4F5F7;--wht:#12161F;--card:#FFFFFF;--line:#D5D9E0;--mute:#5E6778}
+body.light input::placeholder{color:#A3AAB6}
+body.light #save,body.light .ok{color:#fff}
+.thm{position:fixed;top:12px;right:12px;width:auto;padding:8px 14px;font:700 14px Montserrat,sans-serif;letter-spacing:0;background:var(--card);border:1px solid var(--line);color:var(--wht);border-radius:20px;z-index:9}
+header .lgL{display:none}body.light header .lgD{display:none}body.light header .lgL{display:block}
+/* easy logging: big boxes */
+.fields input,.fields select{font-size:26px;padding:16px 12px;font-weight:700}
+.fields label{font-size:13px}
+.done2{margin-top:14px}
+/* landscape iPad: names in 4 columns, machines left, numbers right */
+@media (orientation:landscape) and (min-width:820px){
+  body{max-width:1180px;padding:14px 28px 30px}
+  header{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:10px}
+  header img{margin:0;height:40px}header h2{margin:0}
+  .names{grid-template-columns:repeat(4,1fr)}
+  #sWho #q{max-width:520px;margin:0 auto;display:block}#hits{max-width:520px;margin:10px auto 0}
+  #sLog.split{display:grid;grid-template-columns:40% 1fr;gap:20px;align-items:start}
+  #sLog.split .lhs{position:sticky;top:10px}
+  #sLog.split #form,#sLog.split #saved,#sLog.split #finish{margin-top:0}
+  .mgrid{grid-template-columns:1fr 1fr}
+  .fields{grid-template-columns:1fr 1fr 1fr}
+  footer{margin-top:16px}
+}
 </style></head>
 <body>
-<header><img src="empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training"><h1>Log Your Resiliency</h1><h2>Tap Your Name</h2></header>
+<button class="thm" id="thm">☀ Light</button>
+<header><img class="lgD" src="empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training"><img class="lgL" src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training"><div><h1>Log Your Resiliency</h1><h2>Tap Your Name</h2></div></header>
 <div class="cls">Class <select id="slot"></select></div>
 
 <!-- 1: who -->
@@ -62,10 +87,12 @@ footer{text-align:center;margin-top:30px;font-family:'Bebas Neue';letter-spacing
 </section>
 
 <!-- 2: machine -->
-<section id="sLog" class="hidden">
+<section id="sLog" class="hidden split">
+  <div class="lhs">
   <p class="hint" id="hello"></p>
   <button class="ln" id="notMe2" style="margin:-8px 0 8px">Not you? Back to the names</button>
   <div class="mgrid" id="mgrid"></div>
+  </div><div class="rhs">
   <div class="box hidden" id="form">
     <div class="mh" id="mName"></div>
     <div class="task" id="mTask"></div>
@@ -76,6 +103,7 @@ footer{text-align:center;margin-top:30px;font-family:'Bebas Neue';letter-spacing
   </div>
   <div class="ok hidden" id="saved"></div>
   <button class="ghost hidden" id="finish" style="margin-top:14px">I'm Done</button>
+  </div>
 </section>
 
 <!-- 3: done -->
@@ -91,6 +119,10 @@ footer{text-align:center;margin-top:30px;font-family:'Bebas Neue';letter-spacing
 <script>
 // Resiliency Station: a gym iPad parked at the machines. A coach signs it in once; members tap their name and log. No codes. (Rich, Dec 4 2026)
 const sb = EMPWR.sb;
+// light / dark, remembered on this iPad
+const setTheme = t => { document.body.classList.toggle('light', t === 'light'); document.getElementById('thm').textContent = t === 'light' ? '☾ Dark' : '☀ Light'; try { localStorage.setItem('empwrStationTheme', t); } catch (e) {} };
+setTheme((() => { try { return localStorage.getItem('empwrStationTheme') || 'dark'; } catch (e) { return 'dark'; } })());
+document.getElementById('thm').onclick = () => setTheme(document.body.classList.contains('light') ? 'dark' : 'light');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let SID = null, who = null, data = null, cur = null, homeT = 0; const done = new Set(), doneWho = new Set();
@@ -158,9 +190,13 @@ $('mgrid').addEventListener('click', e => { const b = e.target.closest('button')
   $('mName').textContent = m; $('mTask').textContent = (w30 ? '30s Work, 30s Rest. Time = Work Only, 4:00 Total Work' : task(n));
   $('mLast').innerHTML = lastTxt(lastFor(n));
   const f = (k, lab, ph, type) => `<label>${lab}<input data-c="${k}" type="${type || 'number'}" inputmode="${type === 'text' ? 'numeric' : 'decimal'}" placeholder="${ph}"></label>`;
+  const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(m), incl = /treadmill|woodway|4\s*front/i.test(m), spd = u === 'mi' ? 'mph' : 'km/h';
   $('mFields').innerHTML = f('time', w30 ? 'Work Time' : 'Time', w30 ? '4:00' : 'min:sec', 'text') + f('rounds', 'Rounds', '0')
     + `<label class="wide">Total Distance<span class="du"><input data-c="distance" type="number" inputmode="decimal" placeholder="0"><select data-c="unit">${['m', 'km', 'mi', 'ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>`
-    + f('cals', 'Total Cals', 'cal') + (bike ? f('watts', 'Avg Watts', 'W') : '');
+    + f('cals', 'Total Cals', 'cal')
+    + (bike ? f('watts', 'Avg Watts', 'W') + f('max_watts', 'Max Watts', 'W') + f('cadence', 'Avg Cadence', 'rpm') : '')
+    + (tm ? f('speed', `Avg Speed (${spd})`, spd) + (incl ? f('incline', 'Incline %', '%') : '') : '');
+  if (w30) $('mFields').querySelector('[data-c="time"]').value = '4:00';   // 30s on / 30s off: 4:00 of work, already filled in
   $('saveErr').textContent = ''; $('saved').classList.add('hidden'); $('form').classList.remove('hidden');
   $('mgrid').querySelectorAll('button').forEach(x => x.style.opacity = x === b ? '1' : '.45');
   setTimeout(() => $('form').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); });
@@ -168,7 +204,7 @@ $('mgrid').addEventListener('click', e => { const b = e.target.closest('button')
 $('save').onclick = async () => {
   const o = { exercise_id: cur.exercise_id, machine: label(cur.exercise) };
   $('mFields').querySelectorAll('[data-c]').forEach(x => { const v = x.value.trim(); if (v) o[x.dataset.c] = v; });
-  if (!(o.time || o.distance || o.cals || o.rounds || o.watts)) { $('saveErr').textContent = 'Add your time, distance or cals first.'; return; }
+  if (!(o.time || o.distance || o.cals || o.rounds || o.watts || o.cadence || o.speed)) { $('saveErr').textContent = 'Add your time, distance or cals first.'; return; }
   if (o.time && !/^\d{1,2}(:\d{1,2})?$/.test(o.time)) { $('saveErr').textContent = 'Time like 4:00'; return; }
   if (o.time && !o.time.includes(':')) o.time = o.time + ':00';
   $('save').disabled = true; $('save').textContent = 'Saving…';
