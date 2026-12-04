@@ -55,6 +55,14 @@ body.light input::placeholder{color:#A3AAB6}
 body.light #save,body.light .ok{color:#fff}
 .thm{position:fixed;top:12px;right:12px;width:auto;padding:8px 14px;font:700 14px Montserrat,sans-serif;letter-spacing:0;background:var(--card);border:1px solid var(--line);color:var(--wht);border-radius:20px;z-index:9}
 header .lgL{display:none}body.light header .lgD{display:none}body.light header .lgL{display:block}
+/* protocol picker: today's, or 🔋 Battery / 🔥 Fire / 🚀 Power */
+.proto{margin-top:12px}.prow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.prow button{width:auto;flex:1 1 auto;background:var(--onyx);border:1px solid var(--line);color:var(--wht);font-size:20px;padding:10px 12px}
+.prow button.on{background:var(--red);border-color:var(--red);color:#fff}
+.prow.n button{flex:0 0 auto;min-width:58px;font-size:22px}
+.prow button.sg{border-color:var(--red)}
+.plab{font:800 12px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:10px}
+.pnote{font:700 13px Montserrat,sans-serif;color:var(--red);margin-top:8px}
 /* easy logging: big boxes */
 .fields input,.fields select{font-size:26px;padding:16px 12px;font-weight:700}
 .fields label{font-size:13px}
@@ -99,6 +107,7 @@ header .lgL{display:none}body.light header .lgD{display:none}body.light header .
     <div class="mh" id="mName"></div>
     <div class="task" id="mTask"></div>
     <div class="last" id="mLast"></div>
+    <div class="proto" id="mProto"></div>
     <div class="fields" id="mFields"></div>
     <div class="err" id="saveErr"></div>
     <button id="save" style="margin-top:12px">Save</button>
@@ -188,7 +197,7 @@ const is3030 = n => /30\s*s\s*ON\b[\s\S]*30\s*s\s*OFF/i.test(String(n || ''));
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
 const lastFor = n => { const L = data.last || {}, k = label(n).toLowerCase(); if (L[k]) return L[k];
   const k4 = k.replace(/[^a-z]/g, '').slice(0, 3); const hit = Object.keys(L).find(x => x.replace(/[^a-z]/g, '').slice(0, 3) === k4); return hit ? L[hit] : null; };
-const lastTxt = c => !c ? 'First time on this one. Set the bar.' : 'Last Time: <b>' + [c.time && c.time + ' work', c.distance && c.distance + ' ' + (c.unit || ''), c.cals && c.cals + ' cal', c.watts && c.watts + ' W', c.rounds && c.rounds + ' rounds'].filter(Boolean).join(' · ') + '</b>' + (c.date ? ` (${esc(c.date)})` : '') + '. Beat it.';
+const lastTxt = c => !c ? 'First time on this one. Set the bar.' : 'Last Time: <b>' + [c.protocol, c.time && c.time + ' work', c.distance && c.distance + ' ' + (c.unit || ''), c.cals && c.cals + ' cal', c.watts && c.watts + ' W', c.rounds && c.rounds + ' rounds'].filter(Boolean).join(' · ') + '</b>' + (c.date ? ` (${esc(c.date)})` : '') + '. Beat it.';
 function drawMachines(){
   $('hello').textContent = `${who.name.split(' ')[0]}, tap the machine you used`;
   const ms = data.machines || [];
@@ -207,12 +216,39 @@ $('mgrid').addEventListener('click', e => { const b = e.target.closest('button')
     + (bike ? f('watts', 'Avg Watts', 'W') + f('max_watts', 'Max Watts', 'W') + f('cadence', 'Avg Cadence', 'rpm') : '')
     + (tm ? f('speed', `Avg Speed (${spd})`, spd) + (incl ? f('incline', 'Incline %', '%') : '') : '');
   if (w30) $('mFields').querySelector('[data-c="time"]').value = '4:00';   // 30s on / 30s off: 4:00 of work, already filled in
+  proto = { k: 'today', n: 0, iv: '30/30' }; drawProto(w30);
   $('saveErr').textContent = ''; $('saved').classList.add('hidden'); $('form').classList.remove('hidden');
   $('mgrid').querySelectorAll('button').forEach(x => x.style.opacity = x === b ? '1' : '.45');
   setTimeout(() => $('form').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); });
 
+// Pick your protocol (Rich, Dec 4 2026): today's, or any phase's
+//  🔋 Battery (aerobic): 2 to 10 min steady state, suggested 4
+//  🔥 Fire (glycolytic): 20/40 or 30/30, 4 to 10 sets (1 min each), suggested 4
+//  🚀 Power (ATP-CP): 6 to 12 reps, suggested 6
+let proto = { k: 'today', n: 0, iv: '30/30' };
+const PROTO = { battery: { ic: '🔋', nm: 'Battery', sys: 'Aerobic', lab: 'Minutes Steady', from: 2, to: 10, sg: 4 },
+  fire: { ic: '🔥', nm: 'Fire', sys: 'Glycolytic', lab: 'Sets (1 Min Each)', from: 4, to: 10, sg: 4 },
+  power: { ic: '🚀', nm: 'Power', sys: 'ATP-CP', lab: 'Reps', from: 6, to: 12, sg: 6 } };
+const protoTxt = () => { const P = PROTO[proto.k]; if (!P) return ''; return proto.k === 'battery' ? `${P.ic} ${P.nm} ${proto.n} min` : proto.k === 'fire' ? `${P.ic} ${P.nm} ${proto.iv} x${proto.n}` : `${P.ic} ${P.nm} x${proto.n}`; };
+function drawProto(w30){ const P = PROTO[proto.k], nums = P ? Array.from({ length: P.to - P.from + 1 }, (_, i) => P.from + i) : [];
+  $('mProto').innerHTML = `<div class="plab">Your Protocol</div><div class="prow" data-p="k">${[['today', "Today's"], ...Object.entries(PROTO).map(([k, p]) => [k, `${p.ic} ${p.nm}`])].map(([k, l]) => `<button data-v="${k}" class="${proto.k === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    + (P ? `<div class="pnote">${P.ic} ${P.nm} (${P.sys})${proto.k === 'battery' ? ': steady pace the whole way' : proto.k === 'fire' ? ': every set starts on the minute' : ': all out every rep'}. Suggested ${P.sg}.</div>`
+      + (proto.k === 'fire' ? `<div class="plab">Interval</div><div class="prow" data-p="iv">${['20/40', '30/30'].map(v => `<button data-v="${v}" class="${proto.iv === v ? 'on' : ''}">${v === '20/40' ? '20s On / 40s Off' : '30s On / 30s Off'}</button>`).join('')}</div>` : '')
+      + `<div class="plab">${P.lab}</div><div class="prow n" data-p="n">${nums.map(v => `<button data-v="${v}" class="${proto.n === v ? 'on' : ''}${v === P.sg ? ' sg' : ''}">${v}</button>`).join('')}</div>` : '');
+  // fill the boxes from the pick: time = work time, rounds = sets or reps
+  const t = $('mFields').querySelector('[data-c="time"]'), r = $('mFields').querySelector('[data-c="rounds"]'), tl = t && t.closest('label');
+  $('mTask').style.display = P ? 'none' : '';   // today's note hides when they pick another protocol
+  if (!P) { if (tl) tl.firstChild.textContent = w30 ? 'Work Time' : 'Time'; return; }
+  const work = proto.k === 'battery' ? proto.n * 60 : proto.k === 'fire' ? proto.n * (proto.iv === '20/40' ? 20 : 30) : 0;
+  if (tl) tl.firstChild.textContent = proto.k === 'battery' ? 'Time' : proto.k === 'fire' ? 'Work Time' : 'Time';
+  if (t) t.value = work ? `${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')}` : '';
+  if (r) r.value = proto.k === 'battery' ? '' : proto.n; }
+$('mProto').addEventListener('click', e => { const b = e.target.closest('.prow button'); if (!b) return; const g = b.parentElement.dataset.p, v = b.dataset.v;
+  if (g === 'k') { proto.k = v; proto.n = PROTO[v] ? PROTO[v].sg : 0; } else if (g === 'n') proto.n = +v; else proto.iv = v;
+  drawProto(is3030(cur.exercise)); });
+
 $('save').onclick = async () => {
-  const o = { exercise_id: cur.exercise_id, machine: label(cur.exercise) };
+  const o = { exercise_id: cur.exercise_id, machine: label(cur.exercise) }; if (PROTO[proto.k]) o.protocol = protoTxt();
   $('mFields').querySelectorAll('[data-c]').forEach(x => { const v = x.value.trim(); if (v) o[x.dataset.c] = v; });
   if (!(o.time || o.distance || o.cals || o.rounds || o.watts || o.cadence || o.speed)) { $('saveErr').textContent = 'Add your time, distance or cals first.'; return; }
   if (o.time && !/^\d{1,2}(:\d{1,2})?$/.test(o.time)) { $('saveErr').textContent = 'Time like 4:00'; return; }
