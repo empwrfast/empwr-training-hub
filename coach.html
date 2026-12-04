@@ -274,7 +274,12 @@ let t; $('search').oninput = e => { clearTimeout(t); t = setTimeout(async () => 
 $('results').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   picked.push({ id: b.dataset.id, name: b.dataset.n }); $('search').value = ''; $('results').innerHTML = ''; drawChips(); $('search').focus(); };
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; picked = picked.filter(p => p.id !== b.dataset.id); drawChips(); };
-function drawChips(){ $('chips').innerHTML = picked.map(p => `<button class="chip" data-id="${p.id}">${p.name}</button>`).join('');
+// share who's in this class with the Resiliency Station iPad (Rich, Dec 4)
+let rosterT = 0;
+function syncRoster(){ clearTimeout(rosterT); rosterT = setTimeout(async () => { if (!curSlot || curSlot === 'open') return; const day = todayKey(), ids = picked.map(p => p.id);
+  try { await sb.from('class_roster').delete().eq('day', day).eq('slot', curSlot).not('member_id', 'in', `(${ids.join(',') || '00000000-0000-0000-0000-000000000000'})`);
+    if (ids.length) await sb.from('class_roster').upsert(ids.map(id => ({ day, slot: curSlot, member_id: id })), { onConflict: 'day,slot,member_id', ignoreDuplicates: true }); } catch (e) {} }, 800); }
+function drawChips(){ syncRoster(); $('chips').innerHTML = picked.map(p => `<button class="chip" data-id="${p.id}">${p.name}</button>`).join('');
   $('startBtn').disabled = !picked.length; $('startBtn').textContent = picked.length ? `Start Logging (${picked.length})` : 'Start Logging'; }
 $('startBtn').onclick = load;
 // top line like the TV: logo, phase, aim in cursive (as big as it fits), day / date / week
