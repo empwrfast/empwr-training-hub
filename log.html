@@ -690,6 +690,7 @@ new MutationObserver(mdQ).observe(document.body, { childList: true, subtree: tru
 let LIB = null, FAMS = [];
 const TOOLS = ['DB', 'KB', 'Straight Bar', 'SSB', 'Trap Bar', 'Cable', 'ANCORE X', 'ANCORE PRO', '2:1 Cable Attachment', 'Rope', 'Bar', 'Handle', 'Machine', 'Landmine', 'Band', 'Bodyweight', 'Smith'];
 const WHY = ['Knee Pain', 'Low Back', 'Shoulder', 'Hip', 'Wrist / Elbow', 'Equipment Busy', 'Did It Already', 'Regression', 'Progression', 'Other'];
+const WALLSIT = /WALL\s*SIT/i, wsReps = wk => (+wk || 1) <= 1 ? '15s ea' : +wk === 2 ? '20s ea' : '20s ea + Load';   // 1 leg wall sit is for time (Rich, Dec 4)
 const WHY_FAM = { 'Knee Pain': 'Hinge', 'Low Back': 'Single Leg' };   // knee pain: go hinge; low back: go single leg
 const UNI = /\b(SL|SA|SINGLE|1\s*-?\s*(ARM|LEG)|SPLIT|LUNGE|STEP|RFE|BULGARIAN|1\/2|HALF KNEEL|KNEELING|STAGGER|OFFSET|SUITCASE|EACH|ALT|ALTERNATING|PISTOL|SKATER|B\s*-?\s*STANCE|KICKSTAND|COPENHAGEN|UNILATERAL)\b/i;
 const HAM = /LEG\s*CURL|HAMSTRING|GLUTE HAM|HYPE?R|NORDIC/i, EITHER = /GLUTE HAM|HYPE?R/i;
@@ -709,7 +710,7 @@ async function libLoad(){ if (LIB) return; const [a, b] = await Promise.all([sb.
 async function openSwap(card){ const old = card.querySelector('.swp'); if (old) { old.remove(); return; } await libLoad();
   const it = items[+card.dataset.idx], m = card._mod || {}, nm = it.exercise || '';
   const fam0 = famName((LIB.find(e => e.id === it.exercise_id) || {}).family_id);
-  const st = card._ms = { tool: m.tool || '', why: m.why || '', fam: m.fam || fam0 || '', side: m.side || (isUni({ name: nm }) ? 'Unilateral' : 'Bilateral'), alt: m.alt || null, q: '',
+  const st = card._ms = { ramp: m.ramp || '', tool: m.tool || '', why: m.why || '', fam: m.fam || fam0 || '', side: m.side || (isUni({ name: nm }) ? 'Unilateral' : 'Bilateral'), alt: m.alt || null, q: '',
     sets: m.sets || card.querySelectorAll('.set').length, reps: m.reps || (card.querySelector('[data-r]') || {}).value || '', note: m.note || '' };
   card.querySelector('.swapb').insertAdjacentHTML('afterend', `<div class="swp">
     <div><div class="lab">Why The Change</div><div class="pills" data-g="why">${WHY.map(t => spill(t, st.why === t)).join('')}</div></div>
@@ -725,20 +726,24 @@ async function openSwap(card){ const old = card.querySelector('.swp'); if (old) 
 function drawSwap(card){ const st = card._ms, p = card.querySelector('.swp'), q = st.q.toLowerCase(), fam = FAMS.find(f => f.name === st.fam), arm = ARM_FAM[st.fam];
   const list = LIB.filter(e => (arm ? armMatch(st.fam, e.name) : (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name))))
     && (arm || /^Mobility/i.test(st.fam) || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
-  p.querySelector('.alts').innerHTML = list.length ? list.map(e => `<button data-alt="${e.id}" class="${st.alt === e.id ? 'on' : ''}">${escS(e.name)}</button>`).join('') : '<div style="font-size:13px;opacity:.7">No matches. Try Both or clear the search.</div>'; }
+  const wsAlt = st.alt && WALLSIT.test((LIB.find(e => e.id === st.alt) || {}).name || '');
+  p.querySelector('.alts').innerHTML = (wsAlt ? `<div class="pills" data-g="ramp" style="margin-bottom:6px"><button data-v="1" class="${st.ramp ? 'on' : ''}">${st.ramp ? '✓ ' : ''}Foot Uphill On Ramp</button></div>` : '') + (list.length ? list.map(e => `<button data-alt="${e.id}" class="${st.alt === e.id ? 'on' : ''}">${escS(e.name)}</button>`).join('') : '<div style="font-size:13px;opacity:.7">No matches. Try Both or clear the search.</div>'); }
 
 document.addEventListener('click', async e => {
   const sb2 = e.target.closest('.swapb'); if (sb2) { openSwap(sb2.closest('.ex')); return; }
   const p = e.target.closest('.swp'); if (!p) return; const card = p.closest('.ex'), st = card._ms;
   const pb = e.target.closest('.pills button');
   if (pb) { const g = pb.parentElement.dataset.g, v = pb.dataset.v;
-    if (g === 'tool' || g === 'why') st[g] = st[g] === v ? '' : v; else st[g] = v;
+    if (g === 'tool' || g === 'why' || g === 'ramp') st[g] = st[g] === v ? '' : v; else st[g] = v;
     if (g === 'why' && WHY_FAM[v] && st.why === v) { st.fam = WHY_FAM[v]; if (v === 'Low Back') st.side = 'Unilateral'; }
     p.querySelectorAll('.pills').forEach(P => { const k = P.dataset.g; P.querySelectorAll('button').forEach(b => b.classList.toggle('on', st[k] === b.dataset.v)); });
     if (g !== 'tool') drawSwap(card); return; }
-  const ab = e.target.closest('.alts button'); if (ab) { st.alt = st.alt === +ab.dataset.alt ? null : +ab.dataset.alt; drawSwap(card); return; }
+  const ab = e.target.closest('.alts button'); if (ab) { st.alt = st.alt === +ab.dataset.alt ? null : +ab.dataset.alt;
+    if (st.alt && WALLSIT.test((LIB.find(x => x.id === st.alt) || {}).name || '')) { st.reps = wsReps((items[+card.dataset.idx] || {}).week); p.querySelector('.mr').value = st.reps; }
+    drawSwap(card); return; }
   if (e.target.closest('.clr')) { card._mod = null; p.remove(); await applySwap(card); return; }
-  if (e.target.closest('.ok2')) { st.sets = Math.max(1, parseInt(p.querySelector('.ms').value) || 1); st.reps = p.querySelector('.mr').value.trim(); st.note = p.querySelector('.mn').value.trim();
+  if (e.target.closest('.ok2')) { st.sets = Math.max(1, parseInt(p.querySelector('.ms').value) || 1); st.reps = p.querySelector('.mr').value.trim(); st.note = p.querySelector('.mn').value.trim().replace(/^Foot Uphill On Ramp( · )?/, '');
+    if (st.ramp && st.alt && WALLSIT.test((LIB.find(x => x.id === st.alt) || {}).name || '')) st.note = ['Foot Uphill On Ramp', st.note].filter(Boolean).join(' · '); else st.ramp = '';
     card._mod = (st.tool || st.why || st.alt || st.note || st.sets !== card.querySelectorAll('.set').length || st.reps !== ((card.querySelector('[data-r]') || {}).value || '')) ? { ...st } : null;
     p.remove(); await applySwap(card); } });
 document.addEventListener('input', e => { const a = e.target.closest('.swp .aq'); if (!a) return; const card = a.closest('.ex'); card._ms.q = a.value; drawSwap(card); });
@@ -759,13 +764,14 @@ async function applySwap(card){ const m = card._mod, rows = [...card.querySelect
   for (let s = 0; s < m.sets; s++) { const r = O.rows[0].cloneNode(true); delete r.dataset.t; r.classList.remove('done');
     const sp = r.querySelector('span'); if (sp) sp.textContent = s + 1;
     const w = r.querySelector('[data-w]'), x = L ? (L[s] || L[L.length - 1]) : null; if (w) { w.value = m.alt ? (x && +x.weight ? +x.weight : '') : w.value; if (m.alt) w.placeholder = 'lb'; }
-    r.querySelectorAll('[data-r],[data-r2]').forEach(i => { i.value = parseInt(m.reps) || ''; i.placeholder = 'reps'; });
+    const ws = WALLSIT.test(((m.alt && LIB.find(e => e.id === m.alt)) || {}).name || ''); if (ws && w && !/load/i.test(m.reps || '')) w.placeholder = 'BW';
+    r.querySelectorAll('[data-r],[data-r2]').forEach(i => { i.value = parseInt(m.reps) || ''; i.placeholder = ws ? 'sec' : 'reps'; });
     parent.insertBefore(r, next); }
   const alt = m.alt && LIB.find(e => e.id === m.alt);
   // the swap becomes the title; the programmed lift moves underneath
   if (alt && h3) { const lb = h3.querySelector('.lbl'), was = items[+card.dataset.idx] || {};
     h3.innerHTML = (lb ? lb.outerHTML : '') + escS(alt.name) + `<small style="display:block;font:600 12px Montserrat,sans-serif;letter-spacing:0;opacity:.7;margin-top:2px">Instead Of ${escS(was.exercise || '')}</small>`; }
-  card.querySelector('.exhead').insertAdjacentHTML('afterend', `<div class="swtag">${escS(['Modified', m.tool, `${m.sets} x ${m.reps || '?'}`, m.why].filter(Boolean).join(' · '))}${lastTx ? `<div style="font-weight:500;margin-top:2px">${escS(lastTx)}</div>` : ''}</div>`);
+  card.querySelector('.exhead').insertAdjacentHTML('afterend', `<div class="swtag">${escS(['Modified', m.tool, `${m.sets} x ${m.reps || '?'}`, m.ramp ? 'On Ramp' : '', m.why].filter(Boolean).join(' · '))}${lastTx ? `<div style="font-weight:500;margin-top:2px">${escS(lastTx)}</div>` : ''}</div>`);
   updVol(); }
 </script>
 <script>
@@ -799,7 +805,8 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   #wchips .g button.sp{font-size:18px;color:#9AA3B2}
   #wchips .g button.lt{border-color:#EB5345;color:#EB5345}`;
   document.head.appendChild(css);
-  const lock = el => { if (el.dataset.chip) return; el.dataset.chip = '1'; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('wchip-in'); };
+  const DESK = !(navigator.maxTouchPoints > 0) && !('ontouchstart' in window) && matchMedia('(pointer:fine)').matches;   // laptop: plain typing, no chips (Rich, Dec 4)
+  const lock = el => { if (DESK || el.dataset.chip) return; el.dataset.chip = '1'; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('wchip-in'); };
   const scan = root => (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(lock);
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(SEL)) lock(n); scan(n); } }))).observe(document.documentElement, { childList: true, subtree: true });
   scan(document);
