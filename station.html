@@ -101,16 +101,20 @@ const fmtSlot = s => { const [h, m] = String(s || '').split(':').map(Number); if
 async function loadSlots(){ const [{ data: all }, { data: now }] = await Promise.all([sb.from('day_sessions').select('slot,session_id'), sb.from('todays_session').select('slot,session_id').limit(1)]);
   const slots = [...new Map((all || []).map(r => [r.slot, r.session_id])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const curSlot = (now && now[0] && now[0].slot) || (slots[0] || [])[0];
-  $('slot').innerHTML = slots.map(([s, id]) => `<option value="${id}"${s === curSlot ? ' selected' : ''}>${fmtSlot(s)}</option>`).join('');
+  $('slot').innerHTML = slots.map(([s, id]) => `<option value="${id}" data-s="${s}"${s === curSlot ? ' selected' : ''}>${fmtSlot(s)}</option>`).join('');
   SID = +$('slot').value || (now && now[0] && now[0].session_id) || null; }
 $('slot').onchange = () => { SID = +$('slot').value; home(); };
 
 // who's here today: checked in on the iPad or already logged something, newest first
 async function loadNames(){ const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
   const day0 = new Date(); day0.setHours(0, 0, 0, 0);
-  const [{ data: ck }, { data: wl }] = await Promise.all([sb.from('readiness_checkins').select('member_id,created_at').in('checkin_date', days),
-    sb.from('workout_logs').select('member_id,created_at').gte('created_at', day0.toISOString())]);
+  const slot = ($('slot').selectedOptions[0] || {}).dataset ? $('slot').selectedOptions[0].dataset.s : '';
+  const [{ data: ck }, { data: wl }, { data: ro }] = await Promise.all([sb.from('readiness_checkins').select('member_id,created_at').in('checkin_date', days),
+    sb.from('workout_logs').select('member_id,created_at').gte('created_at', day0.toISOString()),
+    sb.from('class_roster').select('member_id,added_at').eq('day', d.toLocaleDateString('en-CA')).eq('slot', slot || '')]);
+  // this class (as added on the Coach Board) first, then anyone else here today, newest first
   const t = {}; [...(ck || []), ...(wl || [])].forEach(r => { const x = +new Date(r.created_at || 0); if (!t[r.member_id] || x > t[r.member_id]) t[r.member_id] = x; });
+  (ro || []).forEach(r => { t[r.member_id] = 1e15; });
   const ids = Object.keys(t); if (!ids.length) { $('names').innerHTML = '<p class="hint" style="grid-column:1/-1">No one checked in yet today. Type your name below.</p>'; return; }
   const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
   $('names').innerHTML = (ms || []).sort((a, b) => t[b.id] - t[a.id] || a.first_name.localeCompare(b.first_name))
