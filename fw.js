@@ -7,7 +7,17 @@ const wCombo = v => { let x = Math.round(+v * 1000); const out = []; for (const 
 const isInertia = v => +v > 0 && +v < 0.3 && !!wCombo(v);
 const fwTxt = v => `${wCombo(v)} · ${(+v).toFixed(3)} kg·m²`;
 const fmtW = v => isInertia(v) ? fwTxt(v) : +v;            // history: show wheels for flywheel sets, lb otherwise
-const wVal = inp => { const v = (inp && inp.value) || ''; return /[A-Z]/.test(v) ? wSum(v) : parseFloat(v); };
+const wVal = inp => { const v = (inp && inp.value) || ''; if (/[A-Z]/.test(v)) return wSum(v); const n = parseFloat(v);
+  return n && inp.closest && inp.closest('[data-kg="1"]') ? Math.round(n * 2.20462 * 10) / 10 : n; };   // KB set to KG: typed in kg, saved in lb
+// kettlebell lifts: log in LB or KG (Rich, Dec 4)
+const KBX = /\bKB\b|KETTLE\s*BELL/i, KGV = ['4', '6', '8', '10', '12', '14', '16', '18', '20', '22', '24', '28', '32', '36', '40', '44', '48'];
+const kgTog = () => '<div class="kgu"><button type="button" data-u="lb" class="on">LB</button><button type="button" data-u="kg">KG</button></div>';
+(() => { const s = document.createElement('style'); s.textContent = '.kgu{display:inline-flex;gap:0;margin:4px 0 6px;border:2px solid #EB5345;border-radius:20px;overflow:hidden}.kgu button{border:0;background:transparent;color:inherit;font:800 13px Montserrat,sans-serif;padding:6px 14px;cursor:pointer;width:auto;margin:0}.kgu button.on{background:#EB5345;color:#fff}';
+  document.head.appendChild(s);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.kgu button'); if (!b) return; e.preventDefault(); const host = b.closest('.mrow') || b.closest('.ex'); if (!host) return;
+    const kg = b.dataset.u === 'kg'; if (kg) host.dataset.kg = '1'; else delete host.dataset.kg;
+    b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    host.querySelectorAll('[data-w]').forEach(i => { if (/^(lb|kg)?$/.test(i.placeholder || '')) i.placeholder = kg ? 'kg' : 'lb'; }); }, true); })();
 // lifts measured by power or time, not lb x reps. Saved in the weight column with reps 1; never counted in lb, 5RM or volume.
 const MEAS = n => /ECHO\s*BIKE\s*SPRINT/i.test(n || '') ? { k: 'watts', u: 'W', ph: 'Max W', lbl: 'Max Watts' }
   : /^\s*SKI\s*ERG\s*$/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time' }
