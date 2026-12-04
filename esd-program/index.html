@@ -66,6 +66,8 @@ ol,ul.plain{margin:0;padding-left:20px}li{margin:3px 0}
 .note{font-size:13px;color:var(--mute)}
 .sm{min-height:36px;padding:0 10px;font-size:13px}
 .last{font-size:13px;margin:8px 0 0;color:#c9ccd3}.last b{color:#fff}
+.eff{margin:8px 0 0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:14px;text-align:left}.eff b{color:var(--red)}
+.rg{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.rg th,.rg td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.rg th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;opacity:.7}.rgM{margin:12px 0 0;font-weight:800}
 .tgt{display:inline-block;margin-top:8px;background:#fff;color:var(--onyx);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px}
 .startBig{width:100%;margin-top:12px;min-height:56px;font-size:18px}
 .flash{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,10,10,.93);color:#fff;text-align:center;padding:20px}.flash[hidden]{display:none}.flash.work{background:rgba(200,16,46,.95)}.flash .fN{font:400 clamp(120px,42vw,220px)/.9 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums}.flash .fL{font:400 clamp(28px,9vw,44px)/1.1 'Bebas Neue',sans-serif;letter-spacing:.04em;margin-top:8px}.flash .fS{font-size:15px;opacity:.85;margin-top:10px}
@@ -146,14 +148,22 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
     <div><label for="f_maxw">Max watts</label><input id="f_maxw" type="number" inputmode="numeric"></div>
     <div><label for="f_rpm" id="l_rpm">Cadence (RPM)</label><input id="f_rpm" type="number" inputmode="numeric"></div>
     <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
+    <div><label for="f_hrend">Heart rate at the end</label><input id="f_hrend" type="number" inputmode="numeric"></div>
+    <div id="repwWrap"><label for="f_repw">Watts on the hard reps (about)</label><input id="f_repw" type="number" inputmode="numeric"></div>
     <div id="repsWrap" style="grid-column:1/-1"><label for="f_reps" id="l_reps">Hard reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"><p class="note" id="repsHint" style="margin:4px 0 0"></p></div>
   </div>
+  <label for="f_rpe">How hard was the whole bout? (1 to 10)</label><select id="f_rpe"></select><p class="note" id="rpeHint" style="margin:4px 0 8px"></p>
   <div class="painOnly"><label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select></div>
   <label for="f_note">Notes</label><textarea id="f_note" placeholder="Anything worth remembering. Seat height, how it felt, what you changed."></textarea>
   <button class="go" id="save" style="width:100%;margin-top:14px">Save Session</button>
   <p class="note" id="saved"></p>
 </section>
 
+<section class="card" id="rangeCard">
+  <h2>Your Working Ranges</h2>
+  <p class="note" style="margin-top:0">Built from what you log, not a test. Each bout updates your range and the effort to aim for next time.</p>
+  <div id="ranges"></div>
+</section>
 <section class="card">
   <h2>Progress</h2>
   <p class="selL">Show</p><div class="sel" id="metSel"></div>
@@ -295,6 +305,21 @@ const todayKey=dow===2?'tue':dow===5?'fri':dow===6?'sat':null;
 let cur=sessions(wkIdx)[todayKey||'sat'];
 
 const lastOf=k=>ls.get('bpLog',[]).find(e=>e.k===k)||null;
+/* Battery / Fire / Power: effort targets come from logged bouts and how hard they felt (no test) */
+const SYS={battery:{ic:'🔋',nm:'Battery',lo:3,hi:5,met:'avgw',lbl:'average',how:'steady the whole way'},fire:{ic:'🔥',nm:'Fire',lo:7,hi:8,met:'repw',lbl:'on the hard reps',how:'hard reps, easy between'},power:{ic:'🚀',nm:'Power',lo:5,hi:7,met:'repw',lbl:'on the hard reps',how:'short, fast reps with full rest'}};
+function sysOf(k){k=String(k||'');if(k==='tue'||k==='fri'||/^rs_(recovery|long|progression)_/.test(k))return 'battery';if(k==='sat')return 'power';return 'fire'}
+const MACHN={bike:'Echo Bike',row:'Rower',versa:'VersaClimber'};
+function boutVal(e,s){const v=e[SYS[s].met];return v!=null?v:(s==='power'&&e.maxw!=null?e.maxw:null)}
+function rangeOf(s,m){const cut=Date.now()-42*864e5;const L=ls.get('bpLog',[]).filter(e=>sysOf(e.k)===s&&(e.m||'bike')===m&&new Date(e.d).getTime()>=cut&&boutVal(e,s)!=null);
+ if(!L.length)return null;const v=L.map(e=>boutVal(e,s)),hr=L.filter(e=>e.hr!=null).map(e=>e.hr),he=L.filter(e=>e.hrend!=null).map(e=>e.hrend),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+ const last=L[0],lv=boutVal(last,s),S0=SYS[s],r=last.rpe;let nx=lv,why='same as last time';
+ if(r!=null&&r<S0.lo){nx=lv*1.05;why='last one felt easy at '+r+'/10, so a bit more'}else if(r!=null&&r>S0.hi){nx=lv*0.95;why='last one felt too hard at '+r+'/10, so a bit less'}else if(r!=null){nx=lv*1.02;why='last one was right on at '+r+'/10, so a touch more'}
+ return {n:L.length,lo:Math.min(...v),hi:Math.max(...v),last:lv,rpe:r,next:Math.round(nx/5)*5,why,hr:avg(hr),hrend:avg(he)}}
+function effLine(k,m){const s=sysOf(k),S0=SYS[s],R=rangeOf(s,m||'bike');
+ return '<p class="eff">'+S0.ic+' <b>'+S0.nm+' bout</b> · '+S0.how+'. Should feel <b>'+S0.lo+' to '+S0.hi+' out of 10</b>.<br>'+(R?'Aim for about <b>'+R.next+' W</b> '+S0.lbl+' ('+esc(R.why)+'). Your range: '+R.lo+' to '+R.hi+' W.':'First '+S0.nm+' bout on the '+MACHN[m||'bike']+'. Go by feel and log your watts '+S0.lbl+'. That starts your range.')+'</p>'}
+function renderRanges(){let out='';['bike','row','versa'].forEach(m=>{const rows=Object.keys(SYS).map(s=>[s,rangeOf(s,m)]).filter(x=>x[1]);if(!rows.length)return;
+ out+='<p class="rgM">'+MACHN[m]+'</p><table class="rg"><tr><th></th><th>Range</th><th>Next</th><th>Felt</th><th>HR avg / end</th></tr>'+rows.map(([s,R])=>'<tr><td>'+SYS[s].ic+' '+SYS[s].nm+'</td><td>'+R.lo+' to '+R.hi+' W</td><td><b>'+R.next+' W</b></td><td>'+(R.rpe!=null?R.rpe+'/10':'not logged')+'</td><td>'+(R.hr||'?')+' / '+(R.hrend||'?')+'</td></tr>').join('')+'</table>'});
+ S('ranges').innerHTML=out||'<p class="note">Nothing yet. Log a few bouts with your watts and how hard each one felt, and your ranges show up here.</p>'}
 const kmOut=v=>units==='mi'?Math.round(v/1.609344*10)/10:v;
 function lastLine(k){const l=lastOf(k);if(!l)return '<p class="last">First time on this one. Today sets your baseline.</p>';
  const b=[l.avgw!=null?'<b>'+l.avgw+' W</b> avg':'',l.maxw!=null?'<b>'+l.maxw+' W</b> max':'',l.dist!=null?'<b>'+kmOut(l.dist)+'</b> '+(units==='mi'?'mi':'km'):'',l.reps!=null?'<b>'+l.reps+'</b> reps on target':''].filter(Boolean).join(' · ');
@@ -302,11 +327,11 @@ function lastLine(k){const l=lastOf(k);if(!l)return '<p class="last">First time 
 function tgtLine(k){if(k!=='sat')return '';const tg=tgtW(),l=lastOf('sat');
  return '<span class="tgt">'+(tg?'Target every rep: '+tg+' W (80% of '+peakW()+' W peak)':'Target: 7 out of 10'+(l&&l.maxw!=null?'. Last best '+l.maxw+' W':''))+'</span>'}
 function renderToday(){const s=sessions(wkIdx);
- S('today').innerHTML=(todayKey?'<span class="tag">Today · Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">'+s[todayKey].name+'</h2><p style="margin:0 0 8px;font-weight:700">'+s[todayKey].sub+'</p><ol>'+s[todayKey].steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+tgtLine(todayKey)+lastLine(todayKey)
+ S('today').innerHTML=(todayKey?'<span class="tag">Today · Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">'+s[todayKey].name+'</h2><p style="margin:0 0 8px;font-weight:700">'+s[todayKey].sub+'</p><ol>'+s[todayKey].steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+effLine(todayKey,'bike')+tgtLine(todayKey)+lastLine(todayKey)
  :'<span class="tag">Week '+(wkIdx+1)+'</span><h2 style="margin:4px 0">No Bike Today</h2><p class="k" style="margin:0">Lift or rest. Next up: '+(dow<2||dow===6?'Tuesday long ride':dow<5?'Friday recovery spin':'Saturday power intervals')+'. Pick a session below to ride anyway.</p>')
  +'<button class="go startBig" id="goToday">'+(todayKey?'Start Today\'s Ride':'Ride Anyway')+'</button>';
  S('goToday').onclick=()=>{S('start').scrollIntoView({behavior:'smooth',block:'center'});S('start').click()};
- S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Run Swap">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+({recovery:'Recovery Run',long:'Long Run',progression:'Progression Run',tempo:'Tempo Run',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="NRC Speed">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>'+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
+ S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>'+SYS[sysOf(k)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
 S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
 S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSession(cur.type,S('mach').value);load()}};
 
@@ -371,12 +396,12 @@ S('rdPain').onclick=rdTap('p');S('rdEn').onclick=rdTap('en');
 S('rdGo').onclick=run;S('rdSkip').onclick=()=>{rd={p:null,en:null};rdPaint();run()};
 
 /* log */
-const F=['time','dist','spd','cal','avgw','maxw','rpm','hr','reps'];
+const F=['time','dist','spd','cal','avgw','maxw','rpm','hr','hrend','repw','reps'];
 const opts=[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
-S('f_pain').innerHTML=opts;
+S('f_pain').innerHTML=opts;S('f_rpe').innerHTML='<option value="">Pick one</option>'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+(n===1?' (barely working)':n===5?' (steady, could talk)':n===8?' (hard, short words only)':n===10?' (all out)':'')+'</option>').join('');
 let units=ls.get('bpUnits','km');S('units').value=units;
-function machUI(){const m=cur.mach;S('machWrap').hidden=!m;S('swapInfo').hidden=!m;
- if(m){S('mach').value=m;S('swapInfo').innerHTML='<h3>'+esc(cur.name)+'</h3><p class="note" style="margin:0">'+esc(cur.sub)+'</p><ol>'+cur.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'}
+function machUI(){const m=cur.mach;{const s=sysOf(cur.key),S0=SYS[s];S('repwWrap').style.display=s==='battery'?'none':'';S('rpeHint').textContent=S0.ic+' '+S0.nm+' bouts should feel '+S0.lo+' to '+S0.hi+'. This sets how hard your next one should be.'}S('machWrap').hidden=!m;S('swapInfo').hidden=!m;
+ if(m){S('mach').value=m;S('swapInfo').innerHTML='<h3>'+esc(cur.name)+'</h3><p class="note" style="margin:0">'+esc(cur.sub)+'</p><ol>'+cur.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+effLine(cur.key,m)}
  const raw=!!cur.du;S('unitsWrap').hidden=raw;S('spdWrap').hidden=raw;
  S('l_dist').textContent=m==='row'?'Distance (m)':m==='versa'?'Total feet':'Distance ('+(units==='mi'?'mi':'km')+')';
  S('l_rpm').textContent=m==='row'?'Stroke rate (spm)':m==='versa'?'Steps per min':'Cadence (RPM)'}
@@ -404,12 +429,12 @@ S('snapIn').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.t
   snapSay(n?'Got '+n+' number'+(n>1?'s':'')+' (outlined in red). Check them against the screen, fix anything off, then save.'+(d.confidence==='low'?' Hard to read, check closely.':''):'Couldn\'t read any numbers. Try again closer, straight on, no glare.',!n);
  }catch(e){snapSay('Couldn\'t read it. Try again, or type the numbers in.',true)}
  S('snapBtn').disabled=false};
-S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||undefined,du:cur.du||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'&&!cur.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
+S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||undefined,du:cur.du||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null,rpe:S('f_rpe').value===''?null:+S('f_rpe').value};
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:+v});if(units==='mi'&&!cur.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent='Saved. Tomorrow morning, add your morning pain in History.';render();renderToday();fillLast()};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Cadence'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
-function renderSel(){S('metSel').innerHTML=MET.map(([k,l])=>'<button data-m="'+k+'" class="'+(k===met?'on':'')+'">'+l+'</button>').join('');S('kSel').innerHTML=['all','tue','fri','sat','swap'].map(k=>'<button data-k="'+k+'" class="'+(k===metK?'on':'')+'">'+({all:'All',tue:'Long',fri:'Recovery',sat:'Power',swap:'Run Swap'})[k]+'</button>').join('')}
+function renderSel(){S('metSel').innerHTML=MET.map(([k,l])=>'<button data-m="'+k+'" class="'+(k===met?'on':'')+'">'+l+'</button>').join('');S('kSel').innerHTML=['all','tue','fri','sat','swap'].map(k=>'<button data-k="'+k+'" class="'+(k===metK?'on':'')+'">'+({all:'All',tue:'Long',fri:'Recovery',sat:'Power',swap:'Bouts'})[k]+'</button>').join('')}
 S('kSel').onclick=S('metSel').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.m)met=b.dataset.m;if(b.dataset.k)metK=b.dataset.k;renderSel();chart()};
 function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!W2)return;
  const pts=ls.get('bpLog',[]).slice().reverse().filter(e=>e[met]!=null&&(metK==='all'||e.k===metK||(metK==='swap'&&String(e.k).startsWith('rs_'))));
@@ -427,7 +452,7 @@ function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!
  S('trend').textContent=pts.length>1?(lbl+': first '+v[0]+', latest '+v[v.length-1]+' ('+(v[v.length-1]>=v[0]?'+':'')+Math.round((v[v.length-1]-v[0])*10)/10+'). Best '+mx+'.'):(lbl+': '+v[0]+'. One more session to see a trend.')}
 const ro=new ResizeObserver(chart);ro.observe(S('fig'));
 
-function render(){const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
+function render(){try{renderRanges()}catch(e){}const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
  S('hist').innerHTML=log.length?log.map((e,k)=>{const bits=[e.time!=null?e.time+' min':'',e.dist!=null?e.dist+' '+(e.du||'km'):'',e.spd!=null?e.spd+' km/h':'',e.avgw!=null?e.avgw+' W avg':'',e.maxw!=null?e.maxw+' W max':'',e.cal!=null?e.cal+' cal':'',e.rpm!=null?e.rpm+' '+(e.m==='row'?'spm':e.m==='versa'?'steps/min':'rpm'):'',e.hr!=null?e.hr+' bpm':'',e.reps!=null?e.reps+' reps':''].filter(Boolean).join(' · ');
   return '<li><span><b>'+esc(e.d)+'</b> · Wk '+esc(e.w)+' '+esc(nm[e.k]||e.nm||'Ride')+'<br><span class="note">'+esc(bits||'no numbers')+(owner&&e.p!=null?' · pain '+esc(e.p):'')+(!owner||e.am==null?'':' · morning '+esc(e.am))+((owner&&e.rp!=null)||e.en?' · '+(owner&&e.rp!=null?'before '+esc(e.rp)+(e.en?', ':''):'')+(e.en?'energy '+['','low','ok','good'][e.en]:''):'')+'</span>'+(e.note?'<br><span class="note"><i>'+esc(e.note)+'</i></span>':'')+'</span><span class="row" style="flex:none;gap:6px">'+(owner&&e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
  const cut=t0-14*DAY,recent=log.filter(e=>new Date(e.d+'T12:00').getTime()>=cut);
