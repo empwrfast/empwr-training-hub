@@ -161,6 +161,7 @@ button{border-radius:14px}
 body[data-tab=progress] main>section:not([data-tab=progress]),body[data-tab=plan] main>section:not([data-tab=plan]),body[data-tab=train] main>section[data-tab=progress],body[data-tab=train] main>section[data-tab=plan]{display:none}
 body:not([data-tab=train]) .mpill{display:none}
 body.testMode .tabbar{display:none}
+.est{display:block;font-style:italic}
 .ring circle{stroke-width:5}
 .how summary{letter-spacing:0!important;text-transform:none!important;font-size:13px!important;font-weight:600!important}
 .card.today{background:var(--onyx);color:#fff}
@@ -457,8 +458,14 @@ function rangeOf(s,m){const cut=Date.now()-42*864e5;const B=ls.get('bpLog',[]).f
  const sp=md==='sp';return {sp,n:L.length,lo:Math.min(...v),hi:Math.max(...v),last:lv,rpe:r,next:sp?Math.round(nx*10)/10:Math.round(nx/5)*5,why,hr:avg(hr),hrend:avg(he)}}
 const pace=k=>{if(!k)return '';const s=Math.round(3600/k),mi=units==='mi';const ss=mi?Math.round(s*1.609344):s;return Math.floor(ss/60)+':'+String(ss%60).padStart(2,'0')+(mi?' /mi':' /km')};
 function fv(v,R){if(!R||!R.sp)return v+' W';const x=units==='mi'?Math.round(v/1.609344*10)/10:v;return x+(units==='mi'?' mph':' km/h')+' ('+pace(v)+')'}
+/* rough start on a new machine: borrow from your other machines until this one has its own data */
+const C2=new Set(['row','berg','ski']);
+function estOf(s,m){if(SPDT.has(m))return null;const srcs=Object.keys(MACH).filter(k=>k!==m&&!SPDT.has(k));
+ if(C2.has(m))for(const k of srcs.filter(k=>C2.has(k))){const R=rangeOf(s,k);if(R&&!R.sp)return {v:Math.round(R.next/5)*5,src:k,how:'Concept2 ergs read watts the same way'}}
+ const pm=peakFor(m);if(pm)for(const k of srcs){const R=rangeOf(s,k),pk=peakFor(k);if(R&&!R.sp&&pk)return {v:Math.round(R.next*pm/pk/5)*5,src:k,how:'scaled by your peak on each machine'}}
+ return null}
 function effLine(k,m){const s=sysOf(k),S0=SYS[s],R=rangeOf(s,m||'bike');if(s==='power'&&peakFor(m||'bike')&&!SPDT.has(m||'bike')){const pk=peakFor(m||'bike');return '<p class="eff">🚀 <b>Power bout</b> · '+S0.how+'.<br>Every hard rep: <b>'+Math.round(pk*.8/5)*5+' W</b> (80% of your '+pk+' W peak). Two misses in a row ends the set.</p>'}
- return '<p class="eff">'+S0.ic+' <b>'+S0.nm+' bout</b> · '+S0.how+'. Should feel <b>'+S0.lo+' to '+S0.hi+' out of 10</b>.<br>'+(R?'Aim for about <b>'+fv(R.next,R)+'</b> '+S0.lbl+' ('+esc(R.why)+'). Your range: '+fv(R.lo,R)+' to '+fv(R.hi,R)+'.':'First '+S0.nm+' bout on the '+MACHN[m||'bike']+'. Go by feel and log your '+(SPDT.has(m||'bike')?'speed':'watts')+' '+S0.lbl+'. That starts your range.')+'</p>'}
+ return '<p class="eff">'+S0.ic+' <b>'+S0.nm+' bout</b> · '+S0.how+'. Should feel <b>'+S0.lo+' to '+S0.hi+' out of 10</b>.<br>'+(R?'Aim for about <b>'+fv(R.next,R)+'</b> '+S0.lbl+' ('+esc(R.why)+'). Your range: '+fv(R.lo,R)+' to '+fv(R.hi,R)+'.':(()=>{const E=estOf(s,m||'bike');return E?'<span class="est">Rough starting estimate: about <b>'+E.v+' W</b> '+S0.lbl+', based on your '+MACHN[E.src]+' ('+E.how+'). Go by feel first. Your own range takes over after your first bout here.</span>':'First '+S0.nm+' bout on the '+MACHN[m||'bike']+'. Go by feel and log your '+(SPDT.has(m||'bike')?'speed':'watts')+' '+S0.lbl+'. That starts your range.'})())+'</p>'}
 /* bout picker: big tappable list above the timer, grouped by Battery / Fire / Power */
 let pTab=null;
 function pickItems(){return [...S('pick').querySelectorAll('option')].map(o=>{const v=o.value,m=ls.get('bpMach','bike');let s,nm,sub,wk=!v.startsWith('rs:');
@@ -491,7 +498,7 @@ function partsUI(){const P=cur.parts;S('partsWrap').style.display=P?'':'none';if
  S('partsWrap').innerHTML='<label style="margin-top:0">Average watts for each part</label><div class="grid3">'+P.map((p,k)=>'<div><label for="pw'+k+'">'+esc(p.replace(/ \d.*$/,''))+'</label><input id="pw'+k+'" data-p="'+esc(p)+'" type="number" inputmode="numeric" placeholder="'+(L[p]!=null?'Last: '+L[p]:'')+'"></div>').join('')+'</div>'}
 function aimText(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';
  if(cur.parts&&cur.parts.includes(sg.n)){const L=lastParts();return L[sg.n]!=null?'Last time this part: '+L[sg.n]+' W':'First time. Note your watts for this part.'}
- const s=sysOf(cur.key);if(s==='power'&&peakFor(m)&&!SPDT.has(m)){const t=Math.round(peakFor(m)*.8/5)*5;return sg.t==='work'?'Hit '+t+' W or more':'Easy. Next rep: '+t+' W'}const R=rangeOf(s,m);if(!R)return sg.t==='work'?'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10':'';
+ const s=sysOf(cur.key);if(s==='power'&&peakFor(m)&&!SPDT.has(m)){const t=Math.round(peakFor(m)*.8/5)*5;return sg.t==='work'?'Hit '+t+' W or more':'Easy. Next rep: '+t+' W'}const R=rangeOf(s,m);if(!R){const E=estOf(s,m);if(E)return (s==='battery'||sg.t==='work'?'Rough start: about ':'Easy. Next rep, rough start: about ')+E.v+' W (estimate from your '+MACHN[E.src]+')';return sg.t==='work'?'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10':''}
  if(s==='battery')return 'Aim for about '+fv(R.next,R)+' average';return sg.t==='work'?'Aim for about '+fv(R.next,R):'Easy. Next hard rep: about '+fv(R.next,R)}
 /* checkpoints: process markers, not outcomes */
 function wkStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
