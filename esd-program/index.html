@@ -171,6 +171,15 @@ body:not([data-tab=train]) .script{display:none}
 footer{padding-bottom:110px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .why{grid-column:1/-1;background:var(--card);border-radius:14px;padding:4px 14px 10px;margin:0 0 4px;font-size:14px;line-height:1.45}.why summary{color:var(--ink)!important}
+.week{display:grid;gap:8px}
+details.wk{padding:0;overflow:hidden}details.wk>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;cursor:pointer}details.wk>summary::-webkit-details-marker{display:none}
+.wh{font:400 22px/1 'Bebas Neue',sans-serif;letter-spacing:.5px}.wh em{font:700 11px/1 Montserrat,sans-serif;font-style:normal;background:var(--red);color:#fff;border-radius:99px;padding:4px 8px;margin-left:6px;vertical-align:3px}.wh em.lt{background:var(--card);color:var(--mute)}
+.wt{font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}.wt::after{content:' +';margin-left:6px}details.wk[open] .wt::after{content:' \2212'}
+details.wk[open]>summary{border-bottom:1px solid var(--line)}
+.wrow{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;padding:10px 14px;border-bottom:1px solid var(--line)}.wrow:last-child{border-bottom:0}
+.wic{font-size:16px;line-height:1.3}.wtx p{margin:0}.wnm{font-size:15px}.wnm b{color:var(--red)}.wsub{font-size:14px;font-weight:600}.weff{font-size:13px;color:var(--mute);margin-top:2px!important}
+.chg{font-style:normal;font-size:11px;font-weight:800;border-radius:99px;padding:4px 8px;background:var(--card);color:var(--mute);white-space:nowrap}.chg.up{background:rgba(214,64,52,.12);color:var(--red)}.chg.dn{background:rgba(80,140,220,.14);color:#4a86d0}.chg.st{background:var(--card)}
+.wlegend{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:4px}.wlegend p{margin:3px 0;font-size:13px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -676,7 +685,14 @@ function render(){try{renderRanges();renderCps()}catch(e){}const log=ls.get('bpL
  if(S('peakLater'))S('peakLater').onclick=()=>{ls.set('bpPeakLater',new Date().toISOString().slice(0,10));S('gate').hidden=true};
  askPeak();
  if(S('peakSave'))S('peakSave').onclick=()=>{const v=+S('peakIn').value;if(v>0){ls.set('bpPeak',v);cur=sessions(wkIdx)[cur.key];render();renderToday()}};
- S('plan').innerHTML=W.map((x,j)=>{const s=sessions(j);return '<div class="wk'+(j===wkIdx?' now':'')+'"><h3>Week '+(j+1)+(j===wkIdx?' · This Week':'')+(j===3?' · Lighter':'')+'</h3><p><b>Tue</b> '+s.tue.name+': '+s.tue.sub+'</p><p><b>Fri</b> '+s.fri.name+': '+s.fri.sub+'</p><p><b>Sat</b> '+s.sat.name+': '+s.sat.sub+'</p></div>'}).join('');
+ S('plan').innerHTML=(()=>{const tg=tgtW(),mins=x=>x.tue+x.fri+10+x.sat.reps+5,hm=n=>Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m';
+  const ch=(j,k)=>{if(!j)return '';const a=W[j-1],b=W[j];if(k==='sat'){const A=a.sat,B=b.sat;if(B.ph!==A.ph)return '<i class="chg up">New phase: '+B.on+' sec reps</i>';const d=B.reps-A.reps;return d>0?'<i class="chg up">+'+d+' reps</i>':d<0?'<i class="chg dn">'+(-d)+' fewer reps</i>':'<i class="chg">Same</i>'}const d=b[k]-a[k],pc=Math.round(Math.abs(d)/a[k]*100);return d>0?'<i class="chg up">+'+d+' min (+'+pc+'%)</i>':d<0?'<i class="chg dn">'+(-d)+' min less (−'+pc+'%)</i>':'<i class="chg">Same</i>'};
+  const row=(ic,day,nm,sub,eff,c)=>'<div class="wrow"><span class="wic">'+ic+'</span><div class="wtx"><p class="wnm"><b>'+day+'</b> '+nm+'</p><p class="wsub">'+sub+'</p><p class="weff">'+eff+'</p></div>'+c+'</div>';
+  return '<div class="wlegend"><p>🔋 <b>Long Ride</b> makes the bucket bigger. 4 to 5 out of 10, full sentences.</p><p>🔋 <b>Recovery Spin</b> flushes the legs. 2 to 3 out of 10, easier than Tuesday.</p><p>🚀 <b>Power Intervals</b> keep the rocket sharp. Short, hard, full easy spin between.</p></div>'+W.map((x,j)=>{const t=mins(x),pt=j?mins(W[j-1]):0,d=j?Math.round((t-pt)/pt*100):0;
+   return '<details class="wk'+(j===wkIdx?' now':'')+'"'+(j===wkIdx?' open':'')+'><summary><span class="wh">Week '+(j+1)+(j===wkIdx?' <em>This Week</em>':'')+(j===3?' <em class="lt">Lighter</em>':'')+'</span><span class="wt">'+hm(t)+(j?' · '+(d>0?'+':d<0?'−':'')+Math.abs(d)+'%':'')+'</span></summary>'
+   +row('🔋','Tue','Long Ride',x.tue+' min Zone 2','4 to 5 out of 10. Full sentences the whole way.',ch(j,'tue'))
+   +row('🔋','Fri','Recovery Spin',x.fri+' min very easy','2 to 3 out of 10. Legs just turning.',ch(j,'fri'))
+   +row('🚀','Sat','Power Intervals','Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',(tg?'Every hard rep at '+tg+' W (80% of peak).':'Hard reps at 7 out of 10.')+' '+(x.sat.reps*x.sat.on)+' sec of total hard work.',ch(j,'sat'))+'</details>'}).join('')})();
  chart()}
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
 S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
