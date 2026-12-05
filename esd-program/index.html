@@ -185,6 +185,7 @@ details.wk[open]>summary{border-bottom:1px solid var(--line)}
 .wh{white-space:nowrap}.wh em{white-space:nowrap}.wdays{white-space:nowrap;font-size:13px}.wdays b{margin-left:6px}
 .wt::after{content:none!important}.wtg::after{content:'+';font-weight:700;color:var(--mute);font-size:18px}details.wk[open] .wtg::after{content:'\2212'}.wtg{text-align:right}.wdelta{grid-column:1/-1;text-align:left!important;color:var(--ink)!important;font-size:13px!important}.wt{text-align:right}
 .wdelta{white-space:normal!important}
+.bkNote{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--ink)}.bkNote.warn{color:var(--red)}
 </style>
 </head>
 <body>
@@ -325,6 +326,7 @@ details.wk[open]>summary{border-bottom:1px solid var(--line)}
 
 <section class="card" data-tab="progress">
   <h2>History</h2>
+  <p class="bkNote" id="bkNote"></p>
   <ul class="hist" id="hist"></ul>
 </section>
 
@@ -768,9 +770,10 @@ let hub=null,who=null,syncing=false,syncT=null;
 function syncSay(t,bad){const el=S('syncMsg');if(el){el.textContent=t;el.classList.toggle('bad',!!bad)}}
 function syncUI(){const q=syncQ(),n=q.dirty.size+q.dels.size;
  if(!who){S('syncBtn').textContent='Sign In To Back Up';S('syncBtn').hidden=false;S('syncOut').hidden=true;
-  syncSay(window.EMPWR?'Your rides are only on this phone. Sign in with your EMPWR email to back them up and see them on any device.':'Your rides are saved on this phone. Online backup needs a connection.');return}
+  syncSay(window.EMPWR?'Your rides are only on this phone. Sign in with your EMPWR email to back them up and see them on any device.':'Your rides are saved on this phone. Online backup needs a connection.');bk('Rides are only on this phone. Sign in under Plan, Back Up so they are safe if the app is deleted.',true);return}
  S('syncBtn').hidden=true;S('syncOut').hidden=false;
- syncSay((n?n+' change'+(n>1?'s':'')+' waiting to back up':'Backed up')+' · '+who.email+(navigator.onLine===false?' · offline, will back up when you reconnect':''))}
+ syncSay((n?n+' change'+(n>1?'s':'')+' waiting to back up':'✓ Every ride is backed up to your EMPWR profile')+' · '+who.email+(navigator.onLine===false?' · offline, will back up when you reconnect':'')+(n?'':'. Refresh, close or even delete the app any time. Sign in again with this email and your rides come back.'));bk(n?'⏳ '+n+' ride change'+(n>1?'s':'')+' waiting to back up':'✓ Backed up to your EMPWR profile. Safe to refresh, close or delete the app.',!!n)}
+function bk(t,warn){const el=S('bkNote');if(el){el.textContent=t;el.classList.toggle('warn',!!warn)}}
 function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncNow,800)}
 async function syncNow(){if(!hub||!who||syncing||navigator.onLine===false){syncUI();return}
  syncing=true;syncSay('Backing up...');
@@ -790,7 +793,7 @@ async function syncNow(){if(!hub||!who||syncing||navigator.onLine===false){syncU
    if(p&&p.data){if(p.data.peaks&&Object.keys(p.data.peaks).length&&!Object.keys(ls.get('bpPeakM',{})||{}).length){_set('bpPeakM',p.data.peaks);_set('bpPeakMD',p.data.peakDates||{});changed=true}if(p.data.peak&&p.data.peak!==ls.get('bpPeak',null)){_set('bpPeak',p.data.peak);cur=sessions(wkIdx)[cur.key];changed=true}
     if(p.data.units&&p.data.units!==units){units=p.data.units;_set('bpUnits',units);S('units').value=units;unitLbl()}}}
   if(changed){render();renderToday();fillLast()}
- }catch(e){syncing=false;syncSay('Couldn\'t back up just now. Your rides are safe on this phone and will back up next time.',true);return}
+ }catch(e){syncing=false;syncSay('Couldn\'t back up just now. Your rides are safe on this phone and will back up next time.',true);bk('Not backed up yet. Don\'t delete the app until this says backed up.',true);return}
  syncing=false;syncUI()}
 function loadScript(src,attrs){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;Object.entries(attrs||{}).forEach(([k,v])=>s.setAttribute(k,v));s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function hubBoot(){
