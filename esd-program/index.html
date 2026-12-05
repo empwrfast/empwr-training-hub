@@ -205,6 +205,7 @@ body.focus #ctrls .row.sec{margin-top:8px}
 .dots.rp i{width:16px;height:16px;border:2px solid var(--line);background:transparent}.dots.rp i.d{background:var(--red);border-color:var(--red)}.dots.rp i.c{border-color:var(--red);box-shadow:0 0 0 4px rgba(214,64,52,.25)}
 .dots{max-width:66vw;gap:7px}
 body.focus.running #start{display:none}body.focus.running #pause{min-height:56px;font-size:17px;font-weight:800;border:1px solid var(--line);border-radius:14px}
+body:not([data-mach=bike]) .bikeOnly{display:none!important}
 </style>
 </head>
 <body>
@@ -321,7 +322,7 @@ body.focus.running #start{display:none}body.focus.running #pause{min-height:56px
 </section>
 
 
-<section class="card" data-tab="plan" data-ord="3">
+<section class="card bikeOnly" data-tab="plan" data-ord="3">
   <h2>Apple Watch Heart Rate To The Bike</h2>
   <p class="note" style="margin-top:0">Depends on which screen your Echo Bike has.</p>
   <ul class="plain">
@@ -354,11 +355,11 @@ body.focus.running #start{display:none}body.focus.running #pause{min-height:56px
 <section class="card" data-tab="plan" data-ord="2">
   <h2>The Rules</h2>
   <ul class="plain">
-    <li>Stay seated. Drive with your arms.</li>
+    <li class="bikeOnly">Stay seated. Drive with your arms.</li>
     <li class="painOnly">Pain above 3 during, back off. Doesn't settle, stop.</li>
     <li class="painOnly">Morning after worse than 1 or 2, repeat the week.</li>
     <li class="painOnly">No all out sprints until 2 clean weeks.</li>
-    <li>Rest between reps is easy spinning, never stopped.</li>
+    <li>Rest between reps is easy movement, never stopped.</li>
   </ul>
 </section>
 </main>
@@ -513,7 +514,7 @@ let pTab=null;
 function pickItems(){return [...S('pick').querySelectorAll('option')].map(o=>{const v=o.value,m=ls.get('bpMach','bike');let s,nm,sub,wk=!v.startsWith('rs:');
  if(wk){const x=sessions(wkIdx)[v];s=sysOf(v);nm='Week '+(wkIdx+1)+' · '+x.name;sub=x.sub+' · Echo Bike plan'}else{const t=v.slice(3),x=swapSession(t,m);s=sysOf(x.key);nm=x.name.replace(/ · .*$/,'');sub=x.sub}
  return {v,s,nm,sub,wk}})}
-function renderPicker(){const m=ls.get('bpMach','bike');S('mPillTxt').textContent=MACH[m]?MACH[m].n:'Echo Bike';if(!pTab)pTab=ls.get('bpPlan',null)?'plan':cur.mach?sysOf(cur.key):'week';
+function renderPicker(){const m=ls.get('bpMach','bike');document.body.dataset.mach=m;S('mPillTxt').textContent=MACH[m]?MACH[m].n:'Echo Bike';if(!pTab)pTab=ls.get('bpPlan',null)?'plan':cur.mach?sysOf(cur.key):'week';
  S('mchips').innerHTML=Object.entries(MACHN).map(([k,n])=>'<button data-m="'+k+'" class="'+(k===m?'on':'')+'">'+n+'</button>').join('');
  const PL=ls.get('bpPlan',null);if(pTab==='plan'&&!PL)pTab='week';S('ptabs').innerHTML=[PL?['plan','My Plan']:['week','This Week'],['battery','🔋 Battery'],['fire','🔥 Fire'],['power','🚀 Power']].map(([k,l])=>'<button data-t="'+k+'" class="'+(k===pTab?'on':'')+'">'+l+'</button>').join('');
  if(pTab==='plan'&&PL){S('plist').innerHTML=PL.core.map((v,k)=>[v,'Bout '+(k+1)]).concat([[PL.bonus,'Bonus (only if you feel great)']]).map(([v,l])=>'<button data-v="'+esc(v)+'" class="'+(cur.key&&cur.key.startsWith('rs_'+v.slice(3)+'_')?'on':'')+'"><b>'+esc(l)+'</b><span>'+esc(planName(v))+'</span></button>').join('')+'<button id="redoPlan" style="min-height:44px"><b>Redo My Plan</b></button>';S('redoPlan').onclick=e=>{e.stopPropagation();openQuiz()};return}
