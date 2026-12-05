@@ -121,7 +121,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
   <div class="plist" id="plist"></div>
   <label class="hour"><input type="checkbox" id="hourOn"> Long day: add steady work so the bout lasts an hour</label>
   <select id="pick" hidden></select>
-  <div id="machWrap" hidden><select id="mach"><option value="run">Indoor Run</option><option value="road">Outdoor Run</option><option value="bike">Echo Bike</option><option value="row">Rower</option><option value="versa">VersaClimber</option><option value="ski">SkiErg</option><option value="berg">BikeErg</option><option value="curve">Curved Treadmill</option></select></div>
+  <div id="machWrap" hidden><select id="mach"><option value="run">Indoor Treadmill Run</option><option value="road">Outdoor Run</option><option value="curve">Curved Treadmill</option><option value="row">Row Erg</option><option value="berg">Bike Erg</option><option value="ski">Ski Erg</option><option value="bike">Echo Bike</option><option value="versa">VersaClimber</option></select></div>
   <div class="swapInfo" id="swapInfo" hidden></div>
 </section>
 
@@ -281,7 +281,7 @@ function sessions(w){const x=W[w];const tg=tgtW();return{
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
 }}
 /* Run Swap: Nike Run Club run types done on a machine. Match time and effort (1 to 10), not distance. */
-const MACH={run:{n:'Indoor Run',v:'Jog',hill:'Treadmill incline 6 to 8 percent, drive the arms'},road:{n:'Outdoor Run',v:'Jog',hill:'Find a hill, drive the arms, walk or jog back down'},bike:{n:'Echo Bike',v:'Spin',hill:'Big seated pushes, arms and legs driving'},row:{n:'Rower',v:'Row',hill:'Power strokes at 20 to 24 strokes per min, full drive every stroke'},versa:{n:'VersaClimber',v:'Climb',hill:'Resistance up, slow strong steps'},ski:{n:'SkiErg',v:'Ski',hill:'Big pulls, full hinge, hands finish past the hips'},berg:{n:'BikeErg',v:'Spin',hill:'Damper up, seated, big smooth pushes'},curve:{n:'Curved Treadmill',v:'Jog',hill:'Lean in, short quick steps, drive the arms'}};
+const MACH={run:{n:'Indoor Treadmill Run',v:'Jog',hill:'Treadmill incline 6 to 8 percent, drive the arms'},road:{n:'Outdoor Run',v:'Jog',hill:'Find a hill, drive the arms, walk or jog back down'},curve:{n:'Curved Treadmill',v:'Jog',hill:'Lean in, short quick steps, drive the arms'},row:{n:'Row Erg',v:'Row',hill:'Power strokes at 20 to 24 strokes per min, full drive every stroke'},berg:{n:'Bike Erg',v:'Spin',hill:'Damper up, seated, big smooth pushes'},ski:{n:'Ski Erg',v:'Ski',hill:'Big pulls, full hinge, hands finish past the hips'},bike:{n:'Echo Bike',v:'Spin',hill:'Big seated pushes, arms and legs driving'},versa:{n:'VersaClimber',v:'Climb',hill:'Resistance up, slow strong steps'}};
 const SPDT=new Set(['run','road','curve']);const duOf=m=>m==='row'||m==='ski'||m==='berg'?'m':m==='versa'?'ft':null;
 const RS_ORDER=['recovery','long','progression','tempo','longint','shortint','hills','fartlek'];
 const RS_NAME={recovery:'Recovery',long:'Long',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hills',fartlek:'Fartlek'};
