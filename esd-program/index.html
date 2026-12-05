@@ -570,7 +570,10 @@ function vLoad(){try{vList=(speechSynthesis.getVoices()||[]).filter(v=>/^en[-_]/
  const saved=ls.get('bpVoiceName',null),pick=vList.find(x=>x.v.name===saved)||vList[0];
  S('vPick').innerHTML=vList.map(x=>'<option'+(x===pick?' selected':'')+' value="'+esc(x.v.name)+'">'+esc(x.v.name.replace(/\s*\(.*\)/,''))+(q(x)<2?' (HD)':'')+' · '+(ACC[x.l]||x.l)+'</option>').join('')}
 function vCur(){const n=S('vPick').value;const x=vList.find(x=>x.v.name===n);return x?x.v:null}
-function say(t){if(!voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=vCur();if(v){u.voice=v;u.lang=v.lang}u.rate=1.1;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+/* music: keep Spotify / Apple Music playing under beeps, dip it while the voice talks, then bring it back (iPhone Safari 17+, Audio Session API) */
+const AS=navigator.audioSession;function asSet(t){try{if(AS&&AS.type!==t)AS.type=t}catch(e){}}asSet('ambient');let duckT=null;
+function duck(){clearTimeout(duckT);asSet('transient')}function unduck(){clearTimeout(duckT);duckT=setTimeout(()=>asSet('ambient'),350)}
+function say(t){if(!voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=vCur();if(v){u.voice=v;u.lang=v.lang}u.rate=1.1;u.pitch=1.1;u.onend=u.onerror=unduck;duck();speechSynthesis.speak(u);duckT=setTimeout(()=>asSet('ambient'),8000)}catch(e){}}
 const dt=s=>s<60?s+' seconds':s%60===0?(s===60?'1 minute':s/60+' minutes'):s===90?'90 seconds':Math.floor(s/60)+' minute'+(s>=120?'s ':' ')+(s%60)+' seconds';
 const spokenLbl=n=>n.replace(/(\d+)-(\d+)\/10/,'$1 to $2 out of 10').replace(/(\d+)\/10/,'$1 out of 10').replace('5K','5 K').replace('10K','10 K');
 const MIND=['Easy now. Let your breathing settle.','Relax your hands and your face. Nothing to fix.','Let that rep go. Just this moment.','Notice the breath coming in and going out.','Thoughts come and go. Come back to the breath.','Soft shoulders, slow breath. The next one will come to you.'];let mindI=0;
