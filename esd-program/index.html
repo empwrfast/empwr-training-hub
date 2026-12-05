@@ -114,8 +114,7 @@ footer{display:flex;justify-content:flex-end;padding:10px 16px 28px;max-width:60
 <div class="ask" id="peakAsk" hidden><div class="askBox"><h2 style="margin:0 0 6px">Peak Watts Test</h2><p id="askTxt" style="margin:0 0 12px"></p><div class="row"><button class="go" id="askToday">Do It Today</button><button id="askLater">Another Day</button></div></div></div>
 <section class="card gate" id="gate"></section>
 <section class="card pickC" id="pickCard">
-  <h2 style="margin:0 0 8px">Pick Your Bout</h2>
-  <p class="selL" style="margin:0 0 6px">Pick Your Modality</p>
+  <h2 style="margin:0 0 8px">Pick Your Modality</h2>
   <div class="chips mch" id="mchips"></div>
   <p class="selL" style="margin:10px 0 0">Pick Your Energy System</p>
   <div class="ptabs" id="ptabs"></div>
@@ -278,7 +277,7 @@ function peakDue(m){if(SPDT.has(m))return false;if(!peakFor(m))return true;const
 function sessions(w){const x=W[w];const tg=tgtW();return{
  tue:{key:'tue',name:'Long Ride',sub:x.tue+' min Zone 2',steps:['Easy the whole way. Nose breathing or full sentences','Note the watts at that effort, that is your Zone 2 number','Your Tuesday long bout'],segs:[{n:'Zone 2',s:x.tue*60,t:'easy'}]},
  fri:{key:'fri',name:'Recovery Spin',sub:x.fri+' min very easy',steps:['Easier than Tuesday. Legs just turning','Flush, not training','Your Friday recovery bout'],segs:[{n:'Recovery',s:x.fri*60,t:'easy'}]},
- sat:{key:'sat',name:'Power Intervals',sub:'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log max watts and reps that hit target','Want 🔥 instead? Pick any Fire bout. Long day (no Brody)? Tick the hour box under Pick Your Bout'],
+ sat:{key:'sat',name:'Power Intervals',sub:'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log max watts and reps that hit target','Want 🔥 instead? Pick any Fire bout. Long day (no Brody)? Tick the hour box under Pick Your Modality'],
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
 }}
 /* Run Swap: Nike Run Club run types done on a machine. Match time and effort (1 to 10), not distance. */
