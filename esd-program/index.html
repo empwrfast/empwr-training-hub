@@ -206,6 +206,7 @@ body.focus #ctrls .row.sec{margin-top:8px}
 .dots{max-width:66vw;gap:7px}
 body.focus.running #start{display:none}body.focus.running #pause{min-height:56px;font-size:17px;font-weight:800;border:1px solid var(--line);border-radius:14px}
 body:not([data-mach=bike]) .bikeOnly{display:none!important}
+.hrTip{background:var(--card);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.45}.hrTip p{margin:0 0 4px}.hrTip ul,.hrWhere ul{margin:4px 0;padding-left:18px}.hrTip li,.hrWhere li{margin:3px 0}.hrTip .hrNo{margin:4px 0 0;color:var(--mute)}.hrWhere{font-size:13px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -256,6 +257,7 @@ body:not([data-mach=bike]) .bikeOnly{display:none!important}
     <label>Energy</label>
     <div class="chips" id="rdEn"><button data-v="1">Low</button><button data-v="2">OK</button><button data-v="3">Good</button></div>
     <p class="warn" id="rdWarn" hidden>Pain above 3. Swap to an easy recovery spin today, or skip it.</p>
+    <div class="hrTip"><p><b>Tracking heart rate?</b> Start it now so it records the whole bout.</p><ul><li><b>Apple Watch:</b> open Workout and pick <span id="hrType">Indoor Cycle</span>.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> start an activity in its app.</li><li><b>Chest strap:</b> pair it to the machine or your watch.</li></ul><p class="hrNo">No wearable? No problem. Go by feel and leave heart rate blank.</p></div>
     <div class="row" style="margin-top:12px"><button id="rdSkip">Skip</button><button class="go" id="rdGo">Go</button></div>
   </div>
   <div id="ctrls"><button class="go startBig" id="start">Start</button>
@@ -290,6 +292,7 @@ body:not([data-mach=bike]) .bikeOnly{display:none!important}
     <div><label for="f_rpmx" id="l_rpmx">Max cadence (RPM)</label><input id="f_rpmx" type="number" inputmode="numeric"></div>
     <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
     <div><label for="f_hrend">Heart rate at the end</label><input id="f_hrend" type="number" inputmode="numeric"></div>
+    <details class="how hrWhere" style="grid-column:1/-1;margin-top:0"><summary>Where do I find my heart rate?</summary><ul><li><b>Apple Watch:</b> end the workout on the watch. On your iPhone open Fitness, tap the workout, then Heart Rate. Average is listed there. For the end number, drag your finger to the far right of the graph.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> open the activity in its app. Average heart rate is on the summary. For the end number, check the last point on the graph.</li><li><b>Chest strap on the machine:</b> read both off the machine screen before it resets.</li><li><b>No wearable:</b> leave these blank. That's fine.</li></ul></details>
     <div id="repwWrap"><label for="f_repw" id="l_repw">Watts on the hard reps (about)</label><input id="f_repw" type="number" inputmode="numeric"></div>
     <div id="repspWrap"><label for="f_repsp" id="l_repsp">Speed on the hard reps (about)</label><input id="f_repsp" type="number" inputmode="decimal"></div>
     <div id="partsWrap" style="grid-column:1/-1;display:none"></div>
@@ -502,7 +505,7 @@ let pTab=null;
 function pickItems(){return [...S('pick').querySelectorAll('option')].map(o=>{const v=o.value,m=ls.get('bpMach','bike');let s,nm,sub,wk=!v.startsWith('rs:');
  if(wk){const x=sessions(wkIdx)[v];s=sysOf(v);nm='Week '+(wkIdx+1)+' · '+x.name;sub=x.sub+' · Echo Bike plan'}else{const t=v.slice(3),x=swapSession(t,m);s=sysOf(x.key);nm=x.name.replace(/ · .*$/,'');sub=x.sub}
  return {v,s,nm,sub,wk}})}
-function renderPicker(){const m=ls.get('bpMach','bike');document.body.dataset.mach=m;S('mPillTxt').textContent=MACH[m]?MACH[m].n:'Echo Bike';if(!pTab)pTab=ls.get('bpPlan',null)?'plan':cur.mach?sysOf(cur.key):'week';
+function renderPicker(){const m=ls.get('bpMach','bike');document.body.dataset.mach=m;if(S('hrType'))S('hrType').textContent={bike:'Indoor Cycle',berg:'Indoor Cycle',run:'Indoor Run',curve:'Indoor Run',road:'Outdoor Run',row:'Rower',ski:'Other',versa:'Other'}[m]||'the closest workout';S('mPillTxt').textContent=MACH[m]?MACH[m].n:'Echo Bike';if(!pTab)pTab=ls.get('bpPlan',null)?'plan':cur.mach?sysOf(cur.key):'week';
  S('mchips').innerHTML=Object.entries(MACHN).map(([k,n])=>'<button data-m="'+k+'" class="'+(k===m?'on':'')+'">'+n+'</button>').join('');
  const PL=ls.get('bpPlan',null);if(pTab==='plan'&&!PL)pTab='week';S('ptabs').innerHTML=[PL?['plan','My Plan']:['week','This Week'],['battery','🔋 Battery'],['fire','🔥 Fire'],['power','🚀 Power']].map(([k,l])=>'<button data-t="'+k+'" class="'+(k===pTab?'on':'')+'">'+l+'</button>').join('');
  if(pTab==='plan'&&PL){S('plist').innerHTML=PL.core.map((v,k)=>[v,'Bout '+(k+1)]).concat([[PL.bonus,'Bonus (only if you feel great)']]).map(([v,l])=>'<button data-v="'+esc(v)+'" class="'+(cur.key&&cur.key.startsWith('rs_'+v.slice(3)+'_')?'on':'')+'"><b>'+esc(l)+'</b><span>'+esc(planName(v))+'</span></button>').join('')+'<button id="redoPlan" style="min-height:44px"><b>Redo My Plan</b></button>';S('redoPlan').onclick=e=>{e.stopPropagation();openQuiz()};return}
