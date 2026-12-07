@@ -73,6 +73,7 @@ main{margin-top:1.5vh}
 .choose.pairs{border:0;padding:0}.pairbox{display:flex;flex-direction:column;gap:.5vh;border:.4vh dashed var(--red);border-radius:1.2vh;padding:.6vh .6vw}.choose.then{border:.4vh solid var(--fg);margin-top:1vh}.choose.then .chz{color:var(--fg)}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
 .lift.stk{grid-template-columns:1fr auto auto}.stkl{display:grid;grid-template-columns:5.5vw 1fr;align-items:center}.stkl+.stkl{margin-top:.6vh}.stkl .sn{font-family:'Bebas Neue';font-size:4.6vh;color:var(--red)}
 .stc{font-family:'Mr Dafoe';color:var(--red);font-size:9vh;line-height:1;padding:0 2vw 0 1vw;border-left:.3vh solid rgba(235,83,69,.35);align-self:stretch;display:flex;align-items:center}.stc:empty{display:none}
+.lift .lastln{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.3vh 1.6vw;margin-top:.5vh;font:600 2.2vh Montserrat,sans-serif;color:#5E6778}.lastln b{font-family:'Bebas Neue';font-weight:400;font-size:2.6vh;letter-spacing:.05em;color:var(--red)}.lastln i{font-style:normal;font-weight:800;color:#12161F}
 .orw{font-family:'Mr Dafoe';color:var(--red);text-transform:none;font-size:1.25em;margin:0 .25em;letter-spacing:0;font-weight:400}
 .or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
 /* long pages (warm-up) go two columns */
@@ -387,9 +388,9 @@ function draw(){
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
     (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}">
       <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
-      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div></div>` : `<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>` : `<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
-      <div class="scheme">${scheme(r)}</div></div>`))+
+      <div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>`))+
     `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
   el.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{ pageIdx = +d.dataset.j; draw(); });
   el.querySelectorAll('.nb').forEach(b=>b.onclick=()=>go(+b.dataset.d));
@@ -417,7 +418,7 @@ setInterval(()=>{ const d=new Date(); document.getElementById('tclk').textConten
 async function loadSession(){
   const { data, error } = await sessionRows();
   if (error || !data || !data.length){ pages = []; draw(); return null; }
-  setHeader(data[0]); if (data[0].slot !== curSlot) pageIdx = 0; curSlot = data[0].slot; curWeek = data[0].week;
+  setHeader(data[0]); if (data[0].slot !== curSlot) pageIdx = 0; curSlot = data[0].slot; curWeek = data[0].week; setTimeout(loadLast, 1500);
   pages = []; let cur = null;
   data.forEach(r=>{
     const raw = (r.intensity||'').replace(/\s+/g,' ').trim();
@@ -429,7 +430,7 @@ async function loadSession(){
   });
   pages.forEach(pg=>fillReps(pg.items));
   // LAST TIME page goes right before the lift
-  { const r = pages.findIndex(p => /^RESISTANCE/i.test(p.nm)); if (r > -1) pages.splice(r, 0, { raw: 'LAST', nm: 'LAST TIME', q: 'Your Numbers', tm: '', items: [], last: true }); }
+  // (LAST TIME page removed Dec 7: each person's last numbers now sit under each lift on the Resistance page)
   // Warm-up gets 2 pages so the text can be big: 1) foam roll + turf drills, 2) lunges, hips + crawl
   { const i = pages.findIndex(p => p.nm === 'RELEASE');
     if (i > -1) { const p = pages[i], t = r => r.tempo || '';
@@ -506,6 +507,7 @@ function introHtml(list){ const fp = list.find(r => /force\s*plate/i.test(r.exer
   document.head.appendChild(st); })();
 // LAST TIME page: who checked in on the iPad today + their top set last time on each main lift
 let __lt = null;
+const lastLn = r => { const L = __lt && __lt.byName && __lt.byName[r.exercise]; return L && L.length ? `<div class="lastln"><b>Last Time</b>${L.map(x => `<span>${x.n} <i>${x.v}</i></span>`).join('')}</div>` : ''; };
 function lastHtml(){
   if (!__lt) return '<div class="empty">Loading...</div>';
   if (!__lt.rows.length) return '<div class="empty">Check in on the iPad and your numbers from last time show up here.</div>';
@@ -519,7 +521,8 @@ async function loadLast(){ try {
   const idBy = Object.fromEntries((ex || []).map(e => [e.name, e.id]));
   const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
   const { data: ck } = await sb.from('readiness_checkins').select('member_id').in('checkin_date', days);
-  const ids = [...new Set((ck || []).map(c => c.member_id))];
+  const { data: ro } = await sb.from('class_roster').select('member_id').eq('day', d.toLocaleDateString('en-CA')).eq('slot', curSlot || '');   // the class list from the Coach Board
+  const ids = [...new Set([...(ro || []), ...(ck || [])].map(c => c.member_id))];
   let rows = [];
   if (ids.length) {
     const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
@@ -533,6 +536,9 @@ async function loadLast(){ try {
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
       vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : +b.weight} × ${b.reps}`) : '<span class="ltnew">New</span>'; }) }));
   }
+  // under each lift on the TV: first name + last number, for everyone in this class (Rich, Dec 7)
+  const byName = {}; lifts.forEach((l, i) => { byName[l.exercise] = rows.map(r => ({ n: r.name.split(' ')[0], v: r.vals[i] })).filter(x => !/ltnew/.test(x.v)); });
+  const chg = JSON.stringify(byName) !== JSON.stringify((__lt || {}).byName || {});
   // RESILIENCY (cardio) columns: last distance / cals / time, from their last logged workout
   const cp = pages.find(p => /^RESILIENCY/i.test(p.nm)), cardio = cp ? cp.items.filter(r => (r.exercise || '').trim()) : [];
   if (cardio.length) { const cv = {};
@@ -542,8 +548,8 @@ async function loadLast(){ try {
           cv[k] = c.distance ? `${+c.distance} ${c.unit || ''}`.trim() : c.cals ? `${+c.cals} cal` : c.time ? c.time : c.watts ? `${+c.watts} W` : ''; }); }); }
     lifts.push(...cardio);
     rows.forEach((r, i) => cardio.forEach(c => { const v = cv[r.id + '|' + (c.exercise || '').trim().toUpperCase()]; r.vals.push(v || '<span class="ltnew">New</span>'); })); }
-  __lt = { lifts, rows };
-  if (pages[pageIdx] && pages[pageIdx].last) draw();
+  __lt = { lifts, rows, byName };
+  if (chg && pages[pageIdx] && /^RESISTANCE/i.test(pages[pageIdx].nm)) draw();
 } catch (e) { console.log('loadLast', e); } }
 function fitLT(){ const L = document.getElementById('lifts'), T = L && L.querySelector('.lt'); if (!T) return; const W = T.parentElement; let k = 1.6; L.style.setProperty('--lk', k);
   while ((W.scrollHeight > W.clientHeight + 2 || T.scrollWidth > W.clientWidth + 2) && k > 0.4) { k -= 0.04; L.style.setProperty('--lk', k.toFixed(2)); } }
