@@ -128,6 +128,8 @@
   async function staffGate() {
     const w = await whoami();
     if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+    // the gym iPads (log + station pages) tell the hub what the gym's internet connection is, so members inside EMPWR can sign in by name
+    if (w.staff && /\/(log|station)\.html/.test(location.pathname)) sb.rpc('gym_net_seen', { p_page: location.pathname.split('/').pop() }).then(() => {}, () => {});
     if (w.error || !w.gate) return;   // device sign-in switched off: page works as before
     if (w.staff) return;
     let note = 'Type your first name. This device stays signed in after this.';
@@ -141,11 +143,41 @@
     }
   }
 
+  // Inside EMPWR (on the gym's connection): type your name, tap it, you're in. Resolves 'email' to use the email code instead.
+  function nameFlow() {
+    return new Promise(resolve => {
+      overlay('My EMPWR', 'Your Progress', "You're at EMPWR. Type your name and tap it.");
+      $('ea-s1').innerHTML = '<input id="ea-name" autocomplete="off" autocapitalize="words" placeholder="Your name"><div id="ea-list"></div><button class="ln" id="ea-mail">Use my email instead</button>';
+      const err = t => $('ea-err').textContent = t || '';
+      if (!document.getElementById('ea-css2')) { const st = document.createElement('style'); st.id = 'ea-css2';
+        st.textContent = '#ea-list{display:grid;gap:8px;margin-top:10px}#ea-list button{margin:0;background:#1C2230;border:1px solid #2C3446}'; document.head.appendChild(st); }
+      let t = null;
+      $('ea-name').oninput = e => { clearTimeout(t); const q = e.target.value.trim(); err('');
+        if (q.length < 2) { $('ea-list').innerHTML = ''; return; }
+        t = setTimeout(async () => {
+          const { data, error } = await sb.rpc('gym_member_find', { p_q: q });
+          if (error) return err('Could not search right now. Try again.');
+          $('ea-list').innerHTML = (data || []).map(r => `<button data-id="${r.id}">${r.label}</button>`).join('') || '<p>No current member by that name. Ask your coach.</p>';
+        }, 250); };
+      $('ea-list').onclick = async e => { const b = e.target.closest('button[data-id]'); if (!b) return;
+        b.disabled = true; err('');
+        const { data, error } = await sb.rpc('gym_member_login', { p_member: b.dataset.id });
+        if (error || !data || data.error) { b.disabled = false; return err(data && data.error === 'away' ? 'Name sign-in only works inside EMPWR. Use your email.' : 'That did not work. Try again.'); }
+        const r = await sb.auth.signInWithPassword({ email: data.email, password: data.pw });
+        if (r.error) { b.disabled = false; return err('That did not work. Try again.'); }
+        resolve('in'); };
+      $('ea-mail').onclick = () => resolve('email');
+      $('ea-name').focus();
+    });
+  }
+
   // Member portal: resolves with { member } or { staff } once signed in.
   async function memberStart() {
     for (;;) {
       const { data } = await sb.auth.getSession();
-      if (!data.session) await signInFlow('My EMPWR', 'Your Progress', 'Current members only. Enter the email you use with EMPWR and we\'ll send you a code.');
+      let viaName = false;
+      if (!data.session) { const g = await sb.rpc('at_gym'); if (g.data === true) viaName = (await nameFlow()) === 'in'; }
+      if (!data.session && !viaName) await signInFlow('My EMPWR', 'Your Progress', 'Current members only. Enter the email you use with EMPWR and we\'ll send you a code.');
       const w = await whoami();
       if (w.member || w.staff) { const o = $('ea'); if (o) o.remove(); return w; }
       await sb.auth.signOut();
