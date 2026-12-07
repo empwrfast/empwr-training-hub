@@ -475,6 +475,11 @@ $('readyBtn').onclick = async () => {
 document.addEventListener('change', e => { const sel = e.target.closest('.blockSel'); if (!sel || !items.length) return; pickBlock(+sel.value); loadSession(); });
 document.addEventListener('change', e => { const sel = e.target.closest('.weekSel'); if (!sel || !items.length) return; pickWeek(+sel.value); loadSession(); });
 document.addEventListener('click', e => { if (!e.target.closest('.slotBtn') || !items.length) return; pickSlot(nextSlot(items[0].slot)); loadSession(); });
+// names with a double quote (e.g. "Super Mario") break a combined name lookup, so look those up one by one (Rich, Dec 7: last weights went missing)
+async function exByName(cols, names){ names = [...new Set((names || []).filter(Boolean))]; const odd = n => /["\\]/.test(n), out = [];
+  const ok = names.filter(n => !odd(n)); if (ok.length) { const { data } = await sb.from('exercises').select(cols).in('name', ok); out.push(...(data || [])); }
+  for (const n of names.filter(odd)) { const { data } = await sb.from('exercises').select(cols).eq('name', n).limit(1); out.push(...(data || [])); }
+  return { data: out }; }
 async function loadSession(){
   const { data } = await sessionRows();
   items = data || [];
@@ -490,7 +495,7 @@ async function loadSession(){
 
   // previous weights + PRs for these exercises
   optId = {}; const optNames = items.flatMap(i => (optsOf(i) || []).map(o => o.name));
-  const { data: exIds } = await sb.from('exercises').select('id,name').in('name', [...items.map(i=>i.exercise), ...optNames]);
+  const { data: exIds } = await exByName('id,name', [...items.map(i=>i.exercise), ...optNames]);
   const idByName = Object.fromEntries((exIds||[]).map(e=>[e.name,e.id]));
   (exIds||[]).forEach(e => optId[e.name.trim().toUpperCase()] = e.id);
   items.forEach(i => i.exercise_id = idByName[i.exercise]);
