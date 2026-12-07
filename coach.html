@@ -475,6 +475,11 @@ function cardioRow(p, it, mach){ const prog = new Set((CARDIO_OPTS.length ? CARD
     <div class="cgrid"><label class="cf">Machine<select data-c="machine">${[...(mach ? [] : [['', 'As Programmed']]), ...MACHINES.map(([m]) => [m, m])].map(([v, l]) => `<option value="${v}"${v === mach ? ' selected' : ''}>${l}${v && prog.has(v) ? ' (Programmed)' : ''}</option>`).join('')}</select></label>${f('time', WORKT(it.exercise) ? '4:00' : 'min:sec', WORKT(it.exercise) ? 'Work Time' : 'Time')}<label class="cf">Distance<span style="display:flex;gap:4px"><input type="number" inputmode="decimal" placeholder="0" data-c="distance"><select data-c="unit">${['m','km','mi','ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>${extra}</div>${noteBox()}</div>`; }
 const isLift = it => it.sets && !/^(RELEASE|REACTIVE|RUN|RESILIENCY)/i.test((it.intensity || '').trim()) && !/^(COACH|FOAM|SET|TURF|FLOOR)$/.test(it.tempo || '');
 
+// names with a double quote (e.g. "Super Mario") break a combined name lookup, so look those up one by one (Rich, Dec 7: last weights went missing)
+async function exByName(cols, names){ names = [...new Set((names || []).filter(Boolean))]; const odd = n => /["\\]/.test(n), out = [];
+  const ok = names.filter(n => !odd(n)); if (ok.length) { const { data } = await sb.from('exercises').select(cols).in('name', ok); out.push(...(data || [])); }
+  for (const n of names.filter(odd)) { const { data } = await sb.from('exercises').select(cols).eq('name', n).limit(1); out.push(...(data || [])); }
+  return { data: out }; }
 async function load(){
   WL = {};
   $('startBtn').disabled = true; $('startBtn').textContent = 'Loading...';
@@ -494,7 +499,7 @@ async function load(){
   const exBy = Object.fromEntries(LIB.map(e => [e.name, e]));
   items.forEach(i => { const e = exBy[i.exercise]; i.exercise_id = e && e.id; i.family_id = e && e.family_id; });
   const miss = items.filter(i => !i.exercise_id && i.exercise).map(i => i.exercise);
-  if (miss.length) { const { data: ex } = await sb.from('exercises').select('id,name,family_id').in('name', miss);
+  if (miss.length) { const { data: ex } = await exByName('id,name,family_id', miss);
     const by = Object.fromEntries((ex || []).map(e => [e.name, e])); items.forEach(i => { if (!i.exercise_id && by[i.exercise]) { i.exercise_id = by[i.exercise].id; i.family_id = by[i.exercise].family_id; } }); }
   const ids = items.map(i => i.exercise_id).filter(Boolean);
   last = {}; await loadHist(picked.map(p => p.id));
