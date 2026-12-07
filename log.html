@@ -109,6 +109,10 @@ body{max-width:900px}
 #ppl button{font-family:'Bebas Neue';font-size:20px;letter-spacing:.04em;padding:9px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 #ppl button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 #ppl button.add{border-style:dashed;color:var(--mute)}
+#ppl{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0;align-items:center}
+#ppl .swh{font:600 12px Montserrat,sans-serif;color:var(--mute);margin-left:auto}
+#stepSession.slL{animation:slL .22s ease-out}#stepSession.slR{animation:slR .22s ease-out}
+@keyframes slL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}@keyframes slR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
 </style></head>
 <body>
 <header>
@@ -691,8 +695,17 @@ function addPerson(){ parkCur(); $('search').value = ''; $('results').innerHTML 
 function donePerson(){ if (curP >= 0) PPL.splice(curP, 1); curP = -1; $('stepSession').innerHTML = SESS_TPL;
   if (PPL.length) restoreP(0); else location.reload(); }
 function drawPpl(){ const el = $('ppl'); el.classList.toggle('hidden', !PPL.length);
-  el.innerHTML = PPL.map((p, i) => `<button data-p="${i}" class="${i === curP ? 'on' : ''}">${p.member.first}</button>`).join('') + '<button class="add" data-add="1">+ Add Person</button>';
+  el.innerHTML = PPL.map((p, i) => `<button data-p="${i}" class="${i === curP ? 'on' : ''}">${p.member.first}</button>`).join('') + '<button class="add" data-add="1">+ Add Person</button>' + (PPL.length > 1 && curP >= 0 ? '<span class="swh">Swipe ‹ › To Switch</span>' : '');
   el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => restoreP(+b.dataset.p)); el.querySelector('[data-add]').onclick = addPerson; }
+
+// swipe left / right on the session to flip between the people logging on this iPad (Rich, Dec 7)
+(() => { let x0 = null, y0 = 0, t0 = 0;
+  const skip = el => el.closest('input,select,textarea,#tabs,.optp,.pills,.swp,.chz,.chips,[data-noswipe]');
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = (e.touches.length === 1 && curP >= 0 && PPL.length > 1 && !$('stepSession').classList.contains('hidden') && !skip(e.target)) ? t.clientX : null; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+  document.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - t0 > 700) return;
+    const n = PPL.length, to = (curP + (dx < 0 ? 1 : -1) + n) % n, sec = $('stepSession');
+    PPL[curP].y = scrollY; restoreP(to); scrollTo(0, PPL[to].y || 0); sec.classList.remove('slL', 'slR'); void sec.offsetWidth; sec.classList.add(dx < 0 ? 'slL' : 'slR'); }, { passive: true }); })();
 
 // done sets: once the member touches a set (types, taps − / +, or Autofill) and it has reps plus a weight (or BW), the row goes dark so it's clear it's logged
 function markDone(){ document.querySelectorAll('.set').forEach(b => { const w = b.querySelector('[data-w]'), r = b.querySelector('[data-r]'), r2 = b.querySelector('[data-r2]'); if (!w || !r) return;
