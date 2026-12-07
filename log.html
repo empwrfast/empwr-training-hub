@@ -817,10 +817,11 @@ document.addEventListener('click', e => { const c = e.target.closest('.ex.pcol')
   setTimeout(pickSyncL, 60); }, true);
 document.addEventListener('input', () => setTimeout(pickSyncL, 0));
 </script><script>
-// Weight chips (Rich, Dec 2026): weight boxes are tap-only. Tap a box, pick a chip (10 to 100 by 5, More for heavier).
+// Number pad (Rich, Dec 7 2026): tap a weight or reps box and a calculator-style pad pops up (no chips, no full keyboard). Notes still get the normal keyboard.
 // The box itself still holds the number, so saving, Apply To All and last-time all work the same.
 (function(){
-  const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww], input[data-w][title="Band Size"], input[data-w][placeholder="Band"]';
+  const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww], input[data-w][title="Band Size"], input[data-w][placeholder="Band"], input[data-r], input[data-r2]';
+  const isReps = el => el.hasAttribute('data-r') || el.hasAttribute('data-r2');
   const isBand = el => el.title === 'Band Size' || el.placeholder === 'Band';
   const css = document.createElement('style');
   css.textContent = `
@@ -834,7 +835,18 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   #wchips .g button{font-family:'Bebas Neue';font-size:26px;letter-spacing:.03em;padding:12px 0;border-radius:10px;border:1px solid #2C3446;background:#1C2230;color:#fff;cursor:pointer;width:auto}
   #wchips .g button.on{background:#EB5345;border-color:#EB5345}
   #wchips .g button.sp{font-size:18px;color:#9AA3B2}
-  #wchips .g button.lt{border-color:#EB5345;color:#EB5345}`;
+  #wchips .g button.lt{border-color:#EB5345;color:#EB5345}
+  #wchips .sh.pad{max-width:400px}
+  #wchips .disp{font-family:'Bebas Neue';font-size:58px;letter-spacing:.03em;text-align:right;background:#1C2230;border-radius:12px;padding:6px 16px;margin-bottom:10px;min-height:70px}
+  #wchips .disp small{font-size:22px;color:#9AA3B2;margin-left:6px}
+  #wchips .qk{display:flex;gap:8px;margin-bottom:8px}#wchips .qk button{flex:1;font-family:'Bebas Neue';font-size:22px;padding:10px 0;border-radius:10px;border:1px solid #2C3446;background:#12161F;color:#fff;cursor:pointer}
+  #wchips .qk button.lt{border-color:#EB5345;color:#EB5345}
+  #wchips .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #wchips .kp button{font-family:'Bebas Neue';font-size:34px;padding:12px 0;border-radius:12px;border:0;background:#2C3446;color:#fff;cursor:pointer;touch-action:manipulation}
+  #wchips .kp button:active,#wchips .qk button:active{background:#EB5345}
+  #wchips .ft{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  #wchips .ft button{font-family:'Bebas Neue';font-size:26px;padding:12px 0;border-radius:12px;border:0;background:#EB5345;color:#fff;cursor:pointer}
+  #wchips .ft button.sec{background:#1C2230;border:1px solid #2C3446}`;
   document.head.appendChild(css);
   const DESK = !(navigator.maxTouchPoints > 0) && !('ontouchstart' in window) && matchMedia('(pointer:fine)').matches;   // laptop: plain typing, no chips (Rich, Dec 4)
   const lock = el => { if ((DESK && !isBand(el)) || el.dataset.chip) return; el.dataset.chip = '1'; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('wchip-in'); };
@@ -854,25 +866,37 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
         if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
     }
-    const kg = !!el.closest('[data-kg="1"]');
-    const draw = () => { const vals = []; if (kg) vals.push(...KGV); else for (let v = 10; v <= hi; v += 5) vals.push(String(v));
-      const g = [bw ? '<button data-v="0" class="sp">BW</button>' : '', last && !vals.includes(last) ? `<button data-v="${last}" class="lt">${last}</button>` : '',
-        ...vals.map(v => `<button data-v="${v}" class="${v === cur ? 'on' : v === last ? 'lt' : ''}">${v}</button>`),
-        !kg && hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
-      box.querySelector('.g').innerHTML = g; };
+    // number pad like a calculator (Rich, Dec 7): no chips, no full keyboard
+    const kg = !!el.closest('[data-kg="1"]'), reps = isReps(el), step = reps ? 1 : kg ? 2 : 5;
+    const lastV = reps ? (/^\d+$/.test(el.placeholder || '') ? el.placeholder : '') : last;
+    let v = cur, fresh = true;
     const box = document.createElement('div'); box.id = 'wchips';
-    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (${kg ? 'kg' : 'lb'})</b><span><button data-type="1" style="color:#fff">⌨ Type It</button><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
+    box.innerHTML = `<div class="sh pad"><div class="hd"><b>${reps ? 'Reps' : 'Weight (' + (kg ? 'kg' : 'lb') + ')'}</b><button data-x="1">Close</button></div>
+      <div class="disp"></div>
+      <div class="qk">${!reps && bw ? '<button data-q="bw">BW</button>' : ''}${lastV ? `<button data-q="last" class="lt">Last ${lastV}</button>` : ''}<button data-q="-">− ${step}</button><button data-q="+">+ ${step}</button></div>
+      <div class="kp">${[1,2,3,4,5,6,7,8,9, reps ? '' : '.', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button data-k="${k}">${k}</button>`).join('')}</div>
+      <div class="ft"><button data-clr="1" class="sec">Clear</button><button data-next="1">Next ▸</button></div></div>`;
+    const show = () => { box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : (v === '0' && !reps ? 'BW' : v)) + `<small>${reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`; set(el, v); };
+    const fields = () => [...document.querySelectorAll(SEL)].filter(x => x.offsetParent && !isBand(x));
     box.addEventListener('click', e => { const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.x)) return box.remove();
       if (!b) return;
-      if (b.dataset.type) { box.remove(); return typeIn(el, ''); }
-      if (b.dataset.more) { hi = Math.min(300, hi + 100); return draw(); }
-      if (b.dataset.clr) { set(el, ''); return box.remove(); }
-      if (b.dataset.v != null) { set(el, b.dataset.v); box.remove(); } });
-    document.getElementById('wchips')?.remove(); document.body.appendChild(box); draw();
-    // start typing a number while the chips are open: switch to typing
+      if (b.dataset.k != null) { const k = b.dataset.k;
+        if (k === '⌫') { v = fresh ? '' : v.slice(0, -1); fresh = false; }
+        else { if (fresh) v = ''; fresh = false; if (k === '.' && v.includes('.')) return; if (v.replace('.', '').length >= 5) return; v = (v === '0' && k !== '.') ? k : v + k; }
+        return show(); }
+      if (b.dataset.q) { fresh = false; const n = parseFloat(v) || 0;
+        if (b.dataset.q === 'bw') v = '0'; else if (b.dataset.q === 'last') v = lastV;
+        else v = String(Math.max(0, Math.round((n + (b.dataset.q === '+' ? step : -step)) * 10) / 10));
+        return show(); }
+      if (b.dataset.clr) { v = ''; fresh = false; return show(); }
+      if (b.dataset.next) { box.remove(); const F = fields(), i = F.indexOf(el), nx = F[i + 1]; if (nx) { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => open(nx), 120); } } });
+    document.getElementById('wchips')?.remove(); document.body.appendChild(box); box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : v) + `<small>${reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`;
+    // a hardware keyboard still works while the pad is open
     const kd = e => { if (!document.body.contains(box)) return document.removeEventListener('keydown', kd, true);
-      if (/^[0-9.]$/.test(e.key)) { e.preventDefault(); box.remove(); document.removeEventListener('keydown', kd, true); typeIn(el, e.key); }
+      const m = /^[0-9.]$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : null;
+      if (m) { e.preventDefault(); const kb = box.querySelector(`[data-k="${m}"]`); if (kb) kb.click(); }
+      else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); box.querySelector('[data-next]').click(); }
       else if (e.key === 'Escape') { box.remove(); document.removeEventListener('keydown', kd, true); } };
     document.addEventListener('keydown', kd, true);
   }
