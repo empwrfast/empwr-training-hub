@@ -307,9 +307,11 @@ document.addEventListener('change', async e => { const sel = e.target.closest('.
 document.addEventListener('change', async e => { const sel = e.target.closest('.blockSel'); if (!sel) return;
   if (items.length && !confirm('Switch programs? Numbers you have not saved will be cleared.')) { sel.value = curBlock; return; }
   pickBlock(+sel.value); const { data } = await sessionRows(); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
+// switching weeks keeps every number already typed: they move over to the new week's board (Rich, Dec 7)
 document.addEventListener('change', async e => { const sel = e.target.closest('.weekSel'); if (!sel) return; const w = +sel.value;
-  if (items.length && !confirm('Switch to Week ' + w + '? Numbers you have not saved will be cleared.')) { sel.value = (items[0] || {}).week; return; }
-  pickWeek(w); const { data } = await sessionRows(); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
+  let keep = null; if (items.length) { saveDraft(true); try { keep = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) {} }
+  pickWeek(w); const { data } = await sessionRows(); if (data && data[0]) setHeader(data[0]);
+  if (items.length) { await load(); if (keep && (keep.picked || []).length) { await applyDraft(keep); saveDraft(true); } } });
 function setHeader(r){ const t = (r.title || '').trim(), ph = (t.match(/\[\s*(phase\s*\d+)\s*\]/i) || [])[1] || '';
   $('phase').textContent = ph ? tc(ph.toUpperCase()).replace(/\s+/, ' ') : ''; $('aim').textContent = tc(t.split('--').pop().replace(/\[.*?\]/g, '').trim());
   const d = new Date(); $('dt').innerHTML = `${d.toLocaleDateString('en-CA', { weekday: 'long' })} · ${d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }).replace(/\./g, '')} · ${blockSel()}${weekSel(r.week)} · ${slotBtn(pickedSlot() === 'open' ? 'open' : r.slot)}`; curSlot = pickedSlot() === 'open' ? 'open' : r.slot;
