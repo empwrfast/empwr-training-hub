@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=vol1"></script>
+<script src="fw.js?v=vol2"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -388,7 +388,7 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
   const r = md.bw ? '' : (parseInt(repsOf(it)) || '');
   const base = mx ? (it.max_base || MAX_BASE) : MAX_BASE, rg = maxRange(it, base);
   const rAt = s => md.bw ? '' : !mx ? r : s < n - 1 ? base : '';
-  const box = s => setBox(s + 1, w(s), rAt(s), md).replace(mx && s === n - 1 ? /placeholder="reps"/g : /$^/, it.max_30 ? 'placeholder="30s"' : `placeholder="${rg[0]}-${rg[1]}" data-min="${rg[0]}"`);
+  const box = s => setBox(s + 1, w(s), rAt(s), md).replace(mx && s === n - 1 ? /placeholder="reps"/g : /$^/, it.max_30 ? 'placeholder="30s"' : `placeholder="${rg[0]}-${rg[1]}" data-min="${rg[0]}"`).replace(ISO_RX.test(it.exercise || '') ? /placeholder="reps"/g : /$^/, 'placeholder="sec"');   // ISO / HOLD = seconds (Rich, Dec 8)
   return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw)}</small>${sugHtml(p, it, L, md, mx)}</div>
     <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it)}${KBX.test(it.exercise || '') ? kgTog() : ''}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 // Echo Bike Sprint = max watts, Ski Erg = time per rep. One box per set, no reps.
