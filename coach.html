@@ -4,7 +4,7 @@
 <title>EMPWR Coach Board</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=band3"></script>
+<script src="fw.js?v=vol1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -400,9 +400,9 @@ let RD = {};   // RD[member] = today's readiness rule from their iPad check-in (
 async function loadReady(ids){ const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
   const [{ data: ck }, { data: rr }] = await Promise.all([sb.from('readiness_checkins').select('*').in('member_id', ids).in('checkin_date', days), sb.from('readiness_rules').select('*')]);
   (ck || []).forEach(c => { const r = (rr || []).find(x => c.score >= x.min_score && c.score <= x.max_score); if (r) RD[c.member_id] = r; }); }
-const sugHtml = (p, it, L, md, mx) => { const rd = RD[p.id], pct = rd ? rd.load_pct / 100 : 1, sw = mx || md.bw ? 0 : startW(L, repsOf(it), pct);
+const sugHtml = (p, it, L, md, mx) => { const rd = RD[p.id], pct = rd ? rd.load_pct / 100 : 1, sw = mx || md.bw ? 0 : startW(L, repsOf(it), pct, it.sets);
   return (rd ? `<small style="color:${RCOL[rd.label] || 'inherit'};font-weight:700">Feels ${rd.label}${rd.load_pct < 100 ? `, ${100 - rd.load_pct}% lighter` : ''}</small>` : '')
-    + (sw ? `<small style="color:var(--fg);font-weight:700">Start: ${sw} lb${progHit(L, repsOf(it)) ? ' (+5)' : ''}</small>` : ''); };
+    + (sw ? `<small style="color:var(--fg);font-weight:700">Start: ${sw} lb${progHit(L, repsOf(it), it.sets) ? ' (+5)' : ''}</small>` : ''); };
 async function loadHist(memberIds){ try { await loadReady(memberIds); } catch (e) {} const ids = [...new Set(items.flatMap(i => [i.exercise_id, ...(optsOf(i) || []).map(o => o.id)]).filter(Boolean))]; if (!ids.length || !memberIds.length) return;
   const { data: hist } = await sb.from('set_logs').select('member_id,exercise_id,set_number,weight,reps,workout_log_id,created_at')
     .in('member_id', memberIds).in('exercise_id', ids).order('created_at', { ascending: false }).limit(3000);
