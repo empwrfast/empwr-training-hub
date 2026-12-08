@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=band3"></script>
+<script src="fw.js?v=vol1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -603,7 +603,7 @@ async function loadSession(){
     const nSets = Math.max(1, it.sets || 3);
     const base = it.max_base || MAX_BASE, mr = maxRule(it, base), w1 = wk1Max[exIdOf(it, 0)], rg = maxRange(it, base);
     const mult = /\de\b/i.test(repsOf(it)) || (mr && /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|\bSL\b|\bSA\b|EACH SIDE/i.test(it.exercise)) ? 2 : 1;
-    const hit = !mr && !md.bw && L && progHit(L.sets, repsOf(it)), sw = !mr && !md.bw && L ? startW(L.sets, repsOf(it), pct) : 0;
+    const hit = !mr && !md.bw && L && progHit(L.sets, repsOf(it), nSets), sw = !mr && !md.bw && L ? startW(L.sets, repsOf(it), pct, nSets) : 0;
     const wFor = s => { if (mr && w1) return it.max_30 && s === nSets-1 ? Math.max(0, w1 - 10) : w1; if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && x.weight ? (isInertia(x.weight) ? +x.weight : round5((+x.weight + (hit ? 5 : 0))*pct)) : ''; };
     // like the Coach Board (Rich, Dec 7): last time's weight sits in each box in grey, tap Same As Last to drop them in
     const lastW = s => { if (mr && w1) return wFor(s); if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && +x.weight ? +x.weight : ''; };
