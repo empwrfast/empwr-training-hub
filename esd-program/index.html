@@ -272,6 +272,18 @@ body[data-tab=train] .hero .mpill{margin:0;background:rgba(255,255,255,.08);bord
 .sysDef{margin:2px 0 8px;font-size:13px;line-height:1.4}
 body[data-tab=train] header .logo{visibility:hidden}
 .plist .sysDef{padding:12px 16px 0}
+
+/* clean header (no panel) */
+body[data-tab=train] .hero{background:none!important;box-shadow:none!important;color:var(--ink)!important;padding:0!important;border-radius:0!important;text-align:left!important;margin:0 0 14px!important;overflow:visible!important}
+body[data-tab=train] .hero::before{display:none!important}
+body[data-tab=train] .hLogo{display:none!important;animation:none!important}
+body[data-tab=train] header .logo{visibility:visible!important}
+body[data-tab=train] .hero h1{color:var(--ink)!important;font-size:40px!important;letter-spacing:.02em!important;opacity:1!important;margin:0!important}
+body[data-tab=train] .hero .script{display:block!important}
+body[data-tab=train] .hBar{display:flex!important;transform:none!important;justify-content:flex-start!important;max-width:none!important;gap:3px!important;margin:10px 0 4px!important}
+.hBar i{height:4px!important;border-radius:2px!important;background:var(--line)!important;box-shadow:none!important}.hBar i.on{background:var(--red)!important}
+body[data-tab=train] .hLvl{color:var(--mute)!important;margin:0 0 12px!important;font-size:12px!important}.hLvl b{color:var(--ink)!important}
+body[data-tab=train] .hero .mpill{background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important}
 </style>
 </head>
 <body>
