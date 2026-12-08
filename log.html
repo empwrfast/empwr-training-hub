@@ -4,7 +4,7 @@
 <title>EMPWR Log Your Lift</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=vol1"></script>
+<script src="fw.js?v=vol2"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -337,7 +337,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.optp butt
   card.querySelectorAll('.set').forEach((r, s) => { const w = r.querySelector('[data-w]'), x = L && (L.sets[s] || L.sets[L.sets.length-1]);
     w.placeholder = md.bw ? 'BW' : 'lb'; w.value = x && +x.weight ? (isInertia(x.weight) ? wCombo(x.weight) : round5(x.weight*(rule.load_pct/100))) : '';
     if (md.bw) r.querySelectorAll('[data-r],[data-r2]').forEach(i => i.value = ''); });
-  const sg = card.querySelector('.lastln'); if (sg) sg.textContent = L ? `Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}`).join(' · ')}` : 'First time logging this one. Pick a weight you can own.';
+  const sg = card.querySelector('.lastln'); if (sg) sg.textContent = L ? `Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${ISO_RX.test(card.querySelector('.exn,.nm')?.textContent || it.exercise || '') ? 's' : ''}`).join(' · ')}` : 'First time logging this one. Pick a weight you can own.';
   updVol(); });
 // remove a set added by accident
 document.addEventListener('click', e => { const x = e.target.closest('.set .xs'); if (!x) return; const card = x.closest('.ex'); x.closest('.set').remove();
@@ -362,7 +362,8 @@ document.addEventListener('click', e => { const b = e.target.closest('.fill'); i
   const ins = [...card.querySelectorAll('.set [data-' + k + ']')]; if (!ins.length || !ins[0].value) return; ins.forEach(i => i.value = ins[0].value); updVol(); });
 // rep steppers: tap − / + to do less or more than the target
 document.addEventListener('click', e => { const b = e.target.closest('.rm,.rp'); if (!b) return; const i = b.parentElement.querySelector('[data-r],[data-r2]');
-  i.value = Math.max(0, (parseInt(i.value) || 0) + (b.classList.contains('rp') ? 1 : -1)); updVol(); });
+  const st = b.closest('.iso') ? 5 : 1;   // seconds go up / down by 5
+  i.value = Math.max(0, (parseInt(i.value) || 0) + (b.classList.contains('rp') ? st : -st)); updVol(); });
 // extra working set: copies the last set's weight and reps
 document.addEventListener('click',e=>{ const b=e.target.closest('.addset'); if(!b) return; const rows=b.parentElement.querySelectorAll('.set'), lastRow=rows[rows.length-1];
   if (!lastRow) return; const c = lastRow.cloneNode(true), src = lastRow.querySelectorAll('input'); c.querySelectorAll('input').forEach((x,i) => x.value = src[i].value);
@@ -608,14 +609,15 @@ async function loadSession(){
     // like the Coach Board (Rich, Dec 7): last time's weight sits in each box in grey, tap Same As Last to drop them in
     const lastW = s => { if (mr && w1) return wFor(s); if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && +x.weight ? +x.weight : ''; };
     const rFor = s => { if (md.bw) return ''; if (mr) { if (s === nSets-1) return ''; return base; } return parseInt(repsOf(it))||''; };
-    return `<div class="card ex${gapSet.has(idx)?' gap':''}${md.sides ? ' sd' : ''}" data-idx="${idx}" data-o="0" data-mult="${mult}" data-prev="${L ? L.sets.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0)*mult : 0}">${head}
+    const isoN = ISO_RX.test(it.exercise || '');
+    return `<div class="card ex${gapSet.has(idx)?' gap':''}${md.sides ? ' sd' : ''}${isoN ? ' iso' : ''}" data-idx="${idx}" data-o="0" data-mult="${mult}" data-prev="${L ? L.sets.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0)*mult : 0}">${head}
       ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw && CHIN.test(o.name)) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise) : ''}${lift && KBX.test(it.exercise || '') ? kgTog() : ''}
-      <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}`).join(' · ')}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
+      <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${isoN ? 's' : ''}`).join(' · ')}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
         ${p.heaviest?`<br>PRs: heaviest ${p.heaviest} | est. 5RM ${p.est_5rm||'-'} | best volume ${p.session_volume||'-'}`:''}</div>
-      ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) ${L || (mr && w1) ? '<button class="fill" data-c="last">Same As Last</button>' : ''}<button class="fill" data-c="w">Autofill ↓</button></span><span>Reps${repsOf(it) ? ` · Target <b>${repsOf(it)}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
+      ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) ${L || (mr && w1) ? '<button class="fill" data-c="last">Same As Last</button>' : ''}<button class="fill" data-c="w">Autofill ↓</button></span><span>${isoN ? 'Seconds' : 'Reps'}${repsOf(it) ? ` · Target <b>${repsOf(it)}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
         <input type="number" inputmode="decimal" placeholder="${lastW(s) || (md.bw ? 'BW' : 'lb')}" value="" data-w>
-        <div class="rbox"><div class="rstep"><span class="sl">L</span><button class="rm" aria-label="One less rep">−</button><input type="number" inputmode="numeric" placeholder="${mr && s === nSets-1 ? (it.max_30 ? 'max 30s' : `max ${rg[0]}-${rg[1]}`) : 'reps'}" value="${rFor(s)}" data-r><button class="rp" aria-label="One more rep">+</button></div>
-        <div class="rstep r2"><span class="sl">R</span><button class="rm" aria-label="One less rep">−</button><input type="number" inputmode="numeric" placeholder="${mr && s === nSets-1 ? (it.max_30 ? 'max 30s' : `max ${rg[0]}-${rg[1]}`) : 'reps'}" value="${rFor(s)}" data-r2><button class="rp" aria-label="One more rep">+</button></div></div></div>`).join('')}
+        <div class="rbox"><div class="rstep"><span class="sl">L</span><button class="rm" aria-label="One less rep">−</button><input type="number" inputmode="numeric" placeholder="${mr && s === nSets-1 ? (it.max_30 ? 'max 30s' : `max ${rg[0]}-${rg[1]}`) : (isoN ? 'sec' : 'reps')}" value="${rFor(s)}" data-r><button class="rp" aria-label="One more rep">+</button></div>
+        <div class="rstep r2"><span class="sl">R</span><button class="rm" aria-label="One less rep">−</button><input type="number" inputmode="numeric" placeholder="${mr && s === nSets-1 ? (it.max_30 ? 'max 30s' : `max ${rg[0]}-${rg[1]}`) : (isoN ? 'sec' : 'reps')}" value="${rFor(s)}" data-r2><button class="rp" aria-label="One more rep">+</button></div></div></div>`).join('')}
       ${!lift ? '' : '<div class="vol" data-vol></div><button class="addset">+ Add A Set</button><button class="swapb">⇄ Swap Exercise</button>'}
       <input type="text" class="exnote" placeholder="Setup Note: Handle, Machine, Seat... (optional)" maxlength="140" value="${(lastNote[it.exercise_id]||'').replace(/"/g,'&quot;')}" data-note>
     </div>`; };
@@ -875,16 +877,16 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
     }
     // number pad like a calculator (Rich, Dec 7): no chips, no full keyboard
-    const kg = !!el.closest('[data-kg="1"]'), reps = isReps(el), step = reps ? 1 : kg ? 2 : 5;
+    const kg = !!el.closest('[data-kg="1"]'), reps = isReps(el), iso = reps && !!el.closest('.iso'), step = iso ? 5 : reps ? 1 : kg ? 2 : 5;
     const lastV = reps ? (/^\d+$/.test(el.placeholder || '') ? el.placeholder : '') : last;
     let v = cur, fresh = true;
     const box = document.createElement('div'); box.id = 'wchips';
-    box.innerHTML = `<div class="sh pad"><div class="hd"><b>${reps ? 'Reps' : 'Weight (' + (kg ? 'kg' : 'lb') + ')'}</b><button data-x="1">Close</button></div>
+    box.innerHTML = `<div class="sh pad"><div class="hd"><b>${iso ? 'Seconds' : reps ? 'Reps' : 'Weight (' + (kg ? 'kg' : 'lb') + ')'}</b><button data-x="1">Close</button></div>
       <div class="disp"></div>
       <div class="qk">${!reps && bw ? '<button data-q="bw">BW</button>' : ''}${lastV ? `<button data-q="last" class="lt">Last ${lastV}</button>` : ''}<button data-q="-">− ${step}</button><button data-q="+">+ ${step}</button></div>
       <div class="kp">${[1,2,3,4,5,6,7,8,9, reps ? '' : '.', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button data-k="${k}">${k}</button>`).join('')}</div>
       <div class="ft"><button data-clr="1" class="sec">Clear</button><button data-next="1">Next ▸</button></div></div>`;
-    const show = () => { box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : (v === '0' && !reps ? 'BW' : v)) + `<small>${reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`; set(el, v); };
+    const show = () => { box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : (v === '0' && !reps ? 'BW' : v)) + `<small>${iso ? 'sec' : reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`; set(el, v); };
     const fields = () => [...document.querySelectorAll(SEL)].filter(x => x.offsetParent && !isBand(x));
     box.addEventListener('click', e => { const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.x)) return box.remove();
@@ -899,7 +901,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
         return show(); }
       if (b.dataset.clr) { v = ''; fresh = false; return show(); }
       if (b.dataset.next) { box.remove(); const F = fields(), i = F.indexOf(el), nx = F[i + 1]; if (nx) { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => open(nx), 120); } } });
-    document.getElementById('wchips')?.remove(); document.body.appendChild(box); box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : v) + `<small>${reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`;
+    document.getElementById('wchips')?.remove(); document.body.appendChild(box); box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : v) + `<small>${iso ? 'sec' : reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`;
     // a hardware keyboard still works while the pad is open
     const kd = e => { if (!document.body.contains(box)) return document.removeEventListener('keydown', kd, true);
       const m = /^[0-9.]$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : null;
