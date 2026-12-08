@@ -252,6 +252,7 @@ body.focus #skipWu{display:none!important}
 #knob{display:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));transition:r .15s}
 body.focus .ring{touch-action:none;cursor:grab}.ring.drag #knob{r:9}.ring.drag{cursor:grabbing}
 #fEnd{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
+.fTot small{font-size:16px;color:var(--mute);letter-spacing:.3px}
 </style>
 </head>
 <body>
@@ -679,7 +680,7 @@ function qLbl(){const sg=segs[i];if(!sg)return 'End';if(sg.t==='work'&&sg.r)retu
 function qUnits(){const m=cur.mach||ls.get('bpMach','bike');return SPDT.has(m)?['Speed','HR']:cu(m)==='SPM'?['Watts','SPM']:['Watts','RPM']}
 function setIx(){const w=segs.filter(x=>x.t==='work'&&x.r);const tot=w.filter(x=>x.r===1).length;let cs=0,cr=0,of=0;for(let k=0;k<=Math.min(i,segs.length-1);k++){const x=segs[k];if(x.t==='work'&&x.r){if(x.r===1)cs++;cr=x.r;of=x.of}}return{tot,cs,cr,of}}
 function focusDraw(){if(!document.body.classList.contains('focus'))return;const sg=segs[i],X=setIx(),work=sg&&sg.t==='work';
- const rem=segs.slice(i+1).reduce((a,b)=>a+b.s,0)+(sg?left:0);S('fTot').textContent=fmt(rem);S('fEnd').textContent='Done at '+new Date(Date.now()+rem*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});knobDraw();
+ const rem=segs.slice(i+1).reduce((a,b)=>a+b.s,0)+(sg?left:0);S('fTot').innerHTML=fmt(elapsedNow())+'<small> / '+fmt(segTot())+'</small>';S('fEnd').textContent='Done at '+new Date(Date.now()+rem*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});knobDraw();
  S('fSets').innerHTML=X.tot>1?Array.from({length:X.tot},(_,k)=>'<i class="'+(k+1<X.cs?'d':k+1===X.cs?'c':'')+'"></i>').join(''):'';
  const n=X.of||(segs.find(x=>x.of)||{}).of||0;const cr=X.cr;
  S('fReps').innerHTML=n?Array.from({length:n},(_,k)=>{const done=k+1<cr||(k+1===cr&&!work);return '<i class="'+(done?'d':k+1===cr&&work?'c':'')+'"></i>'}).join(''):'';
