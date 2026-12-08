@@ -243,6 +243,15 @@ body:not(.armed):not(.focus):not(.testMode) .timer{display:none}
 
 .mpL{display:grid;gap:8px;margin:6px 0 10px}.mpI{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;min-height:60px}.mpI span{font-size:11px;font-weight:700;color:var(--mute)}.mpI b{font-size:14px}.mpI.bon{border-style:dashed}
 .mpI b{font-size:15px;font-weight:700}.mpI em{font-style:normal;font-size:13px;color:var(--mute);font-weight:500}
+
+.ffRow{display:none;grid-template-columns:repeat(4,1fr);gap:6px}.ffRow button{min-height:40px;padding:0 4px;font-size:13px;font-weight:700}
+body.focus .ffRow{display:grid}
+#fReps i{cursor:pointer}
+body.focus #skipWu{display:none!important}
+
+#knob{display:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));transition:r .15s}
+body.focus .ring{touch-action:none;cursor:grab}.ring.drag #knob{r:9}.ring.drag{cursor:grabbing}
+#fEnd{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -284,9 +293,9 @@ body:not(.armed):not(.focus):not(.testMode) .timer{display:none}
 
 <section class="card timer" data-tab="train">
   <div class="testBar"><h2>Peak Watts Test</h2><p style="margin:4px 0 0;opacity:.8">Warm up, then 3 all out 6 sec sprints. Watch your max watts.</p></div>
-  <div class="fHead" id="fHead"><div class="fL"><div class="dots" id="fSets"></div><div class="dots rp" id="fReps"></div><p class="fTxt" id="fTxt"></p></div><div class="fR"><p class="fTot" id="fTot"></p><p class="fTl">left in bout</p><button class="fX" id="fX" type="button" aria-label="Show full page">Show Page</button></div></div>
+  <div class="fHead" id="fHead"><div class="fL"><div class="dots" id="fSets"></div><div class="dots rp" id="fReps"></div><p class="fTxt" id="fTxt"></p></div><div class="fR"><p class="fTot" id="fTot"></p><p class="fTl" id="fEnd"></p><button class="fX" id="fX" type="button" aria-label="Show full page">Show Page</button></div></div>
   <div class="ring">
-    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/></svg>
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/><circle id="knob" cx="114" cy="60" r="6.5" fill="#fff" stroke="var(--red)" stroke-width="3"/></svg>
     <div class="read"><div class="big" id="clock">0:00</div><div class="lbl" id="what">Ready</div><div class="rep" id="rep"></div></div>
   </div>
   <p class="aim" id="aim"></p>
@@ -303,6 +312,7 @@ body:not(.armed):not(.focus):not(.testMode) .timer{display:none}
   <div id="ctrls"><button class="go startBig" id="start">Start</button>
   <div class="row sec"><button id="pause">Pause</button><button id="reset">Reset</button></div></div>
   <button id="skipWu" class="startBig" type="button" hidden>Skip Warm Up</button>
+  <div class="ffRow" id="ffRow"><button data-ff="-10" type="button">−10s</button><button data-ff="10" type="button">+10s</button><button data-ff="60" type="button">+1 min</button><button data-ff="next" type="button">Next Part</button></div>
   <div class="qLog" id="qLog"><div class="qRow"><input id="qA" type="number" inputmode="decimal" aria-label="Watts"><input id="qB" type="number" inputmode="decimal" aria-label="Cadence"><button class="go" id="qSave" type="button">Log</button></div><div class="qChips" id="qChips"></div></div>
   <div class="testEnd" id="testEnd" hidden><label for="testPeak" style="color:#fff">Your best max watts today</label><div class="peak"><input id="testPeak" type="number" inputmode="numeric" placeholder="e.g. 900"><button class="go" id="testSave">Save Peak</button></div><button id="testExit" style="margin-top:10px;width:100%">Exit Test</button></div>
   <p class="wake" id="wake"></p>
@@ -669,14 +679,14 @@ function qLbl(){const sg=segs[i];if(!sg)return 'End';if(sg.t==='work'&&sg.r)retu
 function qUnits(){const m=cur.mach||ls.get('bpMach','bike');return SPDT.has(m)?['Speed','HR']:cu(m)==='SPM'?['Watts','SPM']:['Watts','RPM']}
 function setIx(){const w=segs.filter(x=>x.t==='work'&&x.r);const tot=w.filter(x=>x.r===1).length;let cs=0,cr=0,of=0;for(let k=0;k<=Math.min(i,segs.length-1);k++){const x=segs[k];if(x.t==='work'&&x.r){if(x.r===1)cs++;cr=x.r;of=x.of}}return{tot,cs,cr,of}}
 function focusDraw(){if(!document.body.classList.contains('focus'))return;const sg=segs[i],X=setIx(),work=sg&&sg.t==='work';
- const rem=segs.slice(i+1).reduce((a,b)=>a+b.s,0)+(sg?left:0);S('fTot').textContent=fmt(rem);
+ const rem=segs.slice(i+1).reduce((a,b)=>a+b.s,0)+(sg?left:0);S('fTot').textContent=fmt(rem);S('fEnd').textContent='Done at '+new Date(Date.now()+rem*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});knobDraw();
  S('fSets').innerHTML=X.tot>1?Array.from({length:X.tot},(_,k)=>'<i class="'+(k+1<X.cs?'d':k+1===X.cs?'c':'')+'"></i>').join(''):'';
  const n=X.of||(segs.find(x=>x.of)||{}).of||0;const cr=X.cr;
  S('fReps').innerHTML=n?Array.from({length:n},(_,k)=>{const done=k+1<cr||(k+1===cr&&!work);return '<i class="'+(done?'d':k+1===cr&&work?'c':'')+'"></i>'}).join(''):'';
  S('fTxt').textContent=n?((X.tot>1?'Set '+Math.max(1,X.cs)+' of '+X.tot+' · ':'')+(cr?(work?'Rep '+cr+' of '+n:(n-cr)+' rep'+(n-cr===1?'':'s')+' left'):n+' reps ahead')):(sg?sg.n:'');
- const U=qUnits();S('qA').placeholder=U[0];S('qB').placeholder=U[1];S('qSave').textContent='Log '+qLbl()}
+ const U=qUnits();S('qA').placeholder=U[0];S('qB').placeholder=U[1];{const L=qLbl();S('qSave').textContent=/^Rep /.test(L)?'Log '+L:'Log'}}
 function focusOn(){document.body.classList.add('focus');focusDraw()}
-function focusOff(){document.body.classList.remove('focus','running')}
+function focusOff(){document.body.classList.remove('focus','running');try{knobDraw()}catch(e){}}
 function qPaint(){S('qChips').innerHTML=ql.map(x=>'<span>'+esc(x.p)+': '+[x.a!=null?x.a+' '+(x.ua==='Watts'?'W':x.ua==='Speed'?'':x.ua):null,x.b!=null?x.b+' '+x.ub.toLowerCase():null].filter(v=>v).join(' · ')+'</span>').join('');const c=S('qChips');c.scrollLeft=c.scrollWidth}
 S('qSave').onclick=()=>{const a=S('qA').value,b=S('qB').value;if(a===''&&b==='')return;const p=qLbl(),U=qUnits();ql=ql.filter(x=>x.p!==p);ql.push({p,a:a===''?null:+a,b:b===''?null:+b,ua:U[0],ub:U[1]});S('qA').value='';S('qB').value='';S('qA').blur();S('qB').blur();qPaint();beep(1200,.05)};
 S('fX').onclick=()=>{focusOff();setTimeout(()=>S('pause').scrollIntoView({block:'center'}),50)};
@@ -738,6 +748,24 @@ function renderMyPlan(){const el=S('myPlanCard');if(!el)return;const PL=ls.get('
  el.innerHTML='<h2>Your Bouts</h2><p class="note" style="margin-top:0">'+g+' bout'+(g>1?'s':'')+' a week, any order. This week: '+Math.min(c,g)+' of '+g+'.</p><div class="mpL">'+PL.core.map((v,k)=>'<button class="mpI" data-v="'+esc(v)+'"><span>Bout '+(k+1)+'</span>'+mpN(v)+'</button>').join('')+'<button class="mpI bon" data-v="'+esc(PL.bonus)+'"><span>Bonus, only if you feel great</span>'+mpN(PL.bonus)+'</button></div><p class="note"><b>With your strength training:</b> 🔋 bouts any day, even right after a lift. Keep 🔥 and 🚀 bouts away from heavy leg days.</p><button id="mpRedo" style="width:100%">Redo My Plan</button>';
  el.querySelector('.mpL').onclick=e=>{const b=e.target.closest('button');if(!b)return;S('pick').value=b.dataset.v;S('pick').onchange();pTab='plan';renderPicker();setTab('train');setTimeout(()=>S('today').scrollIntoView({behavior:'smooth',block:'start'}),120)};
  S('mpRedo').onclick=()=>openQuiz()}
+
+/* catch up: started on the machine before tapping Start */
+function ffwd(sec){if(!segs[i])return;const i0=i;let m=sec;while(m>0){if(left>m){left-=m;m=0}else{m-=left;if(i>=segs.length-1){left=1;break}i++;left=segs[i].s}}if(i!==i0)beep(segs[i].t==='work'?1000:500,.15);draw()}
+function rewind(sec){if(!segs[i])return;left=Math.min(segs[i].s,left+sec);draw()}
+S('ffRow').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.ff;if(v==='next'){if(i<segs.length-1){i++;left=segs[i].s;beep(segs[i].t==='work'?1000:500,.15);draw();try{cueStart()}catch(x){}}}else if(+v<0)rewind(-v);else ffwd(+v);try{track('ff',v)}catch(x){}};
+S('fReps').onclick=e=>{const d=e.target.closest('i');if(!d)return;const k=[...S('fReps').children].indexOf(d)+1;let st=0;for(let j=0;j<=i&&j<segs.length;j++)if(segs[j].t==='work'&&segs[j].r===1)st=j;const j=segs.findIndex((x,n)=>n>=st&&x.t==='work'&&x.r===k);if(j<0)return;i=j;left=segs[j].s;beep(1000,.15);draw();try{cueStart();track('jump_rep',k)}catch(x){}};
+
+/* drag the dot around the ring to jump to where you really are (like the alarm clock dial) */
+const segTot=()=>segs.reduce((a,b)=>a+b.s,0);
+function elapsedNow(){let t=0;for(let k=0;k<i&&k<segs.length;k++)t+=segs[k].s;return t+(segs[i]?segs[i].s-left:0)}
+function setElapsed(t){const T=segTot();t=Math.max(0,Math.min(T-1,Math.round(t)));let k=0;while(k<segs.length-1&&t>=segs[k].s){t-=segs[k].s;k++}const ch=k!==i;i=k;left=segs[k].s-t;if(ch)beep(segs[k].t==='work'?1000:500,.12);draw()}
+function knobDraw(){const kb=S('knob');if(!kb)return;const show=document.body.classList.contains('focus');kb.style.display=show?'inline':'none';if(!show)return;const T=segTot()||1,f=elapsedNow()/T,a=f*2*Math.PI;kb.setAttribute('cx',(60+54*Math.cos(a)).toFixed(2));kb.setAttribute('cy',(60+54*Math.sin(a)).toFixed(2))}
+{let drag=false,lastF=0;const ring=document.querySelector('.ring');
+ const fr=e=>{const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);let a=Math.atan2(dx,-dy);if(a<0)a+=2*Math.PI;return a/(2*Math.PI)};
+ ring.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('focus'))return;const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d<r.width*0.32)return;drag=true;lastF=elapsedNow()/(segTot()||1);ring.setPointerCapture(e.pointerId);ring.classList.add('drag');e.preventDefault()});
+ ring.addEventListener('pointermove',e=>{if(!drag)return;let f=fr(e);if(Math.abs(f-lastF)>.5)f=lastF>.5?.999:0;lastF=f;setElapsed(f*segTot());if(navigator.vibrate)try{navigator.vibrate(3)}catch(x){}});
+ const end=e=>{if(!drag)return;drag=false;ring.classList.remove('drag');try{cueStart();track('drag_ring',elapsedNow())}catch(x){}};
+ ring.addEventListener('pointerup',end);ring.addEventListener('pointercancel',end)}
 function finish(){try{track('finish',cur.key)}catch(e){}document.body.classList.remove('armed');clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();focusOff();qFill();
  if(S('f_time').value==='')S('f_time').value=mss((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>{logOpen(true);S('logCard').scrollIntoView({behavior:'smooth',block:'start'})},700)}
