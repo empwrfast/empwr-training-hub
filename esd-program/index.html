@@ -614,7 +614,7 @@ function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&left>5&&i<segs.length-
 let wl=null;
 async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');S('wake').textContent='Screen stays on while the timer runs.'}else S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}catch(e){S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}}
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
-document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible')wakeOn()});
+document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible'){wakeOn();tickFn()}});
 let skipped=0,started=false,rd={p:null,en:null};
 function withHour(a){a=a.slice();if(!ls.get('bpHour',false))return a;const tot=a.reduce((x,y)=>x+y.s,0);if(tot>=3300)return a;const add={n:'Steady 4/10',s:3600-tot,t:'easy'};if(a.length&&a[a.length-1].n==='Cool Down')a.splice(a.length-1,0,add);else a.push(add);return a}
 function load(){clearInterval(tick);tick=null;try{focusOff();ql=[];qPaint();S('start').textContent='Start'}catch(e){}flashOff();try{speechSynthesis.cancel()}catch(e){}wakeOff();started=false;skipped=0;segs=withHour(cur.segs);i=0;left=segs[0].s;draw();S('repsWrap').style.display=cur.key==='sat'?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI();partsUI()}
@@ -641,9 +641,14 @@ function qFill(){const r=ql.filter(x=>/^Rep /.test(x.p));const av=k=>{const v=r.
 function finish(){clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();focusOff();qFill();
  if(S('f_time').value==='')S('f_time').value=mss((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>{logOpen(true);S('logCard').scrollIntoView({behavior:'smooth',block:'start'})},700)}
+/* clock based: if the phone sleeps or you swipe away, the timer catches up when you come back */
+let lastT=0;
+function tickFn(){const now=Date.now();let miss=Math.round((now-lastT)/1000)-1;lastT=now;
+ while(miss>0&&tick){if(left>1){const k=Math.min(miss,left-1);left-=k;miss-=k;continue}if(i>=segs.length-1)break;i++;left=segs[i].s;miss--}
+ if(tick)step()}
 function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work')beep(660,.08);
  if(left<=0){i++;if(i>=segs.length){flashOff();say('Done. Punch in your numbers.');finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3);draw();cueStart();return}cueTick();draw()}
-function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;tick=setInterval(step,1000);beep(700,.15);wakeOn();try{voice&&'speechSynthesis' in window&&speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}if(fresh)cueStart()}focusOn();document.body.classList.add('running');S('start').textContent='Start'}
+function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;lastT=Date.now();tick=setInterval(tickFn,1000);beep(700,.15);wakeOn();try{voice&&'speechSynthesis' in window&&speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}if(fresh)cueStart()}focusOn();document.body.classList.add('running');S('start').textContent='Start'}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return}run()};
 /* skip warm up: 5 sec countdown, then straight into rep 1 */
 S('skipWu').onclick=()=>{if(segs[i]&&left>5&&i<segs.length-1){skipped+=left-5;left=5;draw();if(!tick)run()}};
