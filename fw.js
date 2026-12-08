@@ -38,6 +38,8 @@ const armMatch = (g, n) => !!ARM_FAM[g] && ARM_FAM[g].test(n || '') && !ARM_NOT.
 // Suggested first working set: last time's first set, +5 lb if every set at that weight hit today's target reps,
 // then adjusted for how they feel today (readiness %). Rounded to 5 lb.
 const repTarget = t => { const s = String(t || ''), m = s.match(/(\d+)\s*-\s*(\d+)/); return m ? +m[2] : (parseInt(s) || 0); };
+// anything with ISO or HOLD in the name is done for time: the reps box is seconds (Rich, Dec 8)
+const ISO_RX = /\bISO|\bHOLDS?\b/i;
 // No +5 when the program already adds volume this time (more sets than they did last time, or more reps than last time) (Rich, Dec 7)
 const volUp = (L, target, nSets) => { const ws = (L || []).filter(x => +x.weight > 0 && !isInertia(+x.weight)); if (!ws.length) return false;
   const lastReps = Math.max(...ws.map(x => +x.reps || 0)); return (+nSets > 0 && +nSets > ws.length) || repTarget(target) > lastReps; };
