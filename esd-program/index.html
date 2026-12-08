@@ -301,6 +301,16 @@ body[data-tab=train] .hero .mpill{background:transparent!important;border:1px so
 .lCard p{margin:4px 0 0;font-size:14px;line-height:1.45}
 .plist .lnk,.lnk{display:inline-flex!important;align-items:center;gap:2px;width:auto!important;white-space:nowrap;margin:0!important;text-align:left}
 .plist .sysDef button.lnk{padding:0!important;min-height:0!important;border:0!important;border-bottom:0!important;background:none!important;font-size:13px!important}.plist .sysDef button.lnk span{font-size:16px!important}
+
+/* finish: calm check instead of confetti */
+#confetti{display:none!important}
+.doneMark{width:52px;height:52px;margin:2px 0 8px}.doneMark svg{width:100%;height:100%;fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.doneMark circle{stroke-dasharray:151;stroke-dashoffset:151;animation:dm 0.6s ease forwards}.doneMark path{stroke-dasharray:40;stroke-dashoffset:40;animation:dm .35s .45s ease forwards}
+@keyframes dm{to{stroke-dashoffset:0}}
+.doneBox.win .doneMark svg{fill:rgba(235,83,69,.08)}
+/* header: no level bar */
+.hBar,.hLvl{display:none!important}
+body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!important}body[data-tab=train] .hero .titleB{margin-bottom:14px!important}
 </style>
 </head>
 <body>
@@ -762,7 +772,7 @@ function streakInfo(){const g=goalN(),now=Date.now(),cw=wkStart(now);let n=weekC
  const mk=new Date(now).getFullYear()+'-'+new Date(now).getMonth();return {n,freeLeft:!used[mk]}}
 function renderRing(){const g=goalN(),c=weekCount(wkStart(Date.now())),pc=Math.min(1,c/g),C=2*Math.PI*31,st=streakInfo();
  const msg=c>=g?(c>g?'Plan done, plus a bonus. Love it.':'Week done. That is the habit.'):c===0?'First one is the hardest. Pick a bout below.':(g-c)+' more and this week is done.';
- S('wkCard').innerHTML='<div class="rw"><svg viewBox="0 0 76 76"><circle class="rg0" cx="38" cy="38" r="31" stroke-width="7"/><circle class="rg1" cx="38" cy="38" r="31" stroke-width="7" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'" id="ringArc"/></svg><div class="rn">'+c+'/'+g+'</div></div><div><h3>This Week</h3><p>'+esc(msg)+'</p><p class="stk">'+(st.n?'🔥 '+st.n+' week'+(st.n>1?'s':'')+' in a row':'Start a streak this week')+'</p><p class="gr">'+(st.freeLeft?'1 free miss this month. Life happens.':'Free miss used this month.')+'</p></div>';
+ S('wkCard').innerHTML='<div class="rw"><svg viewBox="0 0 76 76"><circle class="rg0" cx="38" cy="38" r="31" stroke-width="7"/><circle class="rg1" cx="38" cy="38" r="31" stroke-width="7" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'" id="ringArc"/></svg><div class="rn">'+c+'/'+g+'</div></div><div><h3>This Week</h3><p>'+esc(msg)+'</p><p class="stk">'+(st.n?st.n+' week'+(st.n>1?'s':'')+' in a row':'Start a streak this week')+'</p><p class="gr">'+(st.freeLeft?'1 free miss this month. Life happens.':'Free miss used this month.')+'</p></div>';
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const a=S('ringArc');if(a)a.style.strokeDashoffset=C*(1-pc)}))}
 /* since you started: rotating lines */
 let sinceI=0,sinceT=null,sinceList=[];
@@ -784,14 +794,14 @@ function openDone(e){const log=ls.get('bpLog',[]),s=sysOf(e.k),md=boutVal(e,s,'w
  const pr=v!=null&&best!=null&&v>best,first=v!=null&&best==null;const last=log.find(x=>x.id!==e.id&&x.k===e.k);
  const rows=[];if(last){const d=(f,l,u,inv)=>{if(e[f]==null||last[f]==null)return;const x=Math.round((e[f]-last[f])*10)/10;if(!x)return;const good=inv?x<0:x>0;if(good)rows.push((x>0?'↑ ':'↓ ')+Math.abs(x)+' '+u+' '+l+' vs last time')};d('avgw','average','W');d('repw','on the hard reps','W');d('dist','distance',units==='mi'?'km':'km');d('rpm','cadence',cu(e.m||'bike'));d('hr','heart rate','bpm',true)}
  if(!rows.length)rows.push(last?'Same as last time is still a win. Consistency is the program.':'First time on this one. Today is your baseline.');
- const nb=nextBout(e.k),n=log.length,ms=[1,5,10,25,50,100].includes(n)?'🏅 Bout number '+n+'!':'';
- S('doneBody').innerHTML='<p class="eyebrow">Bout Done</p><h2>'+(pr?'New Best':first?'Baseline Set':'Nice Work')+'</h2>'+(pr?'<span class="pr">'+SYS[s].ic+' '+fv(v,{sp:md==='sp'})+' beats '+fv(best,{sp:md==='sp'})+'</span>':'')+(ms?'<p style="margin:6px 0 0;font-weight:700">'+ms+'</p>':'')
+ const nb=nextBout(e.k),n=log.length,ms=[1,5,10,25,50,100].includes(n)?(n===1?'Your first bout is logged.':'Bout '+n+'. That is consistency.'):'';
+ S('doneBody').innerHTML='<div class="doneMark" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><p class="eyebrow">Bout Done</p><h2>'+(pr?'New Best':first?'Baseline Set':'Nice Work')+'</h2>'+(pr?'<span class="pr">'+SYS[s].ic+' '+fv(v,{sp:md==='sp'})+' beats '+fv(best,{sp:md==='sp'})+'</span>':'')+(ms?'<p style="margin:6px 0 0;font-weight:700">'+ms+'</p>':'')
   +'<ul class="dRows">'+rows.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>'
   +'<p style="margin:0;font-weight:700">How was that bout?</p><div class="fbRow" id="fbRow">'+[['hard','😮‍💨','Too Hard'],['right','👌','Just Right'],['easy','😴','Too Easy'],['meh','🙃','Not For Me']].map(([k,i,l])=>'<button data-f="'+k+'" class="'+(e.fb===k?'on':'')+'"><span>'+i+'</span>'+l+'</button>').join('')+'</div>'
   +(nb?'<div class="nextB"><p class="eyebrow" style="margin:0">Up Next</p><b>'+esc(nb.nm)+'</b><button class="go" id="lineUp" style="width:100%">Line It Up</button></div>':'')
   +(ls.get('bpUseOk',null)===null?'<div class="consent" id="consent"><p><b>Help make this app better?</b> Share which buttons you tap and what you skip, saved with your rides. Never sold, never shared outside EMPWR. Change it any time in Settings.</p><div class="row"><button class="go" id="cYes">Yes, Share</button><button id="cNo">No Thanks</button></div></div>':'')
   +'<button id="doneX" style="width:100%;margin-top:12px">Done</button>';
- S('doneSheet').hidden=false;if(pr||ms)setTimeout(boom,250);
+ S('doneSheet').hidden=false;S('doneSheet').querySelector('.askBox').classList.toggle('win',!!(pr||ms));if((pr||ms)&&navigator.vibrate)try{navigator.vibrate([15,60,15])}catch(x){}
  S('fbRow').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const L=ls.get('bpLog',[]),x=L.find(y=>y.id===e.id);if(x){x.fb=b.dataset.f;ls.set('bpLog',L)}[...S('fbRow').children].forEach(y=>y.classList.toggle('on',y===b));track('feedback',b.dataset.f)};
  if(S('lineUp'))S('lineUp').onclick=()=>{S('doneSheet').hidden=true;S('pick').value=nb.v;S('pick').onchange();renderPicker();track('line_up',nb.v);window.scrollTo({top:0,behavior:'smooth'})};
  if(S('cYes'))S('cYes').onclick=()=>{_set('bpUseOk',true);_set('bpProfDirty',true);S('consent').innerHTML='<p>Thanks. That helps a lot.</p>';track('consent','yes')};
