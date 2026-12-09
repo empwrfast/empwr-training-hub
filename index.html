@@ -11,18 +11,33 @@ a.t .who{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
 a.t .who i{font-style:normal;font:800 11px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:20px;background:#12161F;color:#fff}
 a.t .who i.m{background:#EB5345}
 a.t span{font-size:14px;color:#5E6778;display:block;line-height:1.35}
-footer{text-align:center;margin-top:28px}footer img{width:110px}</style></head>
-<body><main><img class="logo" src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training">
-<h1>Training Hub</h1><p class="sub">Pick the screen you're setting up. The tags say who uses it and where.</p>
+footer{text-align:center;margin-top:28px}footer img{width:110px}
+/* landscape iPad / phone: everything on one screen, no scrolling (Rich, Dec 9) */
+@media (orientation:landscape){
+  main{max-width:none;height:100vh;box-sizing:border-box;padding:2.5vh 3vw;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:2vw;flex:0 0 auto}
+  .logo{height:6vh}h1{font-size:6vh;margin:0}p.sub{margin:0;font-size:max(12px,1.9vh)}
+  .cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:2.5vw;margin-top:1.5vh}
+  section{display:flex;flex-direction:column;min-height:0}
+  h2{font-size:3.6vh;margin:0 0 1vh}
+  a.t{flex:0 1 auto;height:calc((100vh - 6vh - 1.5vh - 3.6vh - 1vh - 5vh - 4vh) / 3);box-sizing:border-box;margin-bottom:1.5vh;padding:1.2vh 1.2vw;gap:1.4vw}
+  a.t img{width:auto;height:100%;max-height:16vh;flex:0 0 auto;border-radius:2vh}
+  a.t b{font-size:4vh}a.t .who{margin:.8vh 0 .5vh}a.t .who i{font-size:max(9px,1.45vh);padding:.4vh .8vw}a.t span{font-size:max(11px,1.8vh)}
+  footer{display:none}
+}
+</style></head>
+<body><main><header><img class="logo" src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training">
+<h1>Training Hub</h1><p class="sub">Pick the screen you're setting up. The tags say who uses it and where.</p></header>
 
-<h2>For Coaches</h2>
+<div class="cols"><section><h2>For Coaches</h2>
 <a class="t" href="tv-workout.html"><img src="icon-main-tv.png" alt=""><div><b>Main TV</b><div class="who"><i>Coach sets it up</i><i>Front TV</i></div><span>Cast this to the main TV. Members see today's workout and what's next.</span></div></a>
 <a class="t" href="tv-foam-roll.html"><img src="icon-stretch-tv.png" alt=""><div><b>Foam Roll + Stretch TV</b><div class="who"><i>Coach sets it up</i><i>Back TV</i></div><span>Cast this to the TV at the back for the foam roll and stretch.</span></div></a>
 <a class="t" href="coach-session-log.html"><img src="icon-coach-log.png" alt=""><div><b>Coach Log</b><div class="who"><i>Coaches only</i><i>Coach laptop or phone</i></div><span>Coach logs members' numbers for the session and picks who's in it.</span></div></a>
 
-<h2>For Members</h2>
+</section><section><h2>For Members</h2>
 <a class="t" href="ipad-log-lifts.html"><img src="icon-log-lifts.png" alt=""><div><b>Workout Tracker</b><div class="who"><i class="m">Members</i><i>EMPWR iPad</i></div><span>Members log their own lifts. Swipe between people.</span></div></a>
 <a class="t" href="ipad-resiliency.html"><img src="icon-cardio-log.png" alt=""><div><b>Cardio Tracker</b><div class="who"><i class="m">Members</i><i>iPad at the machines</i></div><span>Members log their Resiliency (cardio) and extra credit.</span></div></a>
 
+</section></div>
 <footer><img src="pitter-patter-red.svg" alt="Pitter Patter Make It Matter"></footer>
 </main></body></html>
