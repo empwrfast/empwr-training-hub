@@ -146,7 +146,7 @@ $('mgrid').addEventListener('click', e => { const b = e.target.closest('button')
   $('mName').textContent = m; $('mTask').textContent = (w30 ? `30s Work, 30s Rest. ${ns} Sets. Time = Work Only, ${ns}:00 Total Work` : task(n));
   $('mLast').innerHTML = lastTxt(lastFor(n));
   const f = (k, lab, ph, type) => `<label>${lab}<input data-c="${k}" type="${type || 'number'}" inputmode="${type === 'text' ? 'numeric' : 'decimal'}" placeholder="${ph}"></label>`;
-  $('mFields').innerHTML = f('time', w30 ? 'Work Time' : 'Time', w30 ? ns + ':00' : 'min:sec', 'text') + f('rounds', 'Rounds', '0')
+  $('mFields').innerHTML = f('time', w30 ? 'Work Time' : 'Time', w30 ? ns + ':00' : 'min:sec', 'text') + f('rounds', w30 ? 'Sets' : 'Rounds', w30 ? String(ns) : '0')
     + `<label class="wide">Total Distance<span class="du"><input data-c="distance" type="number" inputmode="decimal" placeholder="0"><select data-c="unit">${['m', 'km', 'mi', 'ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>`
     + f('cals', 'Total Cals', 'cal') + (bike ? f('watts', 'Avg Watts', 'W') : '');
   $('saveErr').textContent = ''; $('saved').classList.add('hidden'); $('form').classList.remove('hidden');
