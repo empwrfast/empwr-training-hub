@@ -344,10 +344,8 @@ const modeOf = (it, oi) => { const o = optsOf(it); if (o) return o[oi || 0] || o
 // leg curls: log the side and the platform
 const LC_PLAT = ['Rowing Machine', 'Slideboard', 'Gliders On Turf', 'Stability Ball'];
 const lcHtml = it => { const n = String((it && it.exercise) || '');
-  // cable lateral squat: pick the machine (saved with the sets)
-  if (/LATERAL\s*SQUAT/i.test(n) && /CABLE/i.test(n)) return `<div class="pills lcs" data-g="tool">${['Ancore X', 'Ancore Pro', 'Cable Machine'].map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`;
-  // cable fly: cable machine or Ancore X (saved with the sets)
-  if (/\bFLY/i.test(n) && /CABLE/i.test(n)) return `<div class="pills lcs" data-g="tool">${['Cable Machine', 'Ancore X', 'Ancore Pro'].map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`;
+  // anything on a cable, plus chops and lifts: Ancore X, Ancore Pro or the cable machine (saved with the sets) (Rich, Dec 9)
+  if (/CABLE|ANCORE|\bCHOP|\bLIFT\b/i.test(n) && !/LIFT\s*-\s*OFF|HIP\s*LIFT|LAT\s*PULL|\bMB\b|MED\s*BALL|TOSS|THROW|FAKE/i.test(n)) return `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">MACHINE</div><div class="pills lcs" data-g="tool">${['Ancore X', 'Ancore Pro', 'Cable Machine'].map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`;
   // skater squat: assisted or not, and how many pads (1 box = 2 pads) (Rich, Dec 4)
   // long lever hip lift: add a band or weight (Rich, Dec 4)
   if (/LONG\s*LEVER[\s\S]*HIP\s*LIFT/i.test(n)) return [['hres', 'Resistance (Weight Box = Added lb, Blank = BW)', ['No Resistance', 'Band', 'Weight']], ['hband', 'Band Size', ['1/4 in Red', '3/4 in Black', '1 in Purple', '1 1/4 in Green']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');
