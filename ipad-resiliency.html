@@ -219,7 +219,7 @@ function entry(p){ const n = p.cur.exercise, Pr = PROTO[p.proto.k], o = { exerci
   return o; }
 // same machine + same protocol = same test, so the numbers line up (Rich, Dec 9)
 const hKey = c => { const pr = String(c.protocol || ''); if (!pr || /^30\/30 x4$/.test(pr)) return is3030(c.exercise) ? '3030' : 'plain'; return pr; };
-function histHtml(p){ if (!p.hist || !p.cur) return ''; const m = label(p.cur.exercise).toLowerCase(), cur = entry(p), k = hKey(cur);
+function histHtml(p){ if (!p.hist || !p.cur) return ''; const m = label(p.cur.exercise).toLowerCase(), cur = { ...entry(p), exercise: p.cur.exercise }, k = hKey(cur);
   const rows = p.hist.filter(c => label(c.exercise || c.machine).toLowerCase() === m && hKey(c) === k);
   if (!rows.length) return '';
   const best = f => Math.max(...rows.map(c => +c[f] || 0)), bc = best('cals'), bd = best('distance'), bw = best('max_watts');
