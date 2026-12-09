@@ -536,7 +536,7 @@ function introHtml(list){ const fp = list.find(r => /force\s*plate/i.test(r.exer
   document.head.appendChild(st); })();
 // LAST TIME page: who checked in on the iPad today + their top set last time on each main lift
 let __lt = null;
-const lastLn = r => { const L = __lt && __lt.byName && __lt.byName[r.exercise]; return L && L.length ? `<div class="lastln"><b>Last Time</b>${L.map(x => `<span>${x.n} <i>${x.v}</i></span>`).join('')}</div>` : ''; };
+const lastLn = r => { const L = __lt && __lt.byName && String(r.exercise || '').split(/\s+\/\s+/).flatMap(x => __lt.byName[x.trim()] || []); return L && L.length ? `<div class="lastln"><b>Last Time</b>${L.map(x => `<span>${x.n} <i>${x.v}</i></span>`).join('')}</div>` : ''; };
 function lastHtml(){
   if (!__lt) return '<div class="empty">Loading...</div>';
   if (!__lt.rows.length) return '<div class="empty">Check in on the iPad and your numbers from last time show up here.</div>';
@@ -544,8 +544,10 @@ function lastHtml(){
     __lt.rows.map(r => `<tr><td class="ltn">${r.name}</td>${r.vals.map(v => `<td>${v}</td>`).join('')}</tr>`).join('') + '</table></div>';
 }
 async function loadLast(){ try {
-  const rp = pages.find(p => /^RESISTANCE/i.test(p.nm)); if (!rp) return; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const lifts = rp.items.filter(r => r.sets);
+  // history under every lift block: Resistance, Reinforce and the ☠️ extra credit (Rich, Dec 9)
+  const LP = p => /^(RESISTANCE|REINFORCE)/i.test(p.nm) || p.nm.includes('\u2620');
+  const lp = pages.filter(LP); if (!lp.length) return; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const seen = new Set(), lifts = lp.flatMap(p => p.items).filter(r => r.sets).flatMap(r => String(r.exercise || '').split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean).map(x => ({ ...r, exercise: x }))).filter(r => !seen.has(r.exercise) && seen.add(r.exercise));   // 'A / B' choices: history for each option
   const { data: ex } = await sb.from('exercises').select('id,name').in('name', lifts.map(l => l.exercise));
   const idBy = Object.fromEntries((ex || []).map(e => [e.name, e.id]));
   const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
@@ -581,7 +583,7 @@ async function loadLast(){ try {
     lifts.push(...cardio);
     rows.forEach((r, i) => cardio.forEach(c => { const v = cv[r.id + '|' + (c.exercise || '').trim().toUpperCase()]; r.vals.push(v || '<span class="ltnew">New</span>'); })); }
   __lt = { lifts, rows, byName };
-  if (chg && pages[pageIdx] && /^RESISTANCE/i.test(pages[pageIdx].nm)) draw();
+  if (chg && pages[pageIdx] && LP(pages[pageIdx])) draw();
 } catch (e) { console.log('loadLast', e); } }
 function fitLT(){ const L = document.getElementById('lifts'), T = L && L.querySelector('.lt'); if (!T) return; const W = T.parentElement; let k = 1.6; L.style.setProperty('--lk', k);
   while ((W.scrollHeight > W.clientHeight + 2 || T.scrollWidth > W.clientWidth + 2) && k > 0.4) { k -= 0.04; L.style.setProperty('--lk', k.toFixed(2)); } }
