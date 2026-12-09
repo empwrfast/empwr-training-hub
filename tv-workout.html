@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EMPWR Today's Lift</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="fw.js?v=band1"></script>
+<script src="auth.js" data-mode="staff"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6}
+body.dark{--bg:var(--onyx);--fg:var(--wht);--card:#1C2230}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:Montserrat,sans-serif;height:100vh;display:flex;flex-direction:column;padding:2.5vh 3vw}
+header{display:flex;justify-content:space-between;align-items:center}
+header img{height:9vh}
+body.dark .logo-onyx,body:not(.dark) .logo-white{display:none}
+#toggle{background:none;border:2px solid var(--fg);color:var(--fg);border-radius:50%;width:5vh;height:5vh;font-size:2.4vh;cursor:pointer}
+.title{text-align:center;margin:2vh 0}
+.title h1{font-family:'Bebas Neue';font-size:9vh;letter-spacing:.05em;line-height:1}
+.title h2{font-family:'Mr Dafoe';color:var(--red);font-size:6vh;margin-top:-2vh}
+main{flex:1;display:grid;grid-template-columns:1fr 26vw;gap:3vw;min-height:0}
+#lifts{display:flex;flex-direction:column;gap:1.6vh;overflow:hidden}
+.lift{background:var(--card);border-left:1vh solid var(--red);border-radius:1.2vh;padding:1.8vh 2vw;display:grid;grid-template-columns:6vw 1fr auto;align-items:center}
+.lift .n{font-family:'Bebas Neue';font-size:7vh;color:var(--red)}
+.lift .ex{font-family:'Bebas Neue';font-size:5.5vh;letter-spacing:.03em}
+.lift .meta{font-size:2.2vh;opacity:.75;margin-top:.4vh}
+.lift .scheme{font-family:'Bebas Neue';font-size:6vh}
+aside{display:flex;flex-direction:column;gap:2vh}
+.box{background:var(--card);border-radius:1.2vh;padding:2vh;text-align:center}
+.box h3{font-family:'Bebas Neue';font-size:4vh;letter-spacing:.05em}
+#qr{background:#fff;padding:1.5vh;border-radius:1vh;display:inline-block;margin:1.5vh 0}
+.big{font-family:'Bebas Neue';font-size:12vh;color:var(--red);line-height:1}
+#feed{text-align:left;font-size:2vh;line-height:1.7}
+footer{display:flex;justify-content:flex-end;padding-top:1vh}
+footer img{height:7vh}
+#feed{max-height:18vh;overflow:hidden}
+.empty{font-size:3vh;opacity:.7;text-align:center;margin-top:10vh}
+
+/* ===== v2: header line, block banner, paged blocks ===== */
+.title{display:none}
+header{gap:1.4vw}
+#hdrT{flex:1;display:flex;align-items:center;gap:1.2vw;min-width:0;font-family:'Bebas Neue';letter-spacing:.04em}
+#hdrT .tl{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;gap:.8vw;line-height:1}
+#hdrT .ph{font-size:3.6vh;white-space:nowrap}
+.cur{font-family:'Mr Dafoe';color:var(--red);text-transform:none;letter-spacing:0;white-space:nowrap}
+#hdrR{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+#tclk{font-size:6vh;color:var(--red)}
+#hdrR .dt{font-size:2.2vh;opacity:.7;white-space:nowrap}
+#toggle{display:none}
+main{margin-top:1.5vh}
+#lifts{display:flex;flex-direction:column;gap:1.3vh;overflow:hidden}
+#band{display:flex;justify-content:space-between;align-items:center;background:var(--red);color:#fff;border-radius:1vh;padding:.8vh 1.6vw;margin-bottom:.4vh}
+#band .l{display:flex;align-items:baseline;gap:1.4vw}
+#band .nm{font-family:'Bebas Neue';font-size:4.6vh;line-height:1;letter-spacing:.04em}
+#band .q{font-family:'Mr Dafoe';font-size:3.8vh;line-height:1}
+#band .tm{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.06em}
+.lift{padding:1.6vh 1.4vw;grid-template-columns:5.5vw 1fr auto}
+.lift>div:nth-child(2){min-width:0}
+.lift .n{font-size:4.6vh}
+.lift .ex{white-space:nowrap;overflow:hidden;line-height:1.05}
+.lift .note{font-size:2.2vh;color:var(--red);font-weight:700;margin-top:.3vh}
+.lift .scheme{font-size:4.2vh;margin-left:1.2vw;white-space:nowrap}
+#navrow{display:flex;justify-content:center;align-items:center;gap:1.2vw;position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);z-index:5}   /* pinned: same spot on every page */
+#lifts{padding-bottom:6.5vh}
+#navrow .dot{width:1.6vh;height:1.6vh;border-radius:50%;background:var(--fg);opacity:.2;cursor:pointer}
+#navrow .dot.on{opacity:1;background:var(--red);width:4vh;border-radius:1vh}
+#navrow .nb{width:4.6vh;height:4.6vh;border-radius:50%;border:2px solid var(--fg);background:none;color:var(--fg);font:600 2.6vh Montserrat;line-height:1;cursor:pointer;opacity:.5}
+/* v3: letter groups + choose one */
+.lift.gap,.choose.gap{margin-top:3.5vh}
+.choose{border:.4vh dashed var(--red);border-radius:1.4vh;padding:.8vh .8vw 1vh;display:flex;flex-direction:column;gap:.5vh}
+.chz{font-family:'Bebas Neue';color:var(--red);font-size:3vh;letter-spacing:.08em;line-height:1}
+.choose.pairs{border:0;padding:0}.pairbox{display:flex;flex-direction:column;gap:.5vh;border:.4vh dashed var(--red);border-radius:1.2vh;padding:.6vh .6vw}.choose.then{border:.4vh solid var(--fg);margin-top:1vh}.choose.then .chz{color:var(--fg)}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
+.lift.stk{grid-template-columns:1fr auto auto}.stkl{display:grid;grid-template-columns:5.5vw 1fr;align-items:center}.stkl+.stkl{margin-top:.6vh}.stkl .sn{font-family:'Bebas Neue';font-size:4.6vh;color:var(--red)}
+.stc{font-family:'Mr Dafoe';color:var(--red);font-size:9vh;line-height:1;padding:0 2vw 0 1vw;border-left:.3vh solid rgba(235,83,69,.35);align-self:stretch;display:flex;align-items:center}.stc:empty{display:none}
+.lift .lastln{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.4vh 1.8vw;margin-top:.6vh;font:700 2.6vh Montserrat,sans-serif;color:#5E6778}.lastln span{white-space:nowrap}.lastln i{font-size:3vh}.lastln b{font-family:'Bebas Neue';font-weight:400;font-size:2.6vh;letter-spacing:.05em;color:var(--red)}.lastln i{font-style:normal;font-weight:800;color:#12161F}
+.orw{font-family:'Mr Dafoe';color:var(--red);text-transform:none;font-size:1.25em;margin:0 .25em;letter-spacing:0;font-weight:400}
+.or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
+/* long pages (warm-up) go two columns */
+#lifts.many{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:1vh 1vw}
+#lifts.many #band,#lifts.many #navrow{grid-column:1/-1}
+#lifts.many .lift{padding:.9vh 1vw}
+#lifts.many .lift .scheme{font-size:3.2vh}
+.lift:has(.n:empty){grid-template-columns:1fr auto}
+.lift .n:empty{display:none}
+#lifts.many{grid-template-rows:auto repeat(6,minmax(0,1fr)) auto;height:100%}
+#lifts.many .lift .ex{white-space:normal;line-height:1.1}
+/* warm-up (RELEASE) layout */
+.coachnote{font-size:2vh;font-style:italic;opacity:.7;margin:.2vh 0 .4vh}
+.foam{background:var(--onyx);color:#fff;font-family:'Bebas Neue';font-size:4vh;letter-spacing:.04em;border-radius:1vh;padding:1vh 1.4vw}
+body.dark .foam{background:var(--card)}
+.setlbl{font-family:'Mr Dafoe';color:var(--red);font-size:4.4vh;line-height:1;margin:.8vh 0 .2vh}
+.wucols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;min-height:0}
+.wusec{display:flex;flex-direction:column;gap:.8vh}
+.wuh{background:var(--onyx);color:#fff;font-family:'Bebas Neue';font-size:2.8vh;letter-spacing:.08em;border-radius:.8vh;padding:.5vh 1vw}
+.wuh b{color:var(--red);margin-right:.6vw}
+body.dark .wuh{background:var(--card)}
+.wu{background:var(--card);border-left:.6vh solid var(--red);border-radius:1vh;padding:1vh 1vw;display:flex;justify-content:space-between;align-items:center;gap:1vw}
+.wn{font-family:'Bebas Neue';font-size:3.1vh;line-height:1.05}
+.wnum{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;background:var(--red);color:#fff;font-weight:400;margin-right:.45em;vertical-align:.08em;font-size:.85em}
+.wr{font-family:'Bebas Neue';font-size:2.7vh;color:var(--red);white-space:nowrap}
+/* compact warm-up */
+.rr{color:var(--red);font-style:normal}
+.foam{font-size:3.2vh;padding:.7vh 1.2vw}
+.setlbl{font-size:3.6vh;margin:.5vh 0 0}
+.wusec{gap:.5vh}
+.wu{padding:.6vh .9vw}
+.wn{font-size:2.6vh}
+.wr{font-size:2.3vh}
+.coachnote{font-size:1.8vh}
+/* v5: bigger warm-up text, smaller QR side, PRs hidden for now */
+main{grid-template-columns:1fr 15vw;gap:2vw}
+aside{gap:1.4vh}
+.box{padding:1.4vh 1vh}
+.box h3{font-size:2.8vh}
+.box div[style]{font-size:1.6vh!important}
+#qr{padding:1vh;margin:1vh 0}
+#qr img,#qr canvas{width:14vh!important;height:14vh!important}
+.big{font-size:7vh}
+.foam{font-size:4.6vh;padding:1vh 1.4vw}
+.setlbl{font-size:5vh;margin:.6vh 0 .2vh}
+.wuh{font-size:3.8vh;padding:.6vh 1vw}
+.wusec{gap:.8vh}
+.wu{padding:1vh 1.1vw}
+.wn{font-size:4.2vh}
+.wr{font-size:3.6vh}
+.coachnote{font-size:2.6vh}
+/* v6: warm-up text auto-fits the screen (as big as it can go) */
+.foam{font-size:calc(4.6vh*var(--k,1))}
+.setlbl{font-size:calc(5vh*var(--k,1))}
+.wuh{font-size:calc(3.8vh*var(--k,1))}
+.wn{font-size:calc(4.2vh*var(--k,1))}
+.wr{font-size:calc(3.6vh*var(--k,1));white-space:normal;text-align:right;max-width:45%}
+.wu{padding:calc(1vh*var(--k,1)) 1.1vw;gap:1vw}
+.wusec{gap:calc(.8vh*var(--k,1))}
+.coachnote{font-size:calc(2.6vh*var(--k,1))}
+.lift .note{white-space:normal;line-height:1.25;font-size:2.4vh}
+.weekSel,.blockSel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.slotSelT{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
+/* Resiliency: numbered machines, one protocol, then the finisher */
+.res{display:flex;flex-direction:column;gap:2.4vh;padding-top:1.2vh}
+.res .rsub{font-family:'Bebas Neue';color:var(--red);font-size:6.4vh;letter-spacing:.04em;line-height:1}
+.res .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vh 1.2vw}
+.res .rm{background:var(--card);border-left:1vh solid var(--red);border-radius:1.2vh;padding:1.6vh 1.4vw;display:flex;align-items:center;gap:1.4vw;font-family:'Bebas Neue';font-size:5.4vh;letter-spacing:.03em;line-height:1}
+.res .rm b{color:var(--red);font-size:7vh;font-weight:400;min-width:3vw}
+.res .rproto{background:var(--onyx);color:#fff;border-radius:1.4vh;padding:2.2vh 2vw;display:flex;align-items:baseline;gap:2.4vw;flex-wrap:wrap;font-family:'Bebas Neue';letter-spacing:.04em;line-height:1}
+.res .rproto span{font-size:4.4vh;opacity:.75}.res .rproto b{font-size:7.5vh;font-weight:400}.res .rproto b.s{color:var(--red)}
+.res .rlog{background:var(--red);color:#fff;border-radius:1.4vh;padding:1.4vh 1.6vw;display:flex;flex-direction:row;align-items:center;gap:2vw}.res .rlt{display:flex;flex-direction:column;gap:.6vh;flex:1}.res .rqr{background:#fff;padding:.8vh;border-radius:1vh;line-height:0}.res .rqr img,.res .rqr canvas{width:17vh!important;height:17vh!important}.res .rlog b{font-family:'Bebas Neue';font-weight:400;font-size:5vh;letter-spacing:.04em;line-height:1}.res .rlog span{font-family:Montserrat,sans-serif;font-weight:700;font-size:2.4vh}
+.res .rfin{font-family:'Bebas Neue';font-size:5.6vh;letter-spacing:.04em;line-height:1}.res .rfin em{font-family:'Mr Dafoe';font-style:normal;color:var(--red);font-size:7vh;letter-spacing:0;margin-right:1vw}
+</style></head>
+<body>
+<header>
+  <img class="logo-onyx" src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training">
+  <img class="logo-white" src="empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training">
+  <div id="hdrT"><div class="tl"><span class="ph" id="phase"></span><span class="cur" id="aim"></span></div><div id="hdrR"><span id="tclk"></span><span class="dt" id="dt"></span></div></div>
+  <button id="toggle" title="Theme">☀️</button>
+</header>
+<div class="title"><h1 id="sessTitle">Today's Lift</h1><h2 id="sessSub"></h2></div>
+<main>
+  <section id="lifts"><div class="empty">Loading today's session...</div></section>
+  <aside>
+    <div class="box"><h3>Log Your Lift</h3>
+      <div style="font-size:2vh">Open the EMPWR app, or scan</div>
+      <div id="qr"></div></div>
+    <div class="box"><h3>Logged Today</h3><div class="big" id="count">0</div></div>
+    <div class="box"><h3>New PRs</h3><div id="feed">No PRs yet. Go get one.</div></div>
+  </aside>
+</main>
+<footer><img src="pitter-patter-red.svg" alt="Pitter Patter Make It Matter"></footer>
+<script>
+// ===== CONFIG: paste from Supabase > Project Settings > API =====
+const SUPABASE_URL = "https://utljgnuieyjdqclfiwqz.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_2nvvJMGijP5Q2OKHZMphEg_fVhCMeW3";
+const APP_URL = "https://empwrfast.github.io/empwr-training-hub/ipad-log-lifts.html";
+// ================================================================
+const sb = EMPWR.sb; // shared signed-in client (auth.js)
+// Class time slots: shows the class on now (from 20 min before it starts); tap the time to switch classes
+const fmtSlot = s => { if (!s) return ''; const [h, m] = s.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
+function pickedSlot(){ try { const v = JSON.parse(localStorage.getItem('empwrSlot') || 'null'); if (v && v.until > Date.now()) return v.slot; } catch (e) {} return null; }
+function pickSlot(s){ try { localStorage.setItem('empwrSlot', JSON.stringify({ slot: s, until: Date.now() + 75 * 60000 })); } catch (e) {} }
+let SLOTS = [];
+async function baseRows(cols){
+  const { data: all } = await sb.from('day_sessions').select('slot');
+  SLOTS = [...new Set((all || []).map(r => r.slot))].sort();
+  const p = pickedSlot();
+  if (p && SLOTS.includes(p)) return sb.from('day_sessions').select(cols || '*').eq('slot', p).order('item_order');
+  return sb.from('todays_session').select(cols || '*').order('item_order');
+}
+// ===== PROGRAM WEEK: defaults to this week; pick another week of the same block (kept on this device for today)
+let WEEKS = [], baseWeek = null;
+const todayKey = () => new Date().toLocaleDateString('en-CA');
+function pickedWeek(){ try { const v = JSON.parse(localStorage.getItem('empwrWeek') || 'null'); if (v && v.day === todayKey()) return v.week; } catch (e) {} return null; }
+function pickWeek(w){ try { localStorage.setItem('empwrWeek', JSON.stringify({ week: w, day: todayKey() })); } catch (e) {} }
+// which month's program: the coach can run next month's block early (or last month's), for today only
+function pickedBlock(){ try { const v = JSON.parse(localStorage.getItem('empwrBlock') || 'null'); if (v && v.day === todayKey()) return v.block; } catch (e) {} return null; }
+function pickBlock(b){ try { localStorage.setItem('empwrBlock', JSON.stringify({ block: b, day: todayKey() })); localStorage.removeItem('empwrWeek'); } catch (e) {} }
+let BLOCKS = [], curBlock = null;
+const blockMon = b => { const d = new Date(b.start_date + 'T12:00:00'), m = d.getDate() > 20 ? (d.getMonth() + 1) % 12 : d.getMonth(); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]; };
+const blockSel = () => BLOCKS.length > 1 ? `<select class="blockSel" title="Which month's program?">${BLOCKS.map(b => `<option value="${b.id}"${b.id === curBlock ? ' selected' : ''}>${blockMon(b)} Program</option>`).join('')}</select> · ` : '';
+async function sessionRows(cols){ const res = await baseRows(); let rows = res.data || [];
+  if (!rows.length) return res; baseWeek = rows[0].week;
+  try {
+    const { data: cur } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('id', rows[0].session_id).single();
+    if (!cur) return res;
+    // programs (months) that have this class: the current one, the one before, and any coming up
+    const { data: bs } = await sb.from('program_sessions').select('block_id').eq('day', cur.day).eq('slot', cur.slot).eq('week', 1);
+    const bIds = [...new Set((bs || []).map(x => x.block_id))], { data: bl } = bIds.length ? await sb.from('program_blocks').select('id,name,start_date').in('id', bIds).order('start_date') : { data: [] };
+    const ci = (bl || []).findIndex(b => b.id === cur.block_id); BLOCKS = ci < 0 ? [] : bl.slice(Math.max(0, ci - 1));
+    const pb = pickedBlock(), blk = pb && BLOCKS.some(b => b.id === pb) ? pb : cur.block_id; curBlock = blk;
+    const { data: sib } = await sb.from('program_sessions').select('id,week,title,day,slot').eq('block_id', blk).eq('day', cur.day).eq('slot', cur.slot).order('week');
+    WEEKS = [...new Set((sib || []).map(s => s.week))];
+    const toRows = async (pi, tgt) => { const ids = [...new Set((pi || []).map(x => x.exercise_id).filter(Boolean))];
+      const { data: ex } = ids.length ? await sb.from('exercises').select('id,name,video_url').in('id', ids) : { data: [] };
+      const by = Object.fromEntries((ex || []).map(e => [e.id, e]));
+      return (pi || []).map(x => ({ session_id: tgt.id, title: tgt.title, week: tgt.week, day: tgt.day, slot: rows[0].slot, item_order: x.item_order,
+        exercise: (by[x.exercise_id] || {}).name ?? null, sets: x.sets, reps: x.reps, tempo: x.tempo, rest: x.rest, intensity: x.intensity, video_url: (by[x.exercise_id] || {}).video_url ?? null })); };
+    const w = pickedWeek(), ww = w || (blk !== cur.block_id ? 1 : null), tgt = ww && (ww !== cur.week || blk !== cur.block_id) && (sib || []).find(s => s.week === ww);
+    if (tgt) { const { data: pi } = await sb.from('program_items').select('*').eq('session_id', tgt.id).order('item_order'); rows = await toRows(pi, tgt); }
+    // Resiliency "choose #1-6": the sheet puts option 1 on the Wk 2 row, option 2 on Wk 3, etc., so the sync spreads them across weeks.
+    // Pull every numbered option for this class from all weeks of the block and show them all, every week.
+    const { data: allp } = await sb.from('program_items').select('*').in('session_id', (sib || []).map(s => s.id)).order('item_order');
+    const wkOf = Object.fromEntries((sib || []).map(s => [s.id, s.week])), W = rows[0].week;
+    // Lifts with options (A1) etc.): the sheet's Wk 2 / Wk 3 / Wk 4 rows can carry an option exercise, so the sync puts that week's reps
+    // on the option and leaves the main lift on its Wk 1 reps. Use that week's reps for the whole group and offer every option every week.
+    const LBL = /^[A-Z]\d\)$/, key = r => (r.intensity || '').trim() + '|' + (r.tempo || '').trim();
+    for (const k of [...new Set(rows.filter(r => LBL.test((r.tempo || '').trim()) && !/^RESILIENCY/i.test((r.intensity || '').trim())).map(key))]) {
+      const grp = (allp || []).filter(x => key(x) === k && x.exercise_id); if (grp.length < 2) continue;
+      const inRows = rows.filter(r => key(r) === k), main = inRows.find(r => r.sets) || inRows[0]; if (!main) continue;
+      // weekly prescription: start from the main lift, then carry forward whatever the option rows set in weeks 2..W (blank = same as before)
+      const w1 = grp.filter(x => wkOf[x.session_id] === Math.min(...grp.map(y => wkOf[y.session_id]))), mainId = (w1.find(x => x.sets) || w1[0] || {}).exercise_id;
+      const tail = v => String(v || '').split('|').pop().trim(); let S = main.sets, R = tail(main.reps);
+      for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId && !/^x\s*\d/i.test(x.coach_note || '')); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
+      // each exercise can carry its own reps in its note (e.g. DEADLIFT x20, FLY x15e); otherwise the shared weekly reps
+      const { data: gx } = await sb.from('exercises').select('id,name').in('id', [...new Set(grp.map(x => x.exercise_id))]), idOf = Object.fromEntries((gx || []).map(e => [e.name, e.id]));
+      const own = id => { const cand = grp.filter(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')), n = String((cand.find(x => wkOf[x.session_id] === W) || cand[0] || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); return m ? m[1] : ''; };
+      inRows.forEach(r => { r.sets = S; r.reps = own(idOf[r.exercise]) || R; });
+      const have = new Set(inRows.map(r => r.exercise)), extra = [];
+      // a later week's "A / B" that just adds to this week's single lift (e.g. week 1 = Skater Squat only) stays out of this week (Rich, Dec 4)
+      const nmOf = id => ((gx || []).find(e => e.id === id) || {}).name || '', mainNm = String(main.exercise || '').toUpperCase().trim();
+      for (const x of grp) { if (x.exercise_id === mainId || extra.some(e => e.exercise_id === x.exercise_id)) continue;
+        if (mainNm && !/\s\/\s/.test(mainNm) && /\s\/\s/.test(nmOf(x.exercise_id)) && nmOf(x.exercise_id).toUpperCase().split(/\s+\/\s+/).includes(mainNm)) continue; extra.push({ ...x, sets: S, reps: own(x.exercise_id) || R, item_order: main.item_order }); }
+      const me2 = (sib || []).find(s => s.week === W) || { id: rows[0].session_id, title: rows[0].title, week: W, day: rows[0].day };
+      const add = (await toRows(extra, me2)).filter(r => !have.has(r.exercise)).map(r => ({ ...r, intensity: main.intensity }));
+      if (add.length) { const last = rows.lastIndexOf(inRows[inRows.length - 1]); rows.splice(last + 1, 0, ...add); } }
+    // Final week "MAX @ wk 1 wt": programmed sets at last week's reps (e.g. 3 x 6), then 1 extra set for max reps, all at week 1 top weight
+    rows.forEach(r => { if (!/MAX/i.test(r.reps || '') || !/wk\s*1/i.test(r.reps || '') || r.max_base !== undefined) return;
+      const prev = (allp || []).filter(x => key(x) === key(r) && wkOf[x.session_id] === W - 1);
+      const pr = prev.find(x => !x.sets && (x.reps || '').replace(/[|\s]/g, '')) || prev.find(x => (x.reps || '').replace(/[|\s]/g, ''));
+      r.max_base = pr ? (parseInt(String(pr.reps).split('|').pop()) || null) : null; if (r.sets) r.sets = +r.sets + 1; });
+    // Friday 1 leg squat, final week: 2 x 6, then 1 x max reps in 30s at week 1 weight minus 10 lb
+    rows.forEach(r => { if ('max_base' in r && /1\s*LEG\s*SQUAT/i.test(r.exercise || '')) { r.max_30 = true; r.sets = 3; } });
+    const rp = (allp || []).filter(x => /^RESILIENCY/i.test((x.intensity || '').trim()));
+    const opts = []; (rp || []).forEach(x => { if (x.exercise_id && !opts.some(o => o.exercise_id === x.exercise_id)) opts.push(x); });
+    if (opts.length > 1 && rows.filter(r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise).length < 2) { const me = (sib || []).find(s => s.week === rows[0].week) || { id: rows[0].session_id, title: rows[0].title, week: rows[0].week, day: rows[0].day };
+      opts.sort((a, b) => (parseInt(a.tempo) || 99) - (parseInt(b.tempo) || 99));
+      const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, at = rows.findIndex(isR), inten = at >= 0 ? rows[at].intensity : null;
+      const all = (await toRows(opts.map(o => ({ ...o, sets: o.sets || 1 })), me)).map(r => ({ ...r, intensity: inten || r.intensity }));
+      const kept = rows.filter(r => !isR(r)), pos = at < 0 ? kept.length : at;
+      rows = [...kept.slice(0, pos), ...all, ...kept.slice(pos)]; }
+    // arm workouts: offered at the end alongside the cardio choices (the list lives in fw.js)
+    { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
+      if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', sets: null, reps: ' | 2-3 sets', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
+    // "Heavy" / "Fast" cues from the sheet's notes column, shown next to the lift
+    // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
+    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
+      const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase(); const sq = n.match(/\bSS\s*(\d)\b/i); if (sq) r.ss = +sq[1];
+      const g = n.match(/^goal:\s*(.+)$/i); if (g) r.goal = g[1].trim(); });
+    return { data: rows };
+  } catch (e) { return res; } }
+const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
+const nextSlot = cur => SLOTS.length ? SLOTS[(SLOTS.indexOf(cur) + 1) % SLOTS.length] : cur;
+const slotBtn = s => SLOTS.length > 1 ? `<select class="slotSelT" title="Which class?">${SLOTS.map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>` : fmtSlot(s);
+
+const t = document.getElementById('toggle');
+t.onclick = () => { document.body.classList.toggle('dark');
+  t.textContent = document.body.classList.contains('dark') ? '🌙' : '☀️'; };
+
+// Section quality + time come from the sheet. Labels (A1, i, ...) are stored in "tempo",
+// the section's time window (e.g. "22-38") in "rest" by the sheet sync.
+const pad = n => String(n).padStart(2,'0');
+const titleCase = s => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&)(\w)/g,(m,a,b)=>a+b.toUpperCase()) : s;
+const scheme = r => { const reps = String(r.reps||'').split('|').pop().trim();
+  if (r.max_30) return `2 x ${r.max_base || 6}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb`;
+  if (/MAX/i.test(reps) && /wk\s*1/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6}, 1 x MAX @ Wk 1 Or 2 Top Weight`;
+  return r.sets ? (reps ? `${r.sets} x ${reps}` : `${r.sets} set${r.sets>1?'s':''}`) : reps; };
+let pages = [], pageIdx = 0, sessionId = null, curSlot = null; let curWeek = null;
+
+function setHeader(s){
+  const t = (s.title||'').trim();
+  const ph = (t.match(/\[\s*(phase\s*\d+)\s*\]/i)||[])[1] || '';
+  const aim = t.split('--').pop().replace(/\[.*?\]/g,'').trim();
+  document.getElementById('phase').textContent = ph ? titleCase(ph.replace(/\s+/,' ')) : '';
+  document.getElementById('aim').textContent = titleCase(aim);
+  const d = new Date();
+  const dayName = d.toLocaleDateString('en-CA',{weekday:'long'});
+  const md = d.toLocaleDateString('en-CA',{month:'short',day:'numeric'}).replace(/\./g,'');
+  document.getElementById('dt').innerHTML = `${dayName} · ${md} · ${blockSel()}${weekSel(s.week)} · ${slotBtn(s.slot)}`;
+  fitAim();
+}
+function fitAim(){
+  const t = document.querySelector('#hdrT .tl'), a = document.getElementById('aim');
+  let f = 20; a.style.fontSize = f+'px';
+  while (t.scrollWidth <= t.clientWidth && f < innerHeight*0.1){ f++; a.style.fontSize = f+'px'; }
+  if (t.scrollWidth > t.clientWidth) a.style.fontSize = (f-1)+'px';
+}
+function fitNames(){
+  document.querySelectorAll('.lift .ex').forEach(e=>{
+    const many = document.getElementById('lifts').classList.contains('many'); let f = innerHeight*(many?0.034:0.046); e.style.fontSize = f+'px';
+    while (!many && e.scrollWidth > e.clientWidth && f > 14){ f--; e.style.fontSize = f+'px'; }
+  });
+}
+
+// Same label twice in a row (B1 / B1) = choose one. New letter (B > C) = extra space.
+const letterOf = r => ((r.tempo||'').match(/^[A-Z]/i)||[''])[0].toUpperCase();
+function groupHtml(list, card){
+  let html = '', prev = null;
+  for (let k = 0; k < list.length; k++){
+    const r = list[k], lbl = r.tempo || '', L = letterOf(r);
+    const gap = prev !== null && L && L !== prev; prev = L || prev;
+    if (r.ss){   // "SS 1" / "SS 2": lifts done back to back, boxed together
+      const run = [r]; while (list[k+1] && list[k+1].ss === r.ss) run.push(list[++k]);
+      const lb = [...new Set(run.map(x => (x.tempo || '').replace(/\)$/, '')))].join(' + '), first = !html.includes('ssbox');
+      html += `<div class="choose then ssbox${gap?' gap':''}"><div class="chz">${first ? '' : 'Then '}${lb} Paired</div>${groupHtml(run.map(x => ({ ...x, ss: null })), card)}</div>`;
+    } else if (r.pair){   // "Pair A" / "Pair B": pick one pairing (e.g. A1 + A2 together)
+      const run = [r]; while (list[k+1] && list[k+1].pair) run.push(list[++k]);
+      const ps = []; run.forEach(x => { const g = ps.find(q => q.p === x.pair); g ? g.l.push(x) : ps.push({ p: x.pair, l: [x] }); });
+      html += `<div class="choose pairs${gap?' gap':''}"><div class="chz">Choose 1 Path</div>${ps.map((g, i) => `<div class="pairbox"><div class="pairh">Path ${i + 1}</div>${g.l.map(x=>card(x,false)).join('')}</div>`).join('<div class="or">or</div>')}</div>`;
+      // the rest of the same letter (e.g. A3 + A4) is the next combo, for everyone
+      const lt = letterOf(r), nxt = []; while (list[k+1] && !list[k+1].pair && !list[k+1].pick && letterOf(list[k+1]) === lt) nxt.push(list[++k]);
+      if (nxt.length) html += `<div class="choose then"><div class="chz">Then Everyone: ${nxt.map(x => (x.tempo || '').replace(/\)$/, '')).join(' + ')}</div>${nxt.map(x=>card(x,false)).join('')}</div>`;
+    } else if (r.pick && list[k+1] && list[k+1].pick){
+      const grp = [r]; while (list[k+1] && list[k+1].pick){ grp.push(list[++k]); }
+      html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose ${r.pick}</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;
+    } else if (lbl && list[k+1] && list[k+1].tempo === lbl){
+      const grp = [r]; while (list[k+1] && list[k+1].tempo === lbl){ grp.push(list[++k]); }
+      html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose 1</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;
+    } else html += card(r, gap);
+  }
+  return html;
+}
+// Blank sets/reps = same as the exercise before it in the block
+function fillReps(list){
+  list.forEach((r,i)=>{ const reps = String(r.reps||'').split('|').pop().trim();
+    if (r.tempo && !WU.test(r.tempo) && !r.sets && !reps && i > 0){ r.sets = list[i-1].sets; r.reps = list[i-1].reps; }
+    else if (r.tempo && !r.sets && i > 0 && list[i-1].tempo === r.tempo && list[i-1].sets) r.sets = list[i-1].sets; });   // choose-1 option with its own reps: same sets
+}
+// Warm-up: coach note, foam roll, then the set split into two sections
+const WU = /^(COACH|FOAM|SET|TURF|FLOOR)$/;
+function releaseHtml(list){
+  const by = t => list.filter(r => (r.tempo||'') === t);
+  const crawlLast = (a,b) => /KOMODO|CRAWL/i.test(a.exercise) - /KOMODO|CRAWL/i.test(b.exercise);
+  const rest = list.filter(r => !WU.test(r.tempo||''));
+  const row = (r, i) => `<div class="wu"><span class="wn"><b class="wnum">${i + 1}</b>${r.exercise.replace(/\bx\d+( each side)?/gi, m=>`<em class="rr">${m}</em>`)}</span><span class="wr">${scheme(r)||''}</span></div>`;
+  const sec = (n, title, rows) => rows.length ? `<div class="wusec"><div class="wuh"><b>${n}</b>${title}</div>${rows.map(row).join('')}</div>` : '';
+  return '' + // cyclical task coach note left off the TV
+    // foam roll line left off the TV (it has its own screen)
+    by('SET').map(s=>`<div class="setlbl">${s.exercise}</div>`).join('') +
+    `<div class="wucols">${sec(1,'Turf Drills', by('TURF'))}${sec(2,'Lunges, Hips + Crawl', by('FLOOR').sort(crawlLast).concat(rest))}</div>`;
+}
+// Resiliency page: the machines as a numbered list, the protocol once, then the finisher
+const resName = s => titleCase(String(s || '').split('•')[0].trim()).replace(/^True ?Form Runner$/i, 'True Form').replace(/Woodway\s*(4|Four)\s*Front/i, 'Woodway 4Front');
+const RES_ORD = ['ECHO', 'SKI', 'TRUE', 'WOODWAY', 'ROW', 'VERSA'], resRank = r => { const k = RES_ORD.findIndex(w => String(r.exercise || '').toUpperCase().startsWith(w)); return k < 0 ? 99 : k; };
+function resHtml(items){ const ms = items.filter(r => !r.arm && (r.exercise || '').trim()).sort((x, y) => resRank(x) - resRank(y));
+  const r0 = ms[0] || {}, task = String(r0.exercise || '').split('•').slice(1).map(s => s.trim()).filter(Boolean).join(', ').replace(/\bON\b/g, 'On').replace(/\bOFF\b/g, 'Off');
+  const goal = (ms.find(r => r.goal) || {}).goal || '';
+  return `<div class="res">${goal ? `<div class="rsub">${goal}</div>` : ''}<div class="rgrid">${ms.map((r, i) => `<div class="rm"><b>${i + 1}</b><span>${resName(r.exercise)}</span></div>`).join('')}</div>
+    <div class="rproto"><span>Machine Of Choice</span><b>${task}</b>${r0.sets ? `<b class="s">${r0.sets} Sets</b>` : ''}</div>
+    <div class="rlog"><div class="rlt"><b>📲 Scan To Log Your Numbers</b><span>Before You Leave The Machine. Machine · Work Time · Total Distance Or Cals. 15 Seconds On Your Phone</span></div><div class="rqr"></div></div>
+    <div class="rfin"><em>When Complete</em>Arm Or Glute Finisher</div></div>`; }
+function draw(){
+  const el = document.getElementById('lifts');
+  if (!pages.length){ el.innerHTML = '<div class="empty">No session programmed for today.</div>'; return; }
+  if (pageIdx >= pages.length) pageIdx = 0;
+  // Week-4 style 'MAX @ wk 1 wt': spell out how the sets run
+  const maxRule = it => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*1/i.test(r)) return '';
+    if (it.max_30) return `Use Your Week 1 Top Weight. 2 x ${it.max_base || 6}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb. One Side, Go Do The Rest, Then Come Back For The Other Side.`;
+    const rg = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i);
+    const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);
+    const lo = rg ? +rg[1] : Math.round((it.max_base || 6) * 1.5), hi = rg ? +rg[2] : lo + 2;
+    return `Use Your Week 1 Or Week 2 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || 6}, Then 1 x Max Reps (Min ${lo}, Max ${hi})${uni ? '. One Side, Go Do The Rest, Then Come Back For The Other Side' : ''}.`; };
+  const pg = pages[pageIdx];
+  el.classList.toggle('many', pg.items.length > 6 && pg.nm !== 'RELEASE' && !/^RESILIENCY/i.test(pg.nm));
+  el.innerHTML =
+    `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
+    `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
+    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}">
+      <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>` : `<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
+      <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
+      <div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>`))+
+    `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
+  el.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{ pageIdx = +d.dataset.j; draw(); });
+  el.querySelectorAll('.nb').forEach(b=>b.onclick=()=>go(+b.dataset.d));
+  fitNames(); requestAnimationFrame(fitLifts);
+}
+// Pages with lots of lifts or "Choose 1" boxes: shrink the blocks just enough that the whole workout fits on screen
+function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
+  const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
+  const set = z => kids.forEach(c => c.style.zoom = z);
+  set(1); let z = 1;
+  while (L.scrollHeight > L.clientHeight + 1 && z > 0.5) { z -= 0.03; set(z.toFixed(2)); } }
+if (document.fonts) document.fonts.ready.then(() => fitLifts());
+function go(dir){ if(!pages.length) return; pageIdx = (pageIdx + dir + pages.length) % pages.length; draw(); }
+document.addEventListener('change', e=>{ const sel = e.target.closest('.blockSel'); if (!sel) return; pickBlock(+sel.value); pageIdx = 0; loadSession(); });
+document.addEventListener('change', e=>{ const sel = e.target.closest('.weekSel'); if (!sel) return; pickWeek(+sel.value); pageIdx = 0; loadSession(); });
+document.addEventListener('change', e=>{ const sel = e.target.closest('.slotSelT'); if (!sel) return; pickSlot(sel.value); pageIdx = 0; loadSession(); });
+document.addEventListener('keydown', e=>{
+  if (e.key==='s' || e.key==='S'){ pickSlot(nextSlot(curSlot)); pageIdx = 0; loadSession(); return; }
+  if (e.key==='ArrowRight' || e.key===' ') go(1);
+  if (e.key==='ArrowLeft') go(-1);
+});
+addEventListener('resize', ()=>{ fitAim(); fitNames(); fitLifts(); });
+setInterval(()=>{ const d=new Date(); document.getElementById('tclk').textContent = `${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }, 1000);
+
+async function loadSession(){
+  const { data, error } = await sessionRows();
+  if (error || !data || !data.length){ pages = []; draw(); return null; }
+  setHeader(data[0]); if (data[0].slot !== curSlot) pageIdx = 0; curSlot = data[0].slot; curWeek = data[0].week; setTimeout(loadLast, 1500);
+  pages = []; let cur = null;
+  data.forEach(r=>{
+    const raw = (r.intensity||'').replace(/\s+/g,' ').trim();
+    const nm = raw.replace(/\[.*?\]/g,'').trim().split(' ')[0] || 'Today';
+    let q = (raw.match(/\[(.*?)\]/)||[])[1] || raw.replace(/\[.*?\]/g,'').trim().split(' ').slice(1).join(' ');
+    if (nm.includes('☠')) q = 'Choose 🤗 1';
+    if (!cur || cur.raw !== raw){ cur = { raw, nm, q: titleCase(q), tm: r.rest || '', items: [] }; pages.push(cur); }
+    cur.items.push(r);
+  });
+  pages.forEach(pg=>fillReps(pg.items));
+  // LAST TIME page goes right before the lift
+  // (LAST TIME page removed Dec 7: each person's last numbers now sit under each lift on the Resistance page)
+  // Warm-up gets 2 pages so the text can be big: 1) foam roll + turf drills, 2) lunges, hips + crawl
+  { const i = pages.findIndex(p => p.nm === 'RELEASE');
+    if (i > -1) { const p = pages[i], t = r => r.tempo || '';
+      const a = p.items.filter(r => ['COACH','FOAM','SET','TURF'].includes(t(r)));
+      const b = p.items.filter(r => !['COACH','FOAM','TURF'].includes(t(r)));
+      if (a.some(r => t(r) === 'TURF') && b.some(r => t(r) === 'FLOOR')) pages.splice(i, 1, Object.assign({}, p, {items: a}), Object.assign({}, p, {items: b})); } }
+  draw();
+  return data[0].session_id;
+}
+async function loadStats(){
+  const today = new Date().toISOString().slice(0,10);
+  const { count } = await sb.from('workout_logs').select('id',{count:'exact',head:true}).eq('log_date', today);
+  document.getElementById('count').textContent = count || 0;
+  const ini = m => ((m.first_name || '')[0] || '').toUpperCase() + '.' + ((m.last_name || '')[0] || '').toUpperCase() + '.';   // initials only, e.g. R.H.
+  const { data } = await sb.from('personal_records')
+    .select('value,pr_type,members(first_name,last_name),exercises(name)')
+    .eq('achieved_on', today).eq('pr_type','heaviest').limit(6);
+  if (data && data.length) document.getElementById('feed').innerHTML =
+    data.map(p=>`🔥 <b>${ini(p.members)}</b> ${p.exercises.name} ${fmtW(p.value)}`).join('<br>');
+}
+(async()=>{
+  const sid = await loadSession();
+  new QRCode(document.getElementById('qr'), {text:`${APP_URL}?log=${sid||''}`, width:220, height:220});
+  loadStats();
+  sb.channel('floor').on('postgres_changes',{event:'INSERT',schema:'public',table:'set_logs'},loadStats)
+    .on('postgres_changes',{event:'*',schema:'public',table:'personal_records'},loadStats).subscribe();
+  setInterval(()=>{ loadSession(); loadStats(); }, 5*60*1000);
+})();
+// follow the Coach Board: when the coach switches sections, jump to the same section (and class / week if different)
+const secKey = s => String(s || '').includes('☠') ? '☠' : String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
+sb.channel('empwr-tv').on('broadcast', { event: 'sec' }, async ({ payload: p }) => { if (!p || !p.nm) return; let re = false;
+  if (p.slot && p.slot !== curSlot) { pickSlot(p.slot); re = true; }
+  if ((p.block || null) !== (pickedBlock() || null)) { if (p.block) pickBlock(p.block); else localStorage.removeItem('empwrBlock'); re = true; }
+  if (p.week && p.week !== curWeek) { pickWeek(p.week); re = true; }
+  if (re) await loadSession();
+  const j = pages.findIndex(pg => !pg.last && secKey(pg.nm) === secKey(p.nm)); if (j > -1 && j !== pageIdx) { pageIdx = j; draw(); } }).subscribe();
+</script><script>
+// Shrink the warm-up page just enough to fit, so text stays as big as possible
+function fitWU(){ const L = document.getElementById('lifts'); if (!L) return;
+  const W = L.querySelector('.wucols'); if (!W) { L.style.removeProperty('--k'); return; }
+  const over = () => L.scrollHeight > L.clientHeight + 2 || W.scrollHeight > W.clientHeight + 2;
+  let k = 1; L.style.setProperty('--k', k);
+  while (over() && k > 0.45) { k -= 0.03; L.style.setProperty('--k', k.toFixed(2)); } }
+new MutationObserver(() => requestAnimationFrame(fitWU)).observe(document.getElementById('lifts'), {childList:true});
+addEventListener('resize', fitWU);
+</script>
+<script>
+// v7 warm-up legibility: shared rep note moves to the section bar, a lone section splits in 2 columns, bolder text, grows to fill the screen
+(function(){ const st = document.createElement('style');
+  st.textContent = '.wn{-webkit-text-stroke:.035em currentColor;letter-spacing:.02em}.wuh .same{margin-left:1vw;color:#fff;opacity:.75;font-size:.8em}.wusec.allsame .wr{display:none}'
+    + '.wucols.one{grid-template-columns:1fr}.wusec.split{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;align-content:start;column-gap:1.2vw}.wusec.split .wuh{grid-column:1/-1;grid-row:1}';
+  document.head.appendChild(st); })();
+function fitWU(){ const L = document.getElementById('lifts'); if (!L) return;
+  const W = L.querySelector('.wucols'); if (!W) { L.style.removeProperty('--k'); return; }
+  const secs = [...W.querySelectorAll('.wusec')];
+  secs.forEach(sec => { if (sec.dataset.done) return; sec.dataset.done = 1;
+    const r = [...sec.querySelectorAll('.wr')].map(x => x.textContent.trim()); const h = sec.querySelector('.wuh');
+    if (r.length > 1 && r[0] && r.every(x => x === r[0]) && h) { sec.classList.add('allsame'); h.insertAdjacentHTML('beforeend', '<span class="same">' + r[0] + ' Each</span>'); } });
+  if (secs.length === 1 && !W.classList.contains('one')) { const n = secs[0].querySelectorAll('.wu').length; W.classList.add('one');
+    if (n >= 4) { secs[0].classList.add('split'); secs[0].style.gridTemplateRows = 'auto repeat(' + Math.ceil(n / 2) + ', auto)'; } }
+  const over = () => L.scrollHeight > L.clientHeight + 2 || W.scrollHeight > W.clientHeight + 2;
+  let k = 2.4; L.style.setProperty('--k', k);
+  while (over() && k > 0.45) { k -= 0.03; L.style.setProperty('--k', k.toFixed(2)); } }
+</script>
+<script>
+// REACTIVE INTRO: drills are coach-led (not shown); members go jump on the Hawkin force plates
+function introHtml(list){ const fp = list.find(r => /force\s*plate/i.test(r.exercise));
+  const cue = '3 Counter-Movement Jumps, Hands On Hips';
+  return '<div class="hkw"><div class="hkt"><img class="hkl" src="https://www.hawkindynamics.com/hs-fs/hubfs/Brand%20Guidelines%202026/Logos/logo_horz-white.png" alt="Hawkin Dynamics"><div class="hkh">Go Jump On The Hawkin Force Plates</div><div class="hkc">' + cue + '</div></div>'
+    + '<img class="hkp" src="force-plate.jpg" alt="Jumping on the Hawkin force plates at EMPWR" onerror="this.style.display=\'none\'">'
+    + '<img class="hkp" src="force-plate-2.jpg" alt="Jumping on the Hawkin force plates at EMPWR" onerror="this.style.display=\'none\'"></div>'; }
+(function(){ const st = document.createElement('style');
+  st.textContent = '.hkw{display:flex;gap:2vw;align-items:stretch;height:100%;min-height:0}.hkt{flex:1;background:var(--onyx,#12161F);color:#fff;border-radius:1.4vh;padding:4vh 3vw;display:flex;flex-direction:column;justify-content:center;gap:2.4vh}.hkl{height:9vh;width:auto;align-self:flex-start}.hkh{font-family:"Bebas Neue";font-size:9vh;line-height:.95;letter-spacing:.02em}.hkc{font-family:"Bebas Neue";font-size:5vh;color:#EB5345;letter-spacing:.03em}.hkp{flex:0 0 auto;height:100%;width:auto;max-width:28%;aspect-ratio:9/16;object-fit:cover;object-position:center top;border-radius:1.4vh}';
+  document.head.appendChild(st); })();
+// LAST TIME page: who checked in on the iPad today + their top set last time on each main lift
+let __lt = null;
+const lastLn = r => { const L = __lt && __lt.byName && __lt.byName[r.exercise]; return L && L.length ? `<div class="lastln"><b>Last Time</b>${L.map(x => `<span>${x.n} <i>${x.v}</i></span>`).join('')}</div>` : ''; };
+function lastHtml(){
+  if (!__lt) return '<div class="empty">Loading...</div>';
+  if (!__lt.rows.length) return '<div class="empty">Check in on the iPad and your numbers from last time show up here.</div>';
+  return `<div class="ltwrap"><table class="lt"><tr><th></th>${__lt.lifts.map(l => `<th><b>${l.tempo || ''}</b> ${titleCase(l.exercise)}</th>`).join('')}</tr>` +
+    __lt.rows.map(r => `<tr><td class="ltn">${r.name}</td>${r.vals.map(v => `<td>${v}</td>`).join('')}</tr>`).join('') + '</table></div>';
+}
+async function loadLast(){ try {
+  const rp = pages.find(p => /^RESISTANCE/i.test(p.nm)); if (!rp) return; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const lifts = rp.items.filter(r => r.sets);
+  const { data: ex } = await sb.from('exercises').select('id,name').in('name', lifts.map(l => l.exercise));
+  const idBy = Object.fromEntries((ex || []).map(e => [e.name, e.id]));
+  const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
+  const { data: ck } = await sb.from('readiness_checkins').select('member_id').in('checkin_date', days);
+  const { data: ro } = await sb.from('class_roster').select('member_id').eq('day', d.toLocaleDateString('en-CA')).eq('slot', curSlot || '');   // the class list from the Coach Board
+  const ids = [...new Set([...(ro || []), ...(ck || [])].map(c => c.member_id))];
+  let rows = [];
+  if (ids.length) {
+    const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
+    const exIds = lifts.map(l => idBy[l.exercise]).filter(Boolean);
+    let h = [];
+    if (exIds.length) { const r = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,workout_log_id,created_at').in('member_id', ids).in('exercise_id', exIds).order('created_at', { ascending: false }).limit(3000); h = r.data || []; }
+    const best = {}, wl = {}, nmBy = Object.fromEntries(Object.entries(idBy).map(([n, i]) => [i, n]));
+    h.forEach(r => { if (new Date(r.created_at) >= t0) return; const k = r.member_id + '|' + r.exercise_id;
+      if (!(k in wl)) wl[k] = r.workout_log_id; if (wl[k] !== r.workout_log_id) return;
+      const mt = (MEAS(nmBy[r.exercise_id]) || {}).k === 'time'; if (!best[k] || (mt ? +r.weight < +best[k].weight : +r.weight > +best[k].weight)) best[k] = r; });
+    rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
+      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : +b.weight} × ${b.reps}`) : '<span class="ltnew">New</span>'; }) }));
+  }
+  // under each lift on the TV: first name + last number, for everyone in this class (Rich, Dec 7)
+  // initials only, so there's room for the top set (Rich, Dec 7); two people with the same initials get one more letter
+  const ini = r => { const p = r.name.trim().split(/\s+/); return ((p[0] || '')[0] || '') + ((p[p.length - 1] || '')[0] || ''); }, cnt = {}; rows.forEach(r => { const k = ini(r).toUpperCase(); cnt[k] = (cnt[k] || 0) + 1; });
+  const tag = r => { const k = ini(r).toUpperCase(); if (cnt[k] < 2) return k; const p = r.name.trim().split(/\s+/); return (p[0].slice(0, 2) + (p[p.length - 1] || '')[0]).toUpperCase(); };
+  const byName = {}; lifts.forEach((l, i) => { byName[l.exercise] = rows.map(r => ({ n: tag(r), v: r.vals[i] })).filter(x => !/ltnew/.test(x.v)); });
+  const chg = JSON.stringify(byName) !== JSON.stringify((__lt || {}).byName || {});
+  // RESILIENCY (cardio) columns: last distance / cals / time, from their last logged workout
+  const cp = pages.find(p => /^RESILIENCY/i.test(p.nm)), cardio = cp ? cp.items.filter(r => (r.exercise || '').trim()) : [];
+  if (cardio.length) { const cv = {};
+    if (ids.length) { const { data: wls } = await sb.from('workout_logs').select('member_id,notes,created_at').in('member_id', ids).order('created_at', { ascending: false }).limit(1000);
+      (wls || []).forEach(w => { if (new Date(w.created_at) >= t0) return; let x; try { x = JSON.parse(w.notes || '{}'); } catch (e) { return; }
+        ((x && x.cardio) || []).forEach(c => { const k = w.member_id + '|' + (c.exercise || '').trim().toUpperCase(); if (k in cv) return;
+          cv[k] = c.distance ? `${+c.distance} ${c.unit || ''}`.trim() : c.cals ? `${+c.cals} cal` : c.time ? c.time : c.watts ? `${+c.watts} W` : ''; }); }); }
+    lifts.push(...cardio);
+    rows.forEach((r, i) => cardio.forEach(c => { const v = cv[r.id + '|' + (c.exercise || '').trim().toUpperCase()]; r.vals.push(v || '<span class="ltnew">New</span>'); })); }
+  __lt = { lifts, rows, byName };
+  if (chg && pages[pageIdx] && /^RESISTANCE/i.test(pages[pageIdx].nm)) draw();
+} catch (e) { console.log('loadLast', e); } }
+function fitLT(){ const L = document.getElementById('lifts'), T = L && L.querySelector('.lt'); if (!T) return; const W = T.parentElement; let k = 1.6; L.style.setProperty('--lk', k);
+  while ((W.scrollHeight > W.clientHeight + 2 || T.scrollWidth > W.clientWidth + 2) && k > 0.4) { k -= 0.04; L.style.setProperty('--lk', k.toFixed(2)); } }
+new MutationObserver(() => requestAnimationFrame(fitLT)).observe(document.getElementById('lifts'), { childList: true });
+setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
+(function(){ const st = document.createElement('style');
+  st.textContent = '.ltwrap{overflow:hidden}.lt{width:100%;border-collapse:separate;border-spacing:0 calc(.7vh*var(--lk,1))}.lt th{font-family:"Bebas Neue";font-size:calc(2.4vh*var(--lk,1));letter-spacing:.04em;text-align:left;opacity:.75;padding:0 1vw;font-weight:400}.lt th b{color:var(--red);font-weight:400}.lt td{background:var(--card);font-family:"Bebas Neue";font-size:calc(3.6vh*var(--lk,1));letter-spacing:.03em;padding:calc(.8vh*var(--lk,1)) 1vw;white-space:nowrap}.lt td.ltn{border-left:.6vh solid var(--red);border-radius:1vh 0 0 1vh}.lt td:last-child{border-radius:0 1vh 1vh 0}.ltnew{opacity:.45}';
+  document.head.appendChild(st); })();
+</script>
+<script>
+// Coach Board remote: a coach's laptop can flip these pages (warm-up, jumps, every page) from the Coach Board tab
+(function(){ const ch = sb.channel('empwr-tv-remote');
+  const names = () => { const n = {}, tot = {}; pages.forEach(p => { const b = p.nm === 'RELEASE' ? 'WARM-UP' : p.nm; tot[b] = (tot[b] || 0) + 1; });
+    return pages.map(p => { const b = p.nm === 'RELEASE' ? 'WARM-UP' : p.nm; n[b] = (n[b] || 0) + 1; return tot[b] > 1 ? `${b} ${n[b]}` : b; }); };
+  let t = null; const send = () => { clearTimeout(t); t = setTimeout(() => { try { ch.send({ type: 'broadcast', event: 'state', payload: { pages: names(), idx: pageIdx } }); } catch (e) {} }, 150); };
+  const d0 = draw; draw = function(){ const r = d0.apply(this, arguments); send(); return r; };
+  ch.on('broadcast', { event: 'nav' }, ({ payload: p }) => { if (!p || !pages.length) return;
+      if (p.j != null) { pageIdx = Math.max(0, Math.min(pages.length - 1, +p.j)); draw(); } else if (p.d) go(+p.d); })
+    .on('broadcast', { event: 'ping' }, send).subscribe(s => { if (s === 'SUBSCRIBED') send(); });
+})();
+</script>
+<script>
+// Warm-up pages: every drill on one line (the page shrinks the text to fit), and no PR box beside them
+(function(){ const st = document.createElement('style');
+  st.textContent = '#lifts .wucols .wn,#lifts .wucols .wr{white-space:nowrap}#lifts .wucols .wu{overflow:hidden}#lifts .wusec.split .wu{flex-direction:column;align-items:flex-start;justify-content:center;gap:.3vh}#lifts .wusec.split .wn{white-space:normal}#lifts .wusec.split .wr{font-size:calc(3.3vh*var(--k,1));max-width:none;text-align:left;padding-left:2.2em}#lifts .wusec.split .wn{line-height:1.05}body.wupage aside .box:nth-child(3){display:none}';
+  document.head.appendChild(st);
+  const f0 = fitWU;
+  fitWU = function(){ f0(); const L = document.getElementById('lifts'), W = L && L.querySelector('.wucols'); document.body.classList.toggle('wupage', !!W); if (!W) return;
+    const wide = () => [...W.querySelectorAll('.wu,.wu .wn,.wu .wr')].some(x => x.scrollWidth > x.clientWidth + 1);
+    const over = () => L.scrollHeight > L.clientHeight + 2 || W.scrollHeight > W.clientHeight + 2 || wide();
+    const fit = () => { let k = 2.4; L.style.setProperty('--k', k); while (over() && k > 0.35) { k -= 0.03; L.style.setProperty('--k', k.toFixed(2)); } return k; };
+    // a single section: try it in 2 columns and in 1 full-width column, keep whichever gives bigger text
+    return fit(); };   // 2 columns (Rich: easier to read than one long stack)
+  addEventListener('resize', () => fitWU()); })();
+</script>
+<script>
+// QR placement (Rich): none on the warm-up pages, under the drills on the jumps pages, back on the side from the lift on
+(function(){ const st = document.createElement('style');
+  st.textContent = 'body.wupage main,body.jpage main{grid-template-columns:1fr}body.wupage aside,body.jpage aside{display:none}body.ipage aside .box:first-child{display:none}'+
+    '#lifts .qrrow{display:flex;gap:2vw;align-items:stretch;justify-content:center;margin-top:auto;padding-top:1vh}'+
+    '#lifts .qrrow .box{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:18vw}'+
+    '#lifts .qrrow .box h3{font-size:4.2vh}#lifts .qrrow .box div[style]{font-size:2.4vh!important}'+
+    '#lifts .qrrow #qr img,#lifts .qrrow #qr canvas{width:20vh!important;height:20vh!important}#lifts .qrrow .big{font-size:11vh}';
+  document.head.appendChild(st);
+  const aside = document.querySelector('aside'), boxes = [...aside.querySelectorAll('.box')].slice(0, 2);
+  const d0 = draw;
+  draw = function(){
+    boxes.forEach((b, i) => { if (b.parentNode !== aside) aside.insertBefore(b, aside.children[i] || null); });
+    d0();
+    const pg = pages[pageIdx], intro = !!(pg && pg.nm === 'REACTIVE' && /intro/i.test(pg.q)), jp = !!(pg && !pg.last && pg.nm === 'REACTIVE' && !intro);
+    document.body.classList.toggle('jpage', jp); document.body.classList.toggle('ipage', intro);
+    // Resiliency: the banner QR opens the phone logger for this session only (phone-resiliency.html); hide the lift QR so there's one code to scan
+    const rp = !!(pg && /RESIL/i.test(pg.nm)); document.body.classList.toggle('ipage', intro || rp);
+    const rq = rp && document.querySelector('#lifts .rqr'); if (rq && !rq.children.length && sessionId) try { new QRCode(rq, { text: APP_URL.replace(/ipad-log-lifts\.html$/, 'phone-resiliency.html') + '?s=' + sessionId, width: 220, height: 220 }); } catch (e) {}   // force plate intro: side boxes as before, minus the QR
+    if (!jp) return;
+    const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
+    const row = document.createElement('div'); row.className = 'qrrow'; boxes.forEach(b => row.appendChild(b));
+    L.insertBefore(row, nav); requestAnimationFrame(fitLifts); };
+  if (pages.length) draw(); })();
+</script>
+</body></html>
