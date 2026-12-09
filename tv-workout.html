@@ -565,7 +565,7 @@ async function loadLast(){ try {
       if (!(k in wl)) wl[k] = r.workout_log_id; if (wl[k] !== r.workout_log_id) return;
       const mt = (MEAS(nmBy[r.exercise_id]) || {}).k === 'time'; if (!best[k] || (mt ? +r.weight < +best[k].weight : +r.weight > +best[k].weight)) best[k] = r; });
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
-      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : +b.weight} × ${b.reps}`) : '<span class="ltnew">New</span>'; }) }));
+      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) : '<span class="ltnew">New</span>'; }) }));
   }
   // under each lift on the TV: first name + last number, for everyone in this class (Rich, Dec 7)
   // initials only, so there's room for the top set (Rich, Dec 7); two people with the same initials get one more letter
