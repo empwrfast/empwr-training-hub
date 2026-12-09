@@ -103,7 +103,7 @@ body{max-width:900px}
 .choose.cpath{border:0;padding:0}.pairbox{border:3px dashed var(--red);border-radius:12px;padding:4px 10px 8px;margin:6px 0}.choose.then{border:3px solid var(--fg)}.pairh{font-family:'Bebas Neue';font-size:20px;letter-spacing:.06em;margin-top:6px}
 .chz{font-family:'Bebas Neue';color:var(--fg);font-size:22px;letter-spacing:.08em}
 .or{font-family:'Mr Dafoe';font-weight:400;color:var(--fg);font-size:32px;text-align:center;line-height:1}
-.weekSel,.blockSel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.weekSel,.blockSel,.daySel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
 #ppl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
@@ -215,11 +215,23 @@ function pickBlock(b){ try { localStorage.setItem('empwrBlock', JSON.stringify({
 let BLOCKS = [], curBlock = null;
 const blockMon = b => { const d = new Date(b.start_date + 'T12:00:00'), m = d.getDate() > 20 ? (d.getMonth() + 1) % 12 : d.getMonth(); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]; };
 const blockSel = () => BLOCKS.length > 1 ? `<select class="blockSel" title="Which month's program?">${BLOCKS.map(b => `<option value="${b.id}"${b.id === curBlock ? ' selected' : ''}>${blockMon(b)} Program</option>`).join('')}</select> · ` : '';
+// ===== PROGRAM DAY: Day 1 = Mon/Tue, Day 2 = Wed/Thu, Day 3 = Fri/Sat. Pick another day's workout, kept on this device for today (Rich, Dec 9)
+const DAYS3 = [['Mon', 'Tue'], ['Wed', 'Thu'], ['Fri', 'Sat']], dayNo = d => DAYS3.findIndex(p => p.includes(d)) + 1;
+let curDayNo = null;
+function pickedDay(){ try { const v = JSON.parse(localStorage.getItem('empwrDay') || 'null'); if (v && v.day === todayKey()) return v.n; } catch (e) {} return null; }
+function pickDay(n){ try { localStorage.setItem('empwrDay', JSON.stringify({ n, day: todayKey() })); } catch (e) {} }
+const daySel = () => curDayNo ? `<select class="daySel" title="Which day's workout?">${[1, 2, 3].map(n => `<option value="${n}"${n === curDayNo ? ' selected' : ''}>Day ${n} (${DAYS3[n - 1].join('/')})</option>`).join('')}</select> · ` : '';
 async function sessionRows(cols){ const res = await baseRows(); let rows = res.data || [];
   if (!rows.length) return res; baseWeek = rows[0].week;
   try {
-    const { data: cur } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('id', rows[0].session_id).single();
+    let { data: cur } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('id', rows[0].session_id).single();
     if (!cur) return res;
+    // Day 1 / 2 / 3 picker: same week, the other day's session closest to this class time
+    const pdN = pickedDay(); let dayMove = false;
+    if (pdN && pdN !== dayNo(cur.day)) { const { data: cand } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('block_id', cur.block_id).eq('week', cur.week).in('day', DAYS3[pdN - 1]);
+      const mins = s => { const [h, m] = String(s || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); }, me = mins(cur.slot);
+      if (cand && cand.length) { cur = cand.slice().sort((a, b) => Math.abs(mins(a.slot) - me) - Math.abs(mins(b.slot) - me))[0]; dayMove = true; } }
+    curDayNo = dayMove ? pdN : (dayNo(cur.day) || null);
     // programs (months) that have this class: the current one, the one before, and any coming up
     const { data: bs } = await sb.from('program_sessions').select('block_id').eq('day', cur.day).eq('slot', cur.slot).eq('week', 1);
     const bIds = [...new Set((bs || []).map(x => x.block_id))], { data: bl } = bIds.length ? await sb.from('program_blocks').select('id,name,start_date').in('id', bIds).order('start_date') : { data: [] };
@@ -232,7 +244,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       const by = Object.fromEntries((ex || []).map(e => [e.id, e]));
       return (pi || []).map(x => ({ session_id: tgt.id, title: tgt.title, week: tgt.week, day: tgt.day, slot: rows[0].slot, item_order: x.item_order,
         exercise: (by[x.exercise_id] || {}).name ?? null, sets: x.sets, reps: x.reps, tempo: x.tempo, rest: x.rest, intensity: x.intensity, video_url: (by[x.exercise_id] || {}).video_url ?? null })); };
-    const w = pickedWeek(), ww = w || (blk !== cur.block_id ? 1 : null), tgt = ww && (ww !== cur.week || blk !== cur.block_id) && (sib || []).find(s => s.week === ww);
+    const w = pickedWeek(), ww = w || (blk !== cur.block_id ? 1 : null) || (dayMove ? cur.week : null), tgt = ww && (dayMove || ww !== cur.week || blk !== cur.block_id) && (sib || []).find(s => s.week === ww);
     if (tgt) { const { data: pi } = await sb.from('program_items').select('*').eq('session_id', tgt.id).order('item_order'); rows = await toRows(pi, tgt); }
     // Resiliency "choose #1-6": the sheet puts option 1 on the Wk 2 row, option 2 on Wk 3, etc., so the sync spreads them across weeks.
     // Pull every numbered option for this class from all weeks of the block and show them all, every week.
@@ -535,6 +547,7 @@ $('skipReady').onclick = async () => { readiness = null; await ruleFor(null); lo
 
 // STEP 3
 document.addEventListener('change', e => { const sel = e.target.closest('.blockSel'); if (!sel || !items.length) return; pickBlock(+sel.value); loadSession(); });
+document.addEventListener('change', e => { const sel = e.target.closest('.daySel'); if (!sel || !items.length) return; pickDay(+sel.value); loadSession(); });
 document.addEventListener('change', e => { const sel = e.target.closest('.weekSel'); if (!sel || !items.length) return; pickWeek(+sel.value); loadSession(); });
 document.addEventListener('click', e => { if (!e.target.closest('.slotBtn') || !items.length) return; pickSlot(nextSlot(items[0].slot)); loadSession(); });
 // names with a double quote (e.g. "Super Mario") break a combined name lookup, so look those up one by one (Rich, Dec 7: last weights went missing)
@@ -547,7 +560,7 @@ async function loadSession(){
   items = data || [];
   if (!items.length) { $('exList').innerHTML = '<div class="card">No session programmed for today.</div>'; show('stepSession'); return; }
   $('sessTitle').textContent = items[0].title || "Today's Lift";
-  $('sessSub').innerHTML = `${blockSel()}${weekSel(items[0].week)}, ${items[0].day} · ${slotBtn(items[0].slot)}`;
+  $('sessSub').innerHTML = `${blockSel()}${daySel()}${weekSel(items[0].week)}, ${items[0].day} · ${slotBtn(items[0].slot)}`;
   $('badge').textContent = rule.label; $('badge').className = 'badge ' + rule.label;
   $('guidance').textContent = rule.guidance;
 

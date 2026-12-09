@@ -91,7 +91,7 @@ button{font:inherit;cursor:pointer}
 #bnav .nav.nx{background:var(--ink);color:#fff}#bnav .nav[hidden]{display:block!important;visibility:hidden}#bar #saveAll{margin-top:8px!important}
 .res{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .ok{color:#2FA84F;font-weight:800}.bad{color:var(--red);font-weight:800}
-.weekSel,.blockSel{font:inherit;color:#fff;background:var(--ink);border-radius:6px;padding:3px 6px;border:0;cursor:pointer;letter-spacing:inherit}
+.weekSel,.blockSel,.daySel{font:inherit;color:#fff;background:var(--ink);border-radius:6px;padding:3px 6px;border:0;cursor:pointer;letter-spacing:inherit}
 .slotSel{font:inherit;color:#fff;background:var(--ink);border:0;border-radius:6px;padding:3px 6px;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
@@ -184,11 +184,23 @@ function pickBlock(b){ try { localStorage.setItem('empwrBlock', JSON.stringify({
 let BLOCKS = [], curBlock = null;
 const blockMon = b => { const d = new Date(b.start_date + 'T12:00:00'), m = d.getDate() > 20 ? (d.getMonth() + 1) % 12 : d.getMonth(); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]; };
 const blockSel = () => BLOCKS.length > 1 ? `<select class="blockSel" title="Which month's program?">${BLOCKS.map(b => `<option value="${b.id}"${b.id === curBlock ? ' selected' : ''}>${blockMon(b)} Program</option>`).join('')}</select> · ` : '';
+// ===== PROGRAM DAY: Day 1 = Mon/Tue, Day 2 = Wed/Thu, Day 3 = Fri/Sat. Pick another day's workout, kept on this device for today (Rich, Dec 9)
+const DAYS3 = [['Mon', 'Tue'], ['Wed', 'Thu'], ['Fri', 'Sat']], dayNo = d => DAYS3.findIndex(p => p.includes(d)) + 1;
+let curDayNo = null;
+function pickedDay(){ try { const v = JSON.parse(localStorage.getItem('empwrDay') || 'null'); if (v && v.day === todayKey()) return v.n; } catch (e) {} return null; }
+function pickDay(n){ try { localStorage.setItem('empwrDay', JSON.stringify({ n, day: todayKey() })); } catch (e) {} }
+const daySel = () => curDayNo ? `<select class="daySel" title="Which day's workout?">${[1, 2, 3].map(n => `<option value="${n}"${n === curDayNo ? ' selected' : ''}>Day ${n} (${DAYS3[n - 1].join('/')})</option>`).join('')}</select> · ` : '';
 async function sessionRows(cols){ const res = await baseRows(); let rows = res.data || [];
   if (!rows.length) return res; baseWeek = rows[0].week;
   try {
-    const { data: cur } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('id', rows[0].session_id).single();
+    let { data: cur } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('id', rows[0].session_id).single();
     if (!cur) return res;
+    // Day 1 / 2 / 3 picker: same week, the other day's session closest to this class time
+    const pdN = pickedDay(); let dayMove = false;
+    if (pdN && pdN !== dayNo(cur.day)) { const { data: cand } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('block_id', cur.block_id).eq('week', cur.week).in('day', DAYS3[pdN - 1]);
+      const mins = s => { const [h, m] = String(s || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); }, me = mins(cur.slot);
+      if (cand && cand.length) { cur = cand.slice().sort((a, b) => Math.abs(mins(a.slot) - me) - Math.abs(mins(b.slot) - me))[0]; dayMove = true; } }
+    curDayNo = dayMove ? pdN : (dayNo(cur.day) || null);
     // programs (months) that have this class: the current one, the one before, and any coming up
     const { data: bs } = await sb.from('program_sessions').select('block_id').eq('day', cur.day).eq('slot', cur.slot).eq('week', 1);
     const bIds = [...new Set((bs || []).map(x => x.block_id))], { data: bl } = bIds.length ? await sb.from('program_blocks').select('id,name,start_date').in('id', bIds).order('start_date') : { data: [] };
@@ -201,7 +213,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       const by = Object.fromEntries((ex || []).map(e => [e.id, e]));
       return (pi || []).map(x => ({ session_id: tgt.id, title: tgt.title, week: tgt.week, day: tgt.day, slot: rows[0].slot, item_order: x.item_order,
         exercise: (by[x.exercise_id] || {}).name ?? null, sets: x.sets, reps: x.reps, tempo: x.tempo, rest: x.rest, intensity: x.intensity, video_url: (by[x.exercise_id] || {}).video_url ?? null })); };
-    const w = pickedWeek(), ww = w || (blk !== cur.block_id ? 1 : null), tgt = ww && (ww !== cur.week || blk !== cur.block_id) && (sib || []).find(s => s.week === ww);
+    const w = pickedWeek(), ww = w || (blk !== cur.block_id ? 1 : null) || (dayMove ? cur.week : null), tgt = ww && (dayMove || ww !== cur.week || blk !== cur.block_id) && (sib || []).find(s => s.week === ww);
     if (tgt) { const { data: pi } = await sb.from('program_items').select('*').eq('session_id', tgt.id).order('item_order'); rows = await toRows(pi, tgt); }
     // Resiliency "choose #1-6": the sheet puts option 1 on the Wk 2 row, option 2 on Wk 3, etc., so the sync spreads them across weeks.
     // Pull every numbered option for this class from all weeks of the block and show them all, every week.
@@ -301,13 +313,16 @@ $('tvP').onclick = () => tvGo({ d: -1 }); $('tvN').onclick = () => tvGo({ d: 1 }
 let tvLink = sessionStorage.getItem('empwrTvLink') !== '0', tvLast = null;
 const tvLDraw = () => { const b = $('tvL'); b.textContent = tvLink ? '🔗' : '⏸'; b.style.background = tvLink ? '' : '#8a8f98'; b.style.width = 'auto'; b.style.padding = '0 8px'; b.textContent = tvLink ? '🔗 Linked' : '⏸ TV Stays'; b.style.fontSize = '18px'; };
 $('tvL').onclick = () => { tvLink = !tvLink; sessionStorage.setItem('empwrTvLink', tvLink ? '1' : '0'); tvLDraw(); if (tvLink && tvLast) tvSync(tvLast); }; tvLDraw();
-function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open') return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock() } }); } catch (e) {} }
+function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open') return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock(), day: pickedDay() } }); } catch (e) {} }
 document.addEventListener('change', async e => { const sel = e.target.closest('.slotSel'); if (!sel) return; const nx = sel.value;
   if (items.length && !confirm('Switch to ' + (nx === 'open' ? 'Open Gym' : 'the ' + fmtSlot(nx) + ' class') + '? Numbers you have not saved will be cleared.')) { sel.value = curSlot; return; }
   pickSlot(nx); const { data } = await sessionRows('title,week,slot'); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
 document.addEventListener('change', async e => { const sel = e.target.closest('.blockSel'); if (!sel) return;
   if (items.length && !confirm('Switch programs? Numbers you have not saved will be cleared.')) { sel.value = curBlock; return; }
   pickBlock(+sel.value); const { data } = await sessionRows(); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
+document.addEventListener('change', async e => { const sel = e.target.closest('.daySel'); if (!sel) return;
+  if (items.length && !confirm('Switch to Day ' + sel.value + '? Numbers you have not saved will be cleared.')) { sel.value = curDayNo; return; }
+  pickDay(+sel.value); const { data } = await sessionRows(); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
 // switching weeks keeps every number already typed: they move over to the new week's board (Rich, Dec 7)
 document.addEventListener('change', async e => { const sel = e.target.closest('.weekSel'); if (!sel) return; const w = +sel.value;
   let keep = null; if (items.length) { saveDraft(true); try { keep = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) {} }
@@ -315,7 +330,7 @@ document.addEventListener('change', async e => { const sel = e.target.closest('.
   if (items.length) { await load(); if (keep && (keep.picked || []).length) { await applyDraft(keep); saveDraft(true); } } });
 function setHeader(r){ const t = (r.title || '').trim(), ph = (t.match(/\[\s*(phase\s*\d+)\s*\]/i) || [])[1] || '';
   $('phase').textContent = ph ? tc(ph.toUpperCase()).replace(/\s+/, ' ') : ''; $('aim').textContent = tc(t.split('--').pop().replace(/\[.*?\]/g, '').trim());
-  const d = new Date(); $('dt').innerHTML = `${d.toLocaleDateString('en-CA', { weekday: 'long' })} · ${d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }).replace(/\./g, '')} · ${blockSel()}${weekSel(r.week)} · ${slotBtn(pickedSlot() === 'open' ? 'open' : r.slot)}`; curSlot = pickedSlot() === 'open' ? 'open' : r.slot;
+  const d = new Date(); $('dt').innerHTML = `${d.toLocaleDateString('en-CA', { weekday: 'long' })} · ${d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }).replace(/\./g, '')} · ${blockSel()}${daySel()}${weekSel(r.week)} · ${slotBtn(pickedSlot() === 'open' ? 'open' : r.slot)}`; curSlot = pickedSlot() === 'open' ? 'open' : r.slot;
   const a = $('aim'), box = $('hdrT'); let f = 44; a.style.fontSize = f + 'px'; while (box.scrollWidth > box.clientWidth && f > 18) { f--; a.style.fontSize = f + 'px'; } }
 sessionRows('title,week,slot').then(({ data }) => { if (data && data[0]) setHeader(data[0]); });
 // who's here: everyone who checked in on the iPad today shows up on their own (tap ✕ to drop a no-show)
