@@ -150,6 +150,14 @@ aside{gap:1.4vh}
 .res .rproto span{font-size:4.4vh;opacity:.75}.res .rproto b{font-size:7.5vh;font-weight:400}.res .rproto b.s{color:var(--red)}
 .res .rlog{background:var(--red);color:#fff;border-radius:1.4vh;padding:1.4vh 1.6vw;display:flex;flex-direction:row;align-items:center;gap:2vw}.res .rlt{display:flex;flex-direction:column;gap:.6vh;flex:1}.res .rqr{background:#fff;padding:.8vh;border-radius:1vh;line-height:0}.res .rqr img,.res .rqr canvas{width:17vh!important;height:17vh!important}.res .rlog b{font-family:'Bebas Neue';font-weight:400;font-size:5vh;letter-spacing:.04em;line-height:1}.res .rlog span{font-family:Montserrat,sans-serif;font-weight:700;font-size:2.4vh}
 .res .rfin{font-family:'Bebas Neue';font-size:5.6vh;letter-spacing:.04em;line-height:1}.res .rfin em{font-family:'Mr Dafoe';font-style:normal;color:var(--red);font-size:7vh;letter-spacing:0;margin-right:1vw}
+/* v6 (Rich, Dec 9): slimmer side panel, bigger lift names, tighter name / cue / reps */
+main{grid-template-columns:1fr 11vw;gap:1.2vw}
+.box{padding:1vh .5vw}.box h3{font-size:2.3vh}.big{font-size:6vh}
+#feed .prx{margin-bottom:1.2vh}#feed .prx b{font-size:2.1vh}#feed .prx div{font-size:2vh;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#feed .prx i{font-size:2.6vh;margin-right:.3vw;color:var(--fg)}#feed .prx em{font-style:normal;font-weight:800;color:var(--red)}
+.lift{grid-template-columns:4.2vw 1fr auto}.pathrow .lift{grid-template-columns:3.6vw 1fr}
+.cue{margin-left:.3em}
+.lift .scheme{margin-left:.6vw}
+#lifts{padding-bottom:1vh}.lift{padding:1.1vh 1.2vw}
 </style></head>
 <body>
 <header>
@@ -457,7 +465,7 @@ async function loadStats(){
     const { data: pr } = await sb.from('personal_records').select('value,members(first_name,last_name,sex)').in('exercise_id', ids).eq('pr_type', 'heaviest').order('value', { ascending: false }).limit(300);
     const top = sx => (pr || []).find(p => p.members && p.members.sex === sx && +p.value > 0);
     const M = top('M'), F = top('F');
-    out.push(`<div class="prx"><b>${name}</b><div><i>Men</i>${M ? `${nm(M.members)} ${fmtW(M.value)} lb` : '-'}</div><div><i>Women</i>${F ? `${nm(F.members)} ${fmtW(F.value)} lb` : '-'}</div></div>`);
+    out.push(`<div class="prx"><b>${name}</b><div><i>\u2642\uFE0E</i>${M ? `${nm(M.members)} <em>${fmtW(M.value)}</em>` : '-'}</div><div><i>\u2640\uFE0E</i>${F ? `${nm(F.members)} <em>${fmtW(F.value)}</em>` : '-'}</div></div>`);
   }
   document.getElementById('feed').innerHTML = out.join('') || 'No A1 lift today.';
 }
