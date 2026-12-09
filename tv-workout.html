@@ -158,6 +158,9 @@ main{grid-template-columns:1fr 11vw;gap:1.2vw}
 .cue{margin-left:.3em}
 .lift .scheme{margin-left:.6vw}
 #lifts{padding-bottom:1vh}.lift{padding:1.1vh 1.2vw}
+/* side panel uses the full height: Logged Today, A1 PRs (stretches), small QR at the bottom */
+aside{min-height:0;overflow:hidden}aside .box:first-child{order:3}aside .box:first-child div[style]{display:none}aside .box:first-child h3{font-size:2.2vh}#qr{margin:.6vh 0 0;padding:.6vh}#qr img,#qr canvas{width:12vh!important;height:12vh!important}
+aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#feed{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;text-align:left}#feed .prx{margin:0}#feed .prx b{font-size:2.6vh;line-height:1.05}#feed .prx div{white-space:normal;font-size:2.1vh;line-height:1.2;margin-top:.6vh}#feed .prx i{font-size:3vh}#feed .prx em{display:block;font-family:'Bebas Neue';font-size:4.6vh;line-height:1;font-weight:400;margin-left:2.2vw}
 </style></head>
 <body>
 <header>
@@ -609,7 +612,7 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
 <script>
 // QR placement (Rich): none on the warm-up pages, under the drills on the jumps pages, back on the side from the lift on
 (function(){ const st = document.createElement('style');
-  st.textContent = 'aside .box:first-child,#lifts .qrrow .box:first-child{display:none!important}' +   /* no lift QR anywhere (Rich, Dec 9: nobody scans it) */
+  st.textContent = '#lifts .qrrow .box:first-child{display:none!important}' +   /* QR only at the bottom of the side panel (Rich, Dec 9) */
     'body.wupage main,body.jpage main{grid-template-columns:1fr}body.wupage aside,body.jpage aside{display:none}body.ipage aside .box:first-child{display:none}'+
     '#lifts .qrrow{display:flex;gap:2vw;align-items:stretch;justify-content:center;margin-top:auto;padding-top:1vh}'+
     '#lifts .qrrow .box{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:18vw}'+
