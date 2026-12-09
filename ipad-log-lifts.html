@@ -110,9 +110,12 @@ body{max-width:900px}
 #ppl button{font-family:'Bebas Neue';font-size:20px;letter-spacing:.04em;padding:9px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 #roster b{font-family:'Bebas Neue';font-size:22px;letter-spacing:.04em}#roster span{font-size:13px;color:var(--mute,#8a8f98);margin-left:8px}
 #roster .rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+#roster .rg button.sel{background:#EB5345;outline:3px solid #EB5345}#roster .rg button.sel::after{content:' ✓'}
+#roster #rStart{margin-top:12px}#roster #rStart:disabled{opacity:.45}
 #roster .rg button{font-family:'Bebas Neue';font-size:24px;letter-spacing:.03em;padding:16px 8px;border-radius:12px;border:0;background:var(--onyx,#12161F);color:#fff;cursor:pointer}
 #ppl button.rs{border-style:dashed;color:var(--mute,#8a8f98)}
 #ppl button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+#ppl .px{margin-left:8px;font:700 13px Montserrat,sans-serif;opacity:.6;padding:2px 2px 2px 6px;border-left:1px solid currentColor}
 #ppl button.add{border-style:dashed;color:var(--mute)}
 #ppl{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0;align-items:center}
 #ppl .swh{font:600 12px Montserrat,sans-serif;color:var(--mute);margin-left:auto}
@@ -403,8 +406,7 @@ async function pickM(id, first){
   if (!(await pinGate(member))) return;
   const { data: ck } = await sb.from('readiness_checkins').select('*').eq('member_id', id).eq('checkin_date', new Date().toLocaleDateString('en-CA')).limit(1);
   if (ck && ck[0] && ck[0].score != null) { readiness = ck[0]; await ruleFor(ck[0].score); return loadSession(); }
-  if (PPL.length) { await ruleFor(null); return loadSession(); }   // more than one person on the iPad: skip the how-are-you-feeling questions (Rich, Dec 8)
-  startReady();
+  await ruleFor(null); return loadSession();   // iPad: straight to the lifts, no how-are-you-feeling step (Rich, Dec 9)
 }
 async function ruleFor(score){ const { data: rules } = await sb.from('readiness_rules').select('*'); const R = rules || [];
   rule = (score == null ? R.find(r => /green/i.test(r.label)) : R.find(r => score >= r.min_score && score <= r.max_score)) || R[0] || { label: 'Green', load_pct: 100, guidance: '' }; }
@@ -417,10 +419,22 @@ async function loadRoster(){
     ROSTER = (ms || []).sort((a, b) => (a.first_name || '').localeCompare(b.first_name || '')); }
   const left = ROSTER.filter(m => !PPL.some(p => p.member.id === m.id)), el = $('roster');
   el.classList.toggle('hidden', !left.length);
-  el.innerHTML = `<b>In This Session</b><span>Tap your name</span><div class="rg">${left.map(m => `<button data-id="${m.id}" data-n="${m.first_name}">${m.first_name} ${(m.last_name || '').slice(0, 1)}.</button>`).join('')}</div>`;
+  const sel = new Set([...el.querySelectorAll('.rg button.sel')].map(b => b.dataset.id));
+  el.innerHTML = `<b>In This Session</b><span>Tap everyone who's lifting on this iPad (up to 8), then Start</span><div class="rg">${left.map(m => `<button data-id="${m.id}" data-n="${m.first_name}" class="${sel.has(String(m.id)) ? 'sel' : ''}">${m.first_name} ${(m.last_name || '').slice(0, 1)}.</button>`).join('')}</div><button class="main" id="rStart" disabled>Start</button>`;
+  rStartTxt();
   if (PPL.length) drawPpl();
 }
-document.addEventListener('click', e => { const b = e.target.closest('#roster [data-id], #ppl [data-rs]'); if (b) pickM(b.dataset.id, b.dataset.n); });
+// several people at once (Rich, Dec 9): tap 2 to 8 names, Start loads everyone, then swipe between them
+function rStartTxt(){ const b = $('rStart'); if (!b) return; const n = document.querySelectorAll('#roster .rg button.sel').length; b.disabled = !n; b.textContent = n ? `Start (${n} ${n === 1 ? 'Person' : 'People'})` : 'Tap Names Above'; }
+document.addEventListener('click', async e => {
+  const r = e.target.closest('#roster .rg [data-id]');
+  if (r) { if (!r.classList.contains('sel') && document.querySelectorAll('#roster .rg button.sel').length >= 8) return; r.classList.toggle('sel'); rStartTxt(); return; }
+  if (e.target.closest('#rStart')) { const go = [...document.querySelectorAll('#roster .rg button.sel')].map(b => [b.dataset.id, b.dataset.n]); if (!go.length) return;
+    const b = $('rStart'); b.disabled = true; b.textContent = 'Loading…';
+    const first = PPL.length;
+    for (const [id, n] of go) await pickM(id, n);
+    if (PPL[first]) restoreP(first); scrollTo(0, 0); return; }
+  const b = e.target.closest('#ppl [data-rs]'); if (b) pickM(b.dataset.id, b.dataset.n); });
 setTimeout(loadRoster, 1500); setInterval(loadRoster, 60000);
 
 // PIN on the shared iPad: first time a member sets a 4-digit PIN, after that they punch it in.
@@ -750,8 +764,12 @@ function addPerson(){ parkCur(); $('search').value = ''; $('results').innerHTML 
 function donePerson(){ if (curP >= 0) PPL.splice(curP, 1); curP = -1; $('stepSession').innerHTML = SESS_TPL;
   if (PPL.length) restoreP(0); else location.reload(); }
 function drawPpl(){ const el = $('ppl'); el.classList.toggle('hidden', !PPL.length);
-  el.innerHTML = PPL.map((p, i) => `<button data-p="${i}" class="${i === curP ? 'on' : ''}">${p.member.first}</button>`).join('') + ROSTER.filter(m => !PPL.some(p => p.member.id === m.id)).map(m => `<button class="rs" data-rs="1" data-id="${m.id}" data-n="${m.first_name}">+ ${m.first_name}</button>`).join('') + '<button class="add" data-add="1">+ Add Person</button>' + (PPL.length > 1 && curP >= 0 ? '<span class="swh">Swipe ‹ › To Switch</span>' : '');
-  el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => restoreP(+b.dataset.p)); el.querySelector('[data-add]').onclick = addPerson; }
+  el.innerHTML = PPL.map((p, i) => `<button data-p="${i}" class="${i === curP ? 'on' : ''}">${p.member.first}<span class="px" data-x="${i}" title="Remove from this iPad">✕</span></button>`).join('') + ROSTER.filter(m => !PPL.some(p => p.member.id === m.id)).map(m => `<button class="rs" data-rs="1" data-id="${m.id}" data-n="${m.first_name}">+ ${m.first_name}</button>`).join('') + '<button class="add" data-add="1">+ Add Person</button>' + (PPL.length > 1 && curP >= 0 ? '<span class="swh">Swipe ‹ › To Switch</span>' : '');
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = e => { if (e.target.closest('.px')) return dropP(+b.dataset.p); restoreP(+b.dataset.p); }); el.querySelector('[data-add]').onclick = addPerson; }
+// ✕ on a name: takes that person off this iPad (tapped by accident, or done). Anything they already logged stays saved. (Rich, Dec 9)
+function dropP(i){ const was = curP; if (i === curP) parkCur(); PPL.splice(i, 1);
+  if (!PPL.length) { curP = -1; $('stepSession').innerHTML = SESS_TPL; addPerson(); return; }
+  if (was === i || was < 0) { curP = -1; restoreP(Math.min(i, PPL.length - 1)); } else { curP = was > i ? was - 1 : was; drawPpl(); } }
 
 // swipe left / right on the session to flip between the people logging on this iPad (Rich, Dec 7)
 (() => { let x0 = null, y0 = 0, t0 = 0;
