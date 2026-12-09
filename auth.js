@@ -129,7 +129,7 @@
     const w = await whoami();
     if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
     // the gym iPads (log + station pages) tell the hub what the gym's internet connection is, so members inside EMPWR can sign in by name
-    if (w.staff && /\/(log|station)\.html/.test(location.pathname)) sb.rpc('gym_net_seen', { p_page: location.pathname.split('/').pop() }).then(() => {}, () => {});
+    if (w.staff && /\/(log|station|ipad-log-lifts|ipad-resiliency)\.html/.test(location.pathname)) sb.rpc('gym_net_seen', { p_page: location.pathname.split('/').pop() }).then(() => {}, () => {});
     if (w.error || !w.gate) return;   // device sign-in switched off: page works as before
     if (w.staff) return;
     let note = 'Type your first name. This device stays signed in after this.';
