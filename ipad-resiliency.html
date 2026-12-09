@@ -81,50 +81,41 @@ header .lgL{display:none}body.light header .lgD{display:none}body.light header .
   .fields{grid-template-columns:1fr 1fr 1fr}
   footer{margin-top:16px}
 }
+
+/* v2 (Rich, Dec 9): everyone in the session side by side, swipe sideways, one card each */
+body{max-width:none;padding:14px 18px 30px}
+.track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;-webkit-overflow-scrolling:touch}
+.pc{flex:0 0 88%;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;position:relative}
+@media (min-width:820px){.pc{flex-basis:calc(50% - 7px)}}
+@media (min-width:1300px){.pc{flex-basis:calc(33.33% - 10px)}}
+.pc .pn{font-family:'Bebas Neue';font-size:40px;letter-spacing:.03em;line-height:1;padding-right:34px}
+.pc .x{position:absolute;top:10px;right:10px;width:auto;background:none;color:var(--mute);font:700 18px Montserrat,sans-serif;padding:6px 10px}
+.pc .mrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pc .mrow button{width:auto;flex:1 1 30%;background:var(--onyx);border:1px solid var(--line);color:var(--wht);font-size:19px;padding:10px 6px;line-height:1;position:relative}
+.pc .mrow button.on{background:var(--red);border-color:var(--red);color:#fff}
+.pc .mrow button.done::after{content:'✓';position:absolute;top:2px;right:5px;color:#3BB273;font-size:16px}
+.pc .mrow button.on.done::after{color:#fff}
+.pc .fx{display:flex;flex-direction:column;flex:1}
+.pc .prog{margin-top:12px;background:var(--onyx);border-radius:10px;padding:10px 12px;font:800 15px Montserrat,sans-serif;color:var(--red)}
+.pc .prog small{display:block;font-weight:600;color:var(--mute);font-size:12px;margin-top:2px}
+.pc .fields{grid-template-columns:1fr 1fr}
+.pc .other{background:none;color:var(--mute);font:600 13px Montserrat,sans-serif;text-decoration:underline;padding:8px 0 0;width:auto;align-self:flex-start}
+.pc .save{margin-top:auto}.pc .sp{height:12px}
+.pc .yay{margin-top:10px;background:#3BB273;color:#fff;border-radius:10px;padding:12px;text-align:center;font-family:'Bebas Neue';font-size:30px;letter-spacing:.03em;line-height:1.05}
+.pc .as{font:600 12px Montserrat,sans-serif;color:var(--mute);text-align:center;min-height:16px;margin-top:6px}
+.pc.add{border-style:dashed;justify-content:flex-start}
+.pc.add h3{font-family:'Bebas Neue';font-weight:400;font-size:34px;margin-bottom:10px}
+.pc.add .list button{font-size:24px}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:2px}
+.dots span{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots span.on{background:var(--red)}
 </style></head>
 <body>
 <button class="thm" id="thm">☀ Light</button>
-<header><img class="lgD" src="empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training"><img class="lgL" src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training"><div><h1>Log Your Resiliency</h1><h2>Tap Your Name</h2></div></header>
-<div class="cls">Class <select id="slot"></select></div>
-
-<!-- 1: who -->
-<section id="sWho">
-  <div class="names" id="names"></div>
-  <button class="ln hidden" id="hidden"></button>
-  <p class="hint" style="margin-top:18px">Not on the list? Type your name</p>
-  <input id="q" type="text" autocomplete="off" autocapitalize="words" placeholder="Your name">
-  <div class="list" id="hits"></div>
-</section>
-
-<!-- 2: machine -->
-<section id="sLog" class="hidden split">
-  <div class="lhs">
-  <p class="hint" id="hello"></p>
-  <button class="ln" id="notMe2" style="margin:-8px 0 8px">Not you? Back to the names</button>
-  <div class="mgrid" id="mgrid"></div>
-  </div><div class="rhs">
-  <div class="box hidden" id="form">
-    <div class="mh" id="mName"></div>
-    <div class="task" id="mTask"></div>
-    <div class="last" id="mLast"></div>
-    <div class="proto" id="mProto"></div>
-    <div class="fields" id="mFields"></div>
-    <div class="err" id="saveErr"></div>
-    <button id="save" style="margin-top:12px">Save</button>
-  </div>
-  <div class="ok hidden" id="saved"></div>
-  <button class="ghost hidden" id="finish" style="margin-top:14px">I'm Done</button>
-  </div>
-</section>
-
-<!-- 3: done -->
-<section id="sDone" class="hidden">
-  <div class="big">Logged ✓</div>
-  <p class="hint">Nice work. Next person, tap your name.</p>
-</section>
-
-<section id="sNo" class="hidden"><p class="hint">No Resiliency block found for this class. Pick another class above.</p></section>
-
+<header><img class="lgD" src="empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training"><img class="lgL" src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training"><div><h1>Log Your Resiliency</h1><h2>Swipe To Your Name</h2></div></header>
+<div class="cls">Session <select id="slot"></select></div>
+<section id="sMain"><div class="track" id="track"></div><div class="dots" id="dots"></div></section>
+<section id="sNo" class="hidden"><p class="hint">No Resiliency block found for this session. Pick another session above.</p></section>
 <footer>Pitter Patter Make It Matter</footer>
 
 <script>
@@ -136,134 +127,193 @@ setTheme((() => { try { return localStorage.getItem('empwrStationTheme') || 'dar
 document.getElementById('thm').onclick = () => setTheme(document.body.classList.contains('light') ? 'dark' : 'light');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let SID = null, who = null, data = null, cur = null, homeT = 0; const done = new Set(), doneWho = new Set();
-const show = id => ['sWho', 'sLog', 'sDone', 'sNo'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+let SID = null;
 const fmtSlot = s => { const [h, m] = String(s || '').split(':').map(Number); if (isNaN(h)) return s; const ap = h >= 12 ? 'PM' : 'AM'; return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${ap}`; };
+const slotS = () => (($('slot').selectedOptions[0] || {}).dataset || {}).s || '';
+const today = () => new Date().toLocaleDateString('en-CA');
 
-// which class: today's current class by default, or pick one
+// which session: the one running now by default, or pick one
 async function loadSlots(){ const [{ data: all }, { data: now }] = await Promise.all([sb.from('day_sessions').select('slot,session_id'), sb.from('todays_session').select('slot,session_id').limit(1)]);
   const slots = [...new Map((all || []).map(r => [r.slot, r.session_id])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const curSlot = (now && now[0] && now[0].slot) || (slots[0] || [])[0];
   $('slot').innerHTML = slots.map(([s, id]) => `<option value="${id}" data-s="${s}"${s === curSlot ? ' selected' : ''}>${fmtSlot(s)}</option>`).join('');
   SID = +$('slot').value || (now && now[0] && now[0].session_id) || null; }
-$('slot').onchange = () => { SID = +$('slot').value; home(); };
+$('slot').onchange = () => { SID = +$('slot').value; P.clear(); $('track').innerHTML = ''; start(); };
 
-// who's here today: checked in on the iPad or already logged something, newest first
-async function loadNames(){ const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
-  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
-  const slot = ($('slot').selectedOptions[0] || {}).dataset ? $('slot').selectedOptions[0].dataset.s : '';
-  const [{ data: ck }, { data: wl }, { data: ro }] = await Promise.all([sb.from('readiness_checkins').select('member_id,created_at').in('checkin_date', days),
-    sb.from('workout_logs').select('member_id,created_at').gte('created_at', day0.toISOString()),
-    sb.from('class_roster').select('member_id,added_at').eq('day', d.toLocaleDateString('en-CA')).eq('slot', slot || '')]);
-  // this class (as added on the Coach Board) first, then anyone else here today, newest first
-  const t = {}; [...(ck || []), ...(wl || [])].forEach(r => { const x = +new Date(r.created_at || 0); if (!t[r.member_id] || x > t[r.member_id]) t[r.member_id] = x; });
-  (ro || []).forEach(r => { t[r.member_id] = 1e15; });
-  const ids = Object.keys(t); if (!ids.length) { $('names').innerHTML = '<p class="hint" style="grid-column:1/-1">No one checked in yet today. Type your name below.</p>'; return; }
-  const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
-  // ✕ on a name hides it from this class for the rest of today (left the gym, already done)
-  const hid = hiddenSet(), shown = (ms || []).filter(m => !hid.has(String(m.id)));
-  $('hidden').classList.toggle('hidden', !hid.size); $('hidden').textContent = `Show ${hid.size} hidden name${hid.size > 1 ? 's' : ''}`;
-  if (!shown.length) { $('names').innerHTML = '<p class="hint" style="grid-column:1/-1">Everyone here is logged or hidden. Type your name below.</p>'; return; }
-  $('names').innerHTML = shown.sort((a, b) => t[b.id] - t[a.id] || a.first_name.localeCompare(b.first_name))
-    .map(m => { const n = `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`; return `<button data-id="${esc(m.id)}" data-n="${esc(n)}" class="${doneWho.has(String(m.id)) ? 'done' : ''}">${esc(n)}<span class="x" title="Remove from this list">✕</span></button>`; }).join(''); }
-const hideKey = () => 'empwrStHide:' + new Date().toLocaleDateString('en-CA') + ':' + (($('slot').selectedOptions[0] || {}).value || '');
+// ✕ on a card hides that person on this iPad for the rest of today
+const hideKey = () => 'empwrStHide:' + today() + ':' + SID;
 const hiddenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(hideKey()) || '[]')); } catch (e) { return new Set(); } };
 const saveHidden = h => { try { localStorage.setItem(hideKey(), JSON.stringify([...h])); } catch (e) {} };
 
-function home(){ clearTimeout(homeT); who = null; data = null; done.clear(); $('form').classList.add('hidden'); $('saved').classList.add('hidden'); $('finish').classList.add('hidden');
-  $('q').value = ''; $('hits').innerHTML = ''; show('sWho'); loadNames(); window.scrollTo(0, 0); }
-
-// not on the list: search
-let tq = 0;
-$('q').addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(async () => {
-  const v = $('q').value.trim().replace(/[%,()]/g, ''); if (v.length < 2) { $('hits').innerHTML = ''; return; }
-  const { data: d } = await sb.from('members').select('id,first_name,last_name').eq('active', true).or(`first_name.ilike.%${v}%,last_name.ilike.%${v}%`).limit(8);
-  $('hits').innerHTML = (d || []).map(m => { const n = `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`; return `<button data-id="${esc(m.id)}" data-n="${esc(n)}">${esc(n)}</button>`; }).join('') || '<p class="hint">No match. Ask your coach.</p>';
-}, 250); });
-
-async function pick(b){ if (!b || !SID) { if (!SID) show('sNo'); return; } who = { id: b.dataset.id, name: b.dataset.n };
-  const { data: r, error } = await sb.rpc('res_open', { p_member: who.id, p_pin: '', p_session: SID });
-  if (error || !r || r.status !== 'ok') { alert('Could not open. Ask your coach to sign this iPad in again.'); return; }
-  data = r; drawMachines(); show('sLog'); window.scrollTo(0, 0); }
-$('names').addEventListener('click', e => { const x = e.target.closest('.x'); if (x) { const h = hiddenSet(); h.add(x.parentElement.dataset.id); saveHidden(h); loadNames(); return; } pick(e.target.closest('button')); });
-$('hidden').onclick = () => { saveHidden(new Set()); loadNames(); };
-$('hits').addEventListener('click', e => pick(e.target.closest('button')));
-$('notMe2').onclick = home;
-
-// machines (same as the phone logger)
+// machines and protocol text (same rules as before)
 const label = n => String(n || '').split('•')[0].trim();
 const task = n => String(n || '').split('•').slice(1).map(s => s.trim()).filter(Boolean).join(' · ').replace(/\bON\b/g, 'On').replace(/\bOFF\b/g, 'Off');
 const is3030 = n => /30\s*s\s*ON\b[\s\S]*30\s*s\s*OFF/i.test(String(n || ''));
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
-const lastFor = n => { const L = data.last || {}, k = label(n).toLowerCase(); if (L[k]) return L[k];
-  const k4 = k.replace(/[^a-z]/g, '').slice(0, 3); const hit = Object.keys(L).find(x => x.replace(/[^a-z]/g, '').slice(0, 3) === k4); return hit ? L[hit] : null; };
-const lastTxt = c => !c ? 'First time on this one. Set the bar.' : 'Last Time: <b>' + [c.protocol, c.time && c.time + ' work', c.distance && c.distance + ' ' + (c.unit || ''), c.cals && c.cals + ' cal', c.watts && c.watts + ' W', c.rounds && c.rounds + ' rounds'].filter(Boolean).join(' · ') + '</b>' + (c.date ? ` (${esc(c.date)})` : '') + '. Beat it.';
-function drawMachines(){
-  $('hello').textContent = `${who.name.split(' ')[0]}, tap the machine you used`;
-  const ms = data.machines || [];
-  if (!ms.length) { $('mgrid').innerHTML = '<p class="hint" style="grid-column:1/-1">No Resiliency block in this class. Pick another class at the top.</p>'; return; }
-  $('mgrid').innerHTML = ms.map((m, i) => `<button data-i="${i}" class="${done.has(m.exercise_id) ? 'done' : ''}"><b>${i + 1}</b>${esc(label(m.exercise))}</button>`).join('');
-}
-$('mgrid').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cur = data.machines[+b.dataset.i];
-  const n = cur.exercise, m = label(n), u = unitFor(m), bike = /echo|bike/i.test(m), w30 = is3030(n);
-  $('mName').textContent = m; $('mTask').textContent = (w30 ? '30s Work, 30s Rest. Time = Work Only, 4:00 Total Work' : task(n));
-  $('mLast').innerHTML = lastTxt(lastFor(n));
-  const f = (k, lab, ph, type) => `<label>${lab}<input data-c="${k}" type="${type || 'number'}" inputmode="${type === 'text' ? 'numeric' : 'decimal'}" placeholder="${ph}"></label>`;
-  const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(m), incl = /treadmill|woodway|4\s*front/i.test(m), spd = u === 'mi' ? 'mph' : 'km/h';
-  $('mFields').innerHTML = f('time', w30 ? 'Work Time' : 'Time', w30 ? '4:00' : 'min:sec', 'text') + f('rounds', 'Rounds', '0')
-    + `<label class="wide">Total Distance<span class="du"><input data-c="distance" type="number" inputmode="decimal" placeholder="0"><select data-c="unit">${['m', 'km', 'mi', 'ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>`
-    + f('cals', 'Total Cals', 'cal')
-    + (bike ? f('watts', 'Avg Watts', 'W') + f('max_watts', 'Max Watts', 'W') + f('cadence', 'Avg Cadence', 'rpm') : '')
-    + (tm ? f('speed', `Avg Speed (${spd})`, spd) + (incl ? f('incline', 'Incline %', '%') : '') : '');
-  if (w30) $('mFields').querySelector('[data-c="time"]').value = '4:00';   // 30s on / 30s off: 4:00 of work, already filled in
-  proto = { k: 'today', n: 0, iv: '30/30' }; drawProto(w30);
-  $('saveErr').textContent = ''; $('saved').classList.add('hidden'); $('form').classList.remove('hidden');
-  $('mgrid').querySelectorAll('button').forEach(x => x.style.opacity = x === b ? '1' : '.45');
-  setTimeout(() => $('form').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); });
-
-// Pick your protocol (Rich, Dec 4 2026): today's, or any phase's
-//  🔋 Battery (aerobic): 2 to 10 min steady state, suggested 4
-//  🔥 Fire (glycolytic): 20/40 or 30/30, 4 to 10 sets (1 min each), suggested 4
-//  🚀 Power (ATP-CP): 6 to 12 reps, suggested 6
-let proto = { k: 'today', n: 0, iv: '30/30' };
 const PROTO = { battery: { ic: '🔋', nm: 'Battery', sys: 'Aerobic', lab: 'Minutes Steady', from: 2, to: 10, sg: 4 },
   fire: { ic: '🔥', nm: 'Fire', sys: 'Glycolytic', lab: 'Sets (1 Min Each)', from: 4, to: 10, sg: 4 },
   power: { ic: '🚀', nm: 'Power', sys: 'ATP-CP', lab: 'Reps', from: 6, to: 12, sg: 6 } };
-const protoTxt = () => { const P = PROTO[proto.k]; if (!P) return ''; return proto.k === 'battery' ? `${P.ic} ${P.nm} ${proto.n} min` : proto.k === 'fire' ? `${P.ic} ${P.nm} ${proto.iv} x${proto.n}` : `${P.ic} ${P.nm} x${proto.n}`; };
-function drawProto(w30){ const P = PROTO[proto.k], nums = P ? Array.from({ length: P.to - P.from + 1 }, (_, i) => P.from + i) : [];
-  $('mProto').innerHTML = `<div class="plab">Your Protocol</div><div class="prow" data-p="k">${[['today', "Today's"], ...Object.entries(PROTO).map(([k, p]) => [k, `${p.ic} ${p.nm}`])].map(([k, l]) => `<button data-v="${k}" class="${proto.k === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
-    + (P ? `<div class="pnote">${P.ic} ${P.nm} (${P.sys})${proto.k === 'battery' ? ': steady pace the whole way' : proto.k === 'fire' ? ': every set starts on the minute' : ': all out every rep'}. Suggested ${P.sg}.</div>`
-      + (proto.k === 'fire' ? `<div class="plab">Interval</div><div class="prow" data-p="iv">${['20/40', '30/30'].map(v => `<button data-v="${v}" class="${proto.iv === v ? 'on' : ''}">${v === '20/40' ? '20s On / 40s Off' : '30s On / 30s Off'}</button>`).join('')}</div>` : '')
-      + `<div class="plab">${P.lab}</div><div class="prow n" data-p="n">${nums.map(v => `<button data-v="${v}" class="${proto.n === v ? 'on' : ''}${v === P.sg ? ' sg' : ''}">${v}</button>`).join('')}</div>` : '');
-  // fill the boxes from the pick: time = work time, rounds = sets or reps
-  const t = $('mFields').querySelector('[data-c="time"]'), r = $('mFields').querySelector('[data-c="rounds"]'), tl = t && t.closest('label');
-  $('mTask').style.display = P ? 'none' : '';   // today's note hides when they pick another protocol
-  if (!P) { if (tl) tl.firstChild.textContent = w30 ? 'Work Time' : 'Time'; return; }
-  const work = proto.k === 'battery' ? proto.n * 60 : proto.k === 'fire' ? proto.n * (proto.iv === '20/40' ? 20 : 30) : 0;
-  if (tl) tl.firstChild.textContent = proto.k === 'battery' ? 'Time' : proto.k === 'fire' ? 'Work Time' : 'Time';
-  if (t) t.value = work ? `${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')}` : '';
-  if (r) r.value = proto.k === 'battery' ? '' : proto.n; }
-$('mProto').addEventListener('click', e => { const b = e.target.closest('.prow button'); if (!b) return; const g = b.parentElement.dataset.p, v = b.dataset.v;
-  if (g === 'k') { proto.k = v; proto.n = PROTO[v] ? PROTO[v].sg : 0; } else if (g === 'n') proto.n = +v; else proto.iv = v;
-  drawProto(is3030(cur.exercise)); });
 
-$('save').onclick = async () => {
-  const o = { exercise_id: cur.exercise_id, machine: label(cur.exercise) }; if (PROTO[proto.k]) o.protocol = protoTxt();
-  $('mFields').querySelectorAll('[data-c]').forEach(x => { const v = x.value.trim(); if (v) o[x.dataset.c] = v; });
-  if (!(o.time || o.distance || o.cals || o.rounds || o.watts || o.cadence || o.speed)) { $('saveErr').textContent = 'Add your time, distance or cals first.'; return; }
-  if (o.time && !/^\d{1,2}(:\d{1,2})?$/.test(o.time)) { $('saveErr').textContent = 'Time like 4:00'; return; }
+// one card per person: P.get(id) = { id, name, data, cur, proto, el }
+const P = new Map();
+const lastFor = (p, n) => { const L = (p.data && p.data.last) || {}, k = label(n).toLowerCase(); if (L[k]) return L[k];
+  const k4 = k.replace(/[^a-z]/g, '').slice(0, 3); const hit = Object.keys(L).find(x => x.replace(/[^a-z]/g, '').slice(0, 3) === k4); return hit ? L[hit] : null; };
+const lastTxt = c => !c ? 'First time on this one. Set the bar.' : 'Last Time: <b>' + [c.protocol, c.distance && c.distance + ' ' + (c.unit || ''), c.cals && c.cals + ' cal', c.watts && c.watts + ' W avg', c.max_watts && c.max_watts + ' W max'].filter(Boolean).join(' · ') + '</b>' + (c.date ? ` (${esc(c.date)})` : '') + '. Beat it.';
+
+async function addPerson(m, opts = {}){ const id = String(m.id); if (P.has(id)) { if (opts.go) P.get(id).el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); return; }
+  const p = { id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`, first: m.first_name, data: null, cur: null, proto: { k: 'today', n: 0, iv: '30/30' }, done: new Set() };
+  const el = document.createElement('div'); el.className = 'pc'; el.dataset.id = id; p.el = el; P.set(id, p);
+  $('track').insertBefore(el, $('addCard')); drawCard(p); drawDots();
+  const { data: r, error } = await sb.rpc('res_open', { p_member: id, p_pin: '', p_session: SID });
+  if (error || !r || r.status !== 'ok') { el.querySelector('.fx').innerHTML = '<p class="err">Could not open. Ask your coach to sign this iPad in again.</p>'; return; }
+  p.data = r; if ((r.machines || []).length === 1) p.cur = r.machines[0]; drawCard(p);
+  if (opts.go) el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); }
+
+function drawCard(p){ const el = p.el, ms = (p.data && p.data.machines) || [];
+  el.innerHTML = `<button class="x" title="Hide">✕</button><div class="pn">${esc(p.name)}</div>`
+    + (p.data ? (ms.length ? `<div class="mrow">${ms.map((m, i) => `<button data-i="${i}" class="${p.cur === m ? 'on' : ''}${p.done.has(m.exercise_id) ? ' done' : ''}">${esc(label(m.exercise))}</button>`).join('')}</div>` : '<p class="hint">No Resiliency block in this session.</p>') : '<p class="hint">Loading…</p>')
+    + `<div class="fx"></div>`;
+  if (p.cur) drawForm(p); }
+
+function drawForm(p){ const fx = p.el.querySelector('.fx'), n = p.cur.exercise, m = label(n), u = unitFor(m), bike = /echo|bike/i.test(m), w30 = is3030(n), Pr = PROTO[p.proto.k];
+  const tm = /treadmill|woodway|4\s*front|true\s*form/i.test(m), incl = /treadmill|woodway|4\s*front/i.test(m), spd = u === 'mi' ? 'mph' : 'km/h';
+  const lc = lastFor(p, n) || {}, lv = k => (lc[k] != null && lc[k] !== '' && !/protocol|unit|machine/.test(k)) ? ` data-last="${esc(lc[k])}"` : '';
+  const f = (k, lab, ph, type) => `<label>${lab}<input data-c="${k}" type="${type || 'number'}" inputmode="${type === 'text' ? 'numeric' : 'decimal'}" placeholder="${ph}"${lv(k)}></label>`;
+  // today's program is pre-filled: 30s on / 30s off x 4 = 4:00 of work, nothing to type (Rich, Dec 9)
+  const pre = p.proto.k === 'today' && w30;
+  fx.innerHTML = `<div class="last">${lastTxt(lastFor(p, n))}</div>`
+    + (pre ? `<div class="prog">30s On / 30s Off · 4 Sets · 4:00 Work<small>Today's program, already filled in</small></div>`
+           : p.proto.k === 'today' ? `<div class="prog">${esc(task(n) || 'Today’s program')}</div>`
+           : `<div class="prog">${Pr.ic} ${Pr.nm} (${Pr.sys})</div><div class="plab">${Pr.lab}</div><div class="prow n" data-p="n">${Array.from({ length: Pr.to - Pr.from + 1 }, (_, i) => Pr.from + i).map(v => `<button data-v="${v}" class="${p.proto.n === v ? 'on' : ''}${v === Pr.sg ? ' sg' : ''}">${v}</button>`).join('')}</div>`
+             + (p.proto.k === 'fire' ? `<div class="prow" data-p="iv">${['20/40', '30/30'].map(v => `<button data-v="${v}" class="${p.proto.iv === v ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''))
+    + `<div class="fields">`
+    + (pre ? '' : f('time', 'Time', 'min:sec', 'text'))
+    + `<label>Distance<span class="du"><input data-c="distance" type="number" inputmode="decimal" placeholder="0"${lv('distance')}><select data-c="unit">${['m', 'km', 'mi', 'ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>`
+    + f('cals', 'Cals', 'cal')
+    + (bike ? f('watts', 'Avg Watts', 'W') + f('max_watts', 'Max Watts', 'W') + f('cadence', 'Avg Cadence', 'rpm') : '')
+    + (tm ? f('speed', `Avg Speed (${spd})`, spd) + (incl ? f('incline', 'Incline %', '%') : '') : '')
+    + `</div><button class="other">${p.proto.k === 'today' ? 'Did a different protocol?' : 'Back to today’s program'}</button>`
+    + (p.proto.k === 'today' ? '' : `<div class="prow" data-p="k">${Object.entries(PROTO).map(([k, q]) => `<button data-v="${k}" class="${p.proto.k === k ? 'on' : ''}">${q.ic} ${q.nm}</button>`).join('')}</div>`)
+    + `<div class="err"></div><div class="sp"></div><button class="save">Save</button><div class="as"></div>`;
+  if (!pre && Pr) { const work = p.proto.k === 'battery' ? p.proto.n * 60 : p.proto.k === 'fire' ? p.proto.n * (p.proto.iv === '20/40' ? 20 : 30) : 0; const t = fx.querySelector('[data-c="time"]'); if (t && work) t.value = `${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')}`; } }
+
+function entry(p){ const n = p.cur.exercise, Pr = PROTO[p.proto.k], o = { exercise_id: p.cur.exercise_id, machine: label(n) };
+  if (p.proto.k === 'today' && is3030(n)) { o.time = '4:00'; o.rounds = 4; o.protocol = '30/30 x4'; }
+  else if (Pr) { o.protocol = p.proto.k === 'battery' ? `${Pr.ic} ${Pr.nm} ${p.proto.n} min` : p.proto.k === 'fire' ? `${Pr.ic} ${Pr.nm} ${p.proto.iv} x${p.proto.n}` : `${Pr.ic} ${Pr.nm} x${p.proto.n}`; if (p.proto.k !== 'battery') o.rounds = p.proto.n; }
+  p.el.querySelectorAll('.fx [data-c]').forEach(x => { const v = x.value.trim(); if (v) o[x.dataset.c] = v; });
   if (o.time && !o.time.includes(':')) o.time = o.time + ':00';
-  $('save').disabled = true; $('save').textContent = 'Saving…';
-  const { data: r, error } = await sb.rpc('res_save', { p_member: who.id, p_pin: '', p_session: SID, p_entry: o });
-  $('save').disabled = false; $('save').textContent = 'Save';
-  if (error || r !== 'ok') { $('saveErr').textContent = 'Did not save. Try again or tell your coach.'; return; }
-  done.add(cur.exercise_id); doneWho.add(String(who.id)); (data.last ||= {})[label(cur.exercise).toLowerCase()] = { ...o, date: 'Today' };
-  $('form').classList.add('hidden'); $('saved').textContent = `✓ ${label(cur.exercise)} Saved. Did another machine? Tap it.`; $('saved').classList.remove('hidden');
-  $('finish').classList.remove('hidden'); drawMachines(); window.scrollTo({ top: 0, behavior: 'smooth' });
-  clearTimeout(homeT); homeT = setTimeout(home, 45000);   // walked away? back to the names after 45s
-};
-$('finish').onclick = () => { show('sDone'); clearTimeout(homeT); homeT = setTimeout(home, 2500); };
+  return o; }
+const hasNums = o => !!(o.distance || o.cals || o.watts || o.max_watts || o.cadence || o.speed);
 
-(async () => { await loadSlots(); if (!SID) { show('sNo'); return; } home(); setInterval(() => { if (!$('sWho').classList.contains('hidden')) loadNames(); }, 60000); })();
+async function save(p, quiet){ if (!p.cur) return; const o = entry(p), er = p.el.querySelector('.err'), as = p.el.querySelector('.as');
+  if (!hasNums(o)) { if (!quiet) er.textContent = 'Add your distance or cals first.'; return; }
+  if (o.time && !/^\d{1,2}:\d{1,2}$/.test(o.time)) { if (!quiet) er.textContent = 'Time like 4:00'; return; }
+  er.textContent = ''; if (as) as.textContent = 'Saving…';
+  const { data: r, error } = await sb.rpc('res_save', { p_member: p.id, p_pin: '', p_session: SID, p_entry: o });
+  if (error || r !== 'ok') { er.textContent = 'Did not save. Try again or tell your coach.'; if (as) as.textContent = ''; return; }
+  p.done.add(p.cur.exercise_id); (p.data.last ||= {})[label(p.cur.exercise).toLowerCase()] = { ...o, date: 'Today' };
+  if (quiet) { if (as) as.textContent = 'Auto-saved ✓'; const b = p.el.querySelector(`.mrow button.on`); if (b) b.classList.add('done'); return; }
+  const fx = p.el.querySelector('.fx'); drawCard(p);
+  p.el.querySelector('.fx').innerHTML = `<div class="yay">Heck Ya! One Day Better, ${esc(p.first)}</div><p class="hint">Did another machine? Tap it above.</p>`; }
+
+// card taps: machine, protocol, save, hide
+$('track').addEventListener('click', e => { const el = e.target.closest('.pc'); if (!el || el.id === 'addCard') return; const p = P.get(el.dataset.id); if (!p) return;
+  if (e.target.closest('.x')) { const h = hiddenSet(); h.add(p.id); saveHidden(h); P.delete(p.id); el.remove(); drawDots(); return; }
+  const mb = e.target.closest('.mrow button'); if (mb) { p.cur = p.data.machines[+mb.dataset.i]; p.proto = { k: 'today', n: 0, iv: '30/30' }; drawCard(p); return; }
+  if (e.target.closest('.other')) { p.proto = p.proto.k === 'today' ? { k: 'battery', n: 4, iv: '30/30' } : { k: 'today', n: 0, iv: '30/30' }; drawForm(p); return; }
+  const pb = e.target.closest('.prow button'); if (pb) { const g = pb.parentElement.dataset.p, v = pb.dataset.v;
+    if (g === 'k') { p.proto.k = v; p.proto.n = PROTO[v].sg; } else if (g === 'n') p.proto.n = +v; else p.proto.iv = v; drawForm(p); return; }
+  if (e.target.closest('.save')) save(p, false); });
+// auto-save a few seconds after they stop typing (same machine saves over itself, never doubles up)
+const ast = {};
+$('track').addEventListener('input', e => { const el = e.target.closest('.pc'); if (!el || el.id === 'addCard') return; const p = P.get(el.dataset.id); if (!p) return;
+  const as = el.querySelector('.as'); if (as) as.textContent = ''; clearTimeout(ast[p.id]); ast[p.id] = setTimeout(() => save(p, true), 4000); });
+
+// the "+ Add Someone" card at the end: search, add, and put them on this session's list (so the TV shows them too)
+function addCard(){ const c = document.createElement('div'); c.className = 'pc add'; c.id = 'addCard';
+  c.innerHTML = `<h3>+ Add Someone</h3><input id="q" type="text" autocomplete="off" autocapitalize="words" placeholder="Type a name"><div class="list" id="hits"></div>`; $('track').appendChild(c);
+  let tq = 0;
+  c.querySelector('#q').addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(async () => {
+    const v = $('q').value.trim().replace(/[%,()]/g, ''); if (v.length < 2) { $('hits').innerHTML = ''; return; }
+    const { data: d } = await sb.from('members').select('id,first_name,last_name').eq('active', true).or(`first_name.ilike.%${v}%,last_name.ilike.%${v}%`).limit(8);
+    $('hits').innerHTML = (d || []).map(m => `<button data-id="${esc(m.id)}" data-f="${esc(m.first_name)}" data-l="${esc(m.last_name || '')}">${esc(m.first_name)} ${esc((m.last_name || '').slice(0, 1))}.</button>`).join('') || '<p class="hint">No match. Ask your coach.</p>'; }, 250); });
+  c.querySelector('#hits').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const m = { id: b.dataset.id, first_name: b.dataset.f, last_name: b.dataset.l };
+    const h = hiddenSet(); h.delete(String(m.id)); saveHidden(h); $('q').value = ''; $('hits').innerHTML = '';
+    try { await sb.from('class_roster').upsert({ day: today(), slot: slotS(), member_id: m.id }, { onConflict: 'day,slot,member_id', ignoreDuplicates: true }); } catch (err) {}
+    addPerson(m, { go: true }); }); }
+
+// dots under the cards show where you are
+function drawDots(){ const n = $('track').children.length; $('dots').innerHTML = Array.from({ length: n }, () => '<span></span>').join(''); markDot(); }
+function markDot(){ const t = $('track'), c = t.children[0]; if (!c) return; const i = Math.round(t.scrollLeft / (c.offsetWidth + 14)); [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i)); }
+$('track').addEventListener('scroll', markDot, { passive: true });
+
+// who's in this session: the session list from Coach Log, plus anyone who checked in or logged today
+async function loadPeople(){ const d = new Date(), days = [today(), d.toISOString().slice(0, 10)], day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const [{ data: ro }, { data: ck }, { data: wl }] = await Promise.all([sb.from('class_roster').select('member_id,added_at').eq('day', today()).eq('slot', slotS()),
+    sb.from('readiness_checkins').select('member_id').in('checkin_date', days).gte('created_at', new Date(Date.now() - 90 * 60000).toISOString()), sb.from('workout_logs').select('member_id,session_id').gte('created_at', day0.toISOString()).eq('session_id', SID)]);
+  const ids = [...new Set([...(ro || []), ...(ck || []), ...(wl || [])].map(r => String(r.member_id)))].filter(id => !hiddenSet().has(id) && !P.has(id));
+  if (!ids.length) return;
+  const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
+  for (const m of (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name))) addPerson(m); }
+
+async function start(){ $('track').innerHTML = ''; addCard(); drawDots(); await loadPeople(); }
+(async () => { await loadSlots(); if (!SID) { $('sMain').classList.add('hidden'); $('sNo').classList.remove('hidden'); return; } await start(); setInterval(loadPeople, 60000); })();
+
+// Number pad like a calculator (Rich, Dec 9, same as the lift logger): tap a box, a pad pops up, no iPad keyboard
+(function(){
+  const SEL = '.pc .fields input[data-c]';
+  const css = document.createElement('style');
+  css.textContent = `
+  .np-in{caret-color:transparent;cursor:pointer}
+  #np{position:fixed;inset:0;z-index:9000;background:rgba(18,22,31,.55);display:flex;align-items:flex-end;justify-content:center}
+  #np .sh{background:#12161F;color:#fff;width:100%;max-width:400px;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));font-family:Montserrat,sans-serif}
+  #np .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  #np .hd b{font-family:'Bebas Neue';font-weight:400;font-size:28px;letter-spacing:.04em}
+  #np .hd button{background:none;border:0;color:#9AA3B2;font:700 14px Montserrat,sans-serif;width:auto;padding:6px}
+  #np .disp{font-family:'Bebas Neue';font-size:58px;letter-spacing:.03em;text-align:right;background:#1C2230;border-radius:12px;padding:6px 16px;margin-bottom:10px;min-height:70px}
+  #np .disp small{font-size:22px;color:#9AA3B2;margin-left:6px}
+  #np .qk{display:flex;gap:8px;margin-bottom:8px}#np .qk button{flex:1;font-family:'Bebas Neue';font-size:22px;padding:10px 0;border-radius:10px;border:1px solid #EB5345;background:#12161F;color:#EB5345}
+  #np .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #np .kp button{font-family:'Bebas Neue';font-size:34px;padding:12px 0;border-radius:12px;border:0;background:#2C3446;color:#fff;touch-action:manipulation}
+  #np .kp button:active{background:#EB5345}
+  #np .ft{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  #np .ft button{font-family:'Bebas Neue';font-size:26px;padding:12px 0;border-radius:12px;border:0;background:#EB5345;color:#fff}
+  #np .ft button.sec{background:#1C2230;border:1px solid #2C3446}`;
+  document.head.appendChild(css);
+  const DESK = !(navigator.maxTouchPoints > 0) && !('ontouchstart' in window) && matchMedia('(pointer:fine)').matches;   // laptop: plain typing
+  const lock = el => { if (DESK || el.dataset.np) return; el.dataset.np = '1'; el.type = 'text'; el.readOnly = true; el.setAttribute('inputmode', 'none'); el.classList.add('np-in'); };
+  new MutationObserver(() => document.querySelectorAll(SEL).forEach(lock)).observe(document.body, { childList: true, subtree: true });
+  const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  function open(el){
+    const time = el.dataset.c === 'time', lab = (el.closest('label') || {}).firstChild ? el.closest('label').firstChild.textContent.trim() : 'Number';
+    const unit = time ? 'min:sec' : el.dataset.c === 'distance' ? ((el.parentElement.querySelector('select') || {}).value || '') : (el.placeholder && !/^\d/.test(el.placeholder) ? el.placeholder : '');
+    let v = String(el.value || ''), fresh = true; const last = el.dataset.last || '';
+    const box = document.createElement('div'); box.id = 'np';
+    box.innerHTML = `<div class="sh"><div class="hd"><b>${esc(lab)}</b><button data-x="1">Close</button></div><div class="disp"></div>
+      ${last ? `<div class="qk"><button data-last="1">Last ${esc(last)}</button></div>` : ''}
+      <div class="kp">${[1,2,3,4,5,6,7,8,9, time ? ':' : '.', 0, '⌫'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div>
+      <div class="ft"><button data-clr="1" class="sec">Clear</button><button data-next="1">Next ▸</button></div></div>`;
+    const show = () => { box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : esc(v)) + (unit ? `<small>${esc(unit)}</small>` : ''); };
+    const fields = () => [...el.closest('.pc').querySelectorAll(SEL)].filter(x => x.offsetParent);
+    box.addEventListener('click', e => { const b = e.target.closest('button');
+      if (e.target === box || (b && b.dataset.x)) return box.remove();
+      if (!b) return;
+      if (b.dataset.k != null) { const k = b.dataset.k;
+        if (k === '⌫') { v = fresh ? '' : v.slice(0, -1); }
+        else { if (fresh) v = ''; if ((k === '.' || k === ':') && v.includes(k)) return; if (v.replace(/[.:]/g, '').length >= 6) return; v = (v === '0' && k !== '.') ? k : v + k; }
+        fresh = false; set(el, v); return show(); }
+      if (b.dataset.last) { v = last; fresh = false; set(el, v); return show(); }
+      if (b.dataset.clr) { v = ''; fresh = false; set(el, v); return show(); }
+      if (b.dataset.next) { box.remove(); const F = fields(), nx = F[F.indexOf(el) + 1]; if (nx) setTimeout(() => open(nx), 120); } });
+    document.getElementById('np')?.remove(); document.body.appendChild(box); show();
+    const kd = e => { if (!document.body.contains(box)) return document.removeEventListener('keydown', kd, true);
+      const m = /^[0-9.:]$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : null;
+      if (m) { e.preventDefault(); const kb = box.querySelector(`[data-k="${m}"]`); if (kb) kb.click(); }
+      else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); box.querySelector('[data-next]').click(); }
+      else if (e.key === 'Escape') box.remove(); };
+    document.addEventListener('keydown', kd, true);
+  }
+  document.addEventListener('click', e => { const el = e.target.closest && e.target.closest(SEL); if (el && el.dataset.np) open(el); });
+})();
 </script>
 </body></html>
