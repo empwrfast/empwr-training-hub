@@ -110,6 +110,12 @@ body{max-width:none;padding:14px 18px 30px}
 .dots{display:flex;gap:6px;justify-content:center;margin-top:2px}
 .dots span{width:9px;height:9px;border-radius:50%;background:var(--line)}
 .dots span.on{background:var(--red)}
+.hist{margin-top:10px;background:var(--onyx);border-radius:10px;padding:8px 10px}
+.hist .hh{font:800 12px Montserrat,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.hist table{width:100%;border-collapse:collapse;font:600 14px Montserrat,sans-serif}
+.hist th{font-size:11px;color:var(--mute);text-align:right;font-weight:800}.hist th:first-child{text-align:left}
+.hist td{text-align:right;padding:3px 0;border-top:1px solid var(--line)}.hist td:first-child{text-align:left;color:var(--mute)}
+.hist td.pb{color:var(--red);font-weight:800}
 </style></head>
 <body>
 <button class="thm" id="thm">☀ Light</button>
@@ -167,7 +173,11 @@ async function addPerson(m, opts = {}){ const id = String(m.id); if (P.has(id)) 
   $('track').insertBefore(el, $('addCard')); drawCard(p); drawDots();
   const { data: r, error } = await sb.rpc('res_open', { p_member: id, p_pin: '', p_session: SID });
   if (error || !r || r.status !== 'ok') { el.querySelector('.fx').innerHTML = '<p class="err">Could not open. Ask your coach to sign this iPad in again.</p>'; return; }
-  p.data = r; if ((r.machines || []).length === 1) p.cur = r.machines[0]; drawCard(p);
+  p.data = r; if ((r.machines || []).length === 1) p.cur = r.machines[0];
+  // all-time history on each machine, so they can see every time they did the same thing (Rich, Dec 9)
+  try { const { data: wl } = await sb.from('workout_logs').select('created_at,notes').eq('member_id', id).order('created_at', { ascending: false }).limit(400);
+    p.hist = []; (wl || []).forEach(w => { let x; try { x = JSON.parse(w.notes || '{}'); } catch (e) { return; } ((x && x.cardio) || []).forEach(c => p.hist.push({ ...c, at: w.created_at })); }); } catch (e) { p.hist = []; }
+  drawCard(p);
   if (opts.go) el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); }
 
 function drawCard(p){ const el = p.el, ms = (p.data && p.data.machines) || [];
@@ -182,7 +192,7 @@ function drawForm(p){ const fx = p.el.querySelector('.fx'), n = p.cur.exercise, 
   const f = (k, lab, ph, type) => `<label>${lab}<input data-c="${k}" type="${type || 'number'}" inputmode="${type === 'text' ? 'numeric' : 'decimal'}" placeholder="${ph}"${lv(k)}></label>`;
   // today's program is pre-filled: 30s on / 30s off x 4 = 4:00 of work, nothing to type (Rich, Dec 9)
   const pre = p.proto.k === 'today' && w30;
-  fx.innerHTML = `<div class="last">${lastTxt(lastFor(p, n))}</div>`
+  fx.innerHTML = `<div class="last">${lastTxt(lastFor(p, n))}</div><div class="hwrap"></div>`
     + (pre ? `<div class="prog">30s On / 30s Off · 4 Sets · 4:00 Work<small>Today's program, already filled in</small></div>`
            : p.proto.k === 'today' ? `<div class="prog">${esc(task(n) || 'Today’s program')}</div>`
            : `<div class="prog">${Pr.ic} ${Pr.nm} (${Pr.sys})</div><div class="plab">${Pr.lab}</div><div class="prow n" data-p="n">${Array.from({ length: Pr.to - Pr.from + 1 }, (_, i) => Pr.from + i).map(v => `<button data-v="${v}" class="${p.proto.n === v ? 'on' : ''}${v === Pr.sg ? ' sg' : ''}">${v}</button>`).join('')}</div>`
@@ -196,6 +206,7 @@ function drawForm(p){ const fx = p.el.querySelector('.fx'), n = p.cur.exercise, 
     + `</div><button class="other">${p.proto.k === 'today' ? 'Did a different protocol?' : 'Back to today’s program'}</button>`
     + (p.proto.k === 'today' ? '' : `<div class="prow" data-p="k">${Object.entries(PROTO).map(([k, q]) => `<button data-v="${k}" class="${p.proto.k === k ? 'on' : ''}">${q.ic} ${q.nm}</button>`).join('')}</div>`)
     + `<div class="err"></div><div class="sp"></div><button class="save">Save</button><div class="as"></div>`;
+  setTimeout(() => { const hw = fx.querySelector('.hwrap'); if (hw) hw.innerHTML = histHtml(p); }, 0);
   if (!pre && Pr) { const work = p.proto.k === 'battery' ? p.proto.n * 60 : p.proto.k === 'fire' ? p.proto.n * (p.proto.iv === '20/40' ? 20 : 30) : 0; const t = fx.querySelector('[data-c="time"]'); if (t && work) t.value = `${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')}`; } }
 
 function entry(p){ const n = p.cur.exercise, Pr = PROTO[p.proto.k], o = { exercise_id: p.cur.exercise_id, machine: label(n) };
@@ -204,6 +215,16 @@ function entry(p){ const n = p.cur.exercise, Pr = PROTO[p.proto.k], o = { exerci
   p.el.querySelectorAll('.fx [data-c]').forEach(x => { const v = x.value.trim(); if (v) o[x.dataset.c] = v; });
   if (o.time && !o.time.includes(':')) o.time = o.time + ':00';
   return o; }
+// same machine + same protocol = same test, so the numbers line up (Rich, Dec 9)
+const hKey = c => { const pr = String(c.protocol || ''); if (!pr || /^30\/30 x4$/.test(pr)) return is3030(c.exercise) ? '3030' : 'plain'; return pr; };
+function histHtml(p){ if (!p.hist || !p.cur) return ''; const m = label(p.cur.exercise).toLowerCase(), cur = entry(p), k = hKey(cur);
+  const rows = p.hist.filter(c => label(c.exercise || c.machine).toLowerCase() === m && hKey(c) === k);
+  if (!rows.length) return '';
+  const best = f => Math.max(...rows.map(c => +c[f] || 0)), bc = best('cals'), bd = best('distance'), bw = best('max_watts');
+  const dt = c => { const d = new Date(c.at); return d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }); };
+  const td = (v, b, u) => `<td${v && +v === b && rows.length > 1 ? ' class="pb"' : ''}>${v ? esc(v) + (u || '') : '-'}</td>`;
+  return `<div class="hist"><div class="hh">Your ${esc(label(p.cur.exercise))} History · ${k === '3030' ? '30/30 x4' : k === 'plain' ? 'Same Workout' : esc(k)} (${rows.length})</div><table><tr><th></th><th>Dist</th><th>Cal</th><th>Avg W</th><th>Max W</th></tr>`
+    + rows.slice(0, 12).map(c => `<tr><td>${dt(c)}</td>${td(c.distance, bd, c.unit ? ' ' + c.unit : '')}${td(c.cals, bc)}${td(c.watts, -1)}${td(c.max_watts, bw)}</tr>`).join('') + '</table></div>'; }
 const hasNums = o => !!(o.distance || o.cals || o.watts || o.max_watts || o.cadence || o.speed);
 
 async function save(p, quiet){ if (!p.cur) return; const o = entry(p), er = p.el.querySelector('.err'), as = p.el.querySelector('.as');
@@ -212,6 +233,7 @@ async function save(p, quiet){ if (!p.cur) return; const o = entry(p), er = p.el
   er.textContent = ''; if (as) as.textContent = 'Saving…';
   const { data: r, error } = await sb.rpc('res_save', { p_member: p.id, p_pin: '', p_session: SID, p_entry: o });
   if (error || r !== 'ok') { er.textContent = 'Did not save. Try again or tell your coach.'; if (as) as.textContent = ''; return; }
+  if (p.hist) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); p.hist = p.hist.filter(c => !(new Date(c.at) >= t0 && label(c.exercise || c.machine) === label(p.cur.exercise))); p.hist.unshift({ ...o, exercise: p.cur.exercise, at: new Date().toISOString() }); }
   p.done.add(p.cur.exercise_id); (p.data.last ||= {})[label(p.cur.exercise).toLowerCase()] = { ...o, date: 'Today' };
   if (quiet) { if (as) as.textContent = 'Auto-saved ✓'; const b = p.el.querySelector(`.mrow button.on`); if (b) b.classList.add('done'); return; }
   const fx = p.el.querySelector('.fx'); drawCard(p);
