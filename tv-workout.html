@@ -34,7 +34,8 @@ aside{display:flex;flex-direction:column;gap:2vh}
 #feed{text-align:left;font-size:2vh;line-height:1.7}
 footer{display:flex;justify-content:flex-end;padding-top:1vh}
 footer img{height:7vh}
-#feed{max-height:18vh;overflow:hidden}
+#feed{max-height:none;overflow:hidden}
+#feed .prx{margin-bottom:1.6vh}#feed .prx b{display:block;font-family:'Bebas Neue';font-size:2.8vh;letter-spacing:.04em;line-height:1.1;color:var(--red)}#feed .prx div{font-size:2.4vh;line-height:1.5}#feed .prx i{font-style:normal;color:#5E6778;font-weight:700;margin-right:.6vw}
 .empty{font-size:3vh;opacity:.7;text-align:center;margin-top:10vh}
 
 /* ===== v2: header line, block banner, paged blocks ===== */
@@ -165,7 +166,7 @@ aside{gap:1.4vh}
       <div style="font-size:2vh">Open the EMPWR app, or scan</div>
       <div id="qr"></div></div>
     <div class="box"><h3>Logged Today</h3><div class="big" id="count">0</div></div>
-    <div class="box"><h3>New PRs</h3><div id="feed">No PRs yet. Go get one.</div></div>
+    <div class="box"><h3>A1 PRs</h3><div id="feed"></div></div>
   </aside>
 </main>
 <footer><img src="pitter-patter-red.svg" alt="Pitter Patter Make It Matter"></footer>
@@ -401,6 +402,7 @@ function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.que
   const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
   const set = z => kids.forEach(c => c.style.zoom = z);
   set(1); let z = 1;
+  while (L.scrollHeight <= L.clientHeight + 1 && z < 1.6) { z += 0.04; set(z.toFixed(2)); }   // short pages (e.g. Wed / Thu): grow to fill the screen (Rich, Dec 9)
   while (L.scrollHeight > L.clientHeight + 1 && z > 0.5) { z -= 0.03; set(z.toFixed(2)); } }
 if (document.fonts) document.fonts.ready.then(() => fitLifts());
 function go(dir){ if(!pages.length) return; pageIdx = (pageIdx + dir + pages.length) % pages.length; draw(); }
@@ -437,7 +439,7 @@ async function loadSession(){
       const a = p.items.filter(r => ['COACH','FOAM','SET','TURF'].includes(t(r)));
       const b = p.items.filter(r => !['COACH','FOAM','TURF'].includes(t(r)));
       if (a.some(r => t(r) === 'TURF') && b.some(r => t(r) === 'FLOOR')) pages.splice(i, 1, Object.assign({}, p, {items: a}), Object.assign({}, p, {items: b})); } }
-  draw();
+  draw(); setTimeout(loadStats, 0);
   return data[0].session_id;
 }
 async function loadStats(){
@@ -445,11 +447,19 @@ async function loadStats(){
   const { count } = await sb.from('workout_logs').select('id',{count:'exact',head:true}).eq('log_date', today);
   document.getElementById('count').textContent = count || 0;
   const ini = m => ((m.first_name || '')[0] || '').toUpperCase() + '.' + ((m.last_name || '')[0] || '').toUpperCase() + '.';   // initials only, e.g. R.H.
-  const { data } = await sb.from('personal_records')
-    .select('value,pr_type,members(first_name,last_name),exercises(name)')
-    .eq('achieved_on', today).eq('pr_type','heaviest').limit(6);
-  if (data && data.length) document.getElementById('feed').innerHTML =
-    data.map(p=>`🔥 <b>${ini(p.members)}</b> ${p.exercises.name} ${fmtW(p.value)}`).join('<br>');
+  // PR board (Rich, Dec 9): only the A1 main lift(s) of this session, top man and top woman, heaviest ever
+  const rp = pages.find(p => /^RESISTANCE/i.test(p.nm)), a1 = [...new Set(((rp && rp.items) || []).filter(r => /^A1\)?$/i.test(String(r.tempo || '').trim())).flatMap(r => String(r.exercise || '').split(/\s+\/\s+/)).map(n => n.trim()).filter(Boolean))];
+  const nm = m => `${(m.first_name || '')} ${((m.last_name || '')[0] || '')}.`;
+  const out = [];
+  for (const name of a1) {
+    const { data: ex } = await sb.from('exercises').select('id').eq('name', name);
+    const ids = (ex || []).map(e => e.id); if (!ids.length) continue;
+    const { data: pr } = await sb.from('personal_records').select('value,members(first_name,last_name,sex)').in('exercise_id', ids).eq('pr_type', 'heaviest').order('value', { ascending: false }).limit(300);
+    const top = sx => (pr || []).find(p => p.members && p.members.sex === sx && +p.value > 0);
+    const M = top('M'), F = top('F');
+    out.push(`<div class="prx"><b>${name}</b><div><i>Men</i>${M ? `${nm(M.members)} ${fmtW(M.value)} lb` : '-'}</div><div><i>Women</i>${F ? `${nm(F.members)} ${fmtW(F.value)} lb` : '-'}</div></div>`);
+  }
+  document.getElementById('feed').innerHTML = out.join('') || 'No A1 lift today.';
 }
 (async()=>{
   const sid = await loadSession();
@@ -591,7 +601,8 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
 <script>
 // QR placement (Rich): none on the warm-up pages, under the drills on the jumps pages, back on the side from the lift on
 (function(){ const st = document.createElement('style');
-  st.textContent = 'body.wupage main,body.jpage main{grid-template-columns:1fr}body.wupage aside,body.jpage aside{display:none}body.ipage aside .box:first-child{display:none}'+
+  st.textContent = 'aside .box:first-child,#lifts .qrrow .box:first-child{display:none!important}' +   /* no lift QR anywhere (Rich, Dec 9: nobody scans it) */
+    'body.wupage main,body.jpage main{grid-template-columns:1fr}body.wupage aside,body.jpage aside{display:none}body.ipage aside .box:first-child{display:none}'+
     '#lifts .qrrow{display:flex;gap:2vw;align-items:stretch;justify-content:center;margin-top:auto;padding-top:1vh}'+
     '#lifts .qrrow .box{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:18vw}'+
     '#lifts .qrrow .box h3{font-size:4.2vh}#lifts .qrrow .box div[style]{font-size:2.4vh!important}'+
