@@ -115,7 +115,11 @@ body{max-width:900px}
 #roster .rg button{font-family:'Bebas Neue';font-size:24px;letter-spacing:.03em;padding:16px 8px;border-radius:12px;border:0;background:var(--onyx,#12161F);color:#fff;cursor:pointer}
 #ppl button.rs{border-style:dashed;color:var(--mute,#8a8f98)}
 #ppl button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-#ppl .px{margin-left:8px;font:700 13px Montserrat,sans-serif;opacity:.6;padding:2px 2px 2px 6px;border-left:1px solid currentColor}
+#ppl button.trash{font-size:20px;padding:7px 14px}#ppl button.trash.on{background:#EB5345;border-color:#EB5345;color:#fff;font-size:20px}
+@keyframes wg{0%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}100%{transform:rotate(-2.5deg)}}
+#ppl.wig button[data-p]{animation:wg .28s infinite;position:relative;border-color:#EB5345}
+#ppl.wig button[data-p]::after{content:'✕';position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;background:#EB5345;color:#fff;font:700 11px/20px Montserrat,sans-serif;text-align:center}
+#ppl.wig .swh{display:none}#ppl .wigh{font:700 12px Montserrat,sans-serif;color:#EB5345}
 #ppl button.add{border-style:dashed;color:var(--mute)}
 #ppl{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0;align-items:center}
 #ppl .swh{font:600 12px Montserrat,sans-serif;color:var(--mute);margin-left:auto}
@@ -764,8 +768,13 @@ function addPerson(){ parkCur(); $('search').value = ''; $('results').innerHTML 
 function donePerson(){ if (curP >= 0) PPL.splice(curP, 1); curP = -1; $('stepSession').innerHTML = SESS_TPL;
   if (PPL.length) restoreP(0); else location.reload(); }
 function drawPpl(){ const el = $('ppl'); el.classList.toggle('hidden', !PPL.length);
-  el.innerHTML = PPL.map((p, i) => `<button data-p="${i}" class="${i === curP ? 'on' : ''}">${p.member.first}<span class="px" data-x="${i}" title="Remove from this iPad">✕</span></button>`).join('') + ROSTER.filter(m => !PPL.some(p => p.member.id === m.id)).map(m => `<button class="rs" data-rs="1" data-id="${m.id}" data-n="${m.first_name}">+ ${m.first_name}</button>`).join('') + '<button class="add" data-add="1">+ Add Person</button>' + (PPL.length > 1 && curP >= 0 ? '<span class="swh">Swipe ‹ › To Switch</span>' : '');
-  el.querySelectorAll('[data-p]').forEach(b => b.onclick = e => { if (e.target.closest('.px')) return dropP(+b.dataset.p); restoreP(+b.dataset.p); }); el.querySelector('[data-add]').onclick = addPerson; }
+  el.innerHTML = PPL.map((p, i) => `<button data-p="${i}" class="${i === curP ? 'on' : ''}">${p.member.first}</button>`).join('') + ROSTER.filter(m => !PPL.some(p => p.member.id === m.id)).map(m => `<button class="rs" data-rs="1" data-id="${m.id}" data-n="${m.first_name}">+ ${m.first_name}</button>`).join('') + '<button class="add" data-add="1">+ Add Person</button>' + (PPL.length ? `<button class="trash${wig ? ' on' : ''}" data-trash="1">${wig ? 'Done' : '🗑'}</button>` : '') + (wig ? '<span class="wigh">Tap a name to remove it</span>' : '') + (PPL.length > 1 && curP >= 0 ? '<span class="swh">Swipe ‹ › To Switch</span>' : '');
+  el.classList.toggle('wig', wig);
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (wig) { wig = false; clearTimeout(wigT); return dropP(+b.dataset.p); } restoreP(+b.dataset.p); });
+  el.querySelector('[data-add]').onclick = addPerson;
+  const t = el.querySelector('[data-trash]'); if (t) t.onclick = () => { wig = !wig; clearTimeout(wigT); if (wig) wigT = setTimeout(() => { wig = false; drawPpl(); }, 10000); drawPpl(); }; }
+// removing someone takes two taps (Rich, Dec 9): 🗑, the names wiggle, then tap the name to take off this iPad. Done (or 10 s) cancels.
+var wig = false, wigT = 0;
 // ✕ on a name: takes that person off this iPad (tapped by accident, or done). Anything they already logged stays saved. (Rich, Dec 9)
 function dropP(i){ const was = curP; if (i === curP) parkCur(); PPL.splice(i, 1);
   if (!PPL.length) { curP = -1; $('stepSession').innerHTML = SESS_TPL; addPerson(); return; }
