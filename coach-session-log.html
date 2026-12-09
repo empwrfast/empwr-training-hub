@@ -363,7 +363,7 @@ const lcHtml = it => { const n = String((it && it.exercise) || '');
   const side = /\b1\s*-?\s*L(EG)?\b|SINGLE/i.test(n) ? 'Unilateral' : 'Bilateral', plat = /ROW/i.test(n) ? 'Rowing Machine' : /SLIDE/i.test(n) ? 'Slideboard' : /BALL/i.test(n) ? 'Stability Ball' : /GLIDER/i.test(n) ? 'Gliders On Turf' : '';
   const g = (k, vs, on) => `<div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}" class="${v === on ? 'on' : ''}">${v}</button>`).join('')}</div>`;
   return g('side', ['Bilateral', 'Unilateral'], side) + g('plat', LC_PLAT, plat); };
-document.addEventListener('click', e => { const b = e.target.closest('.lcs button'); if (!b) return; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+document.addEventListener('click', e => { const b = e.target.closest('.lcs button'); if (!b) return; const on = !b.classList.contains('on'); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', on && x === b)); });   // tap again to unselect (Rich, Dec 9)
 // chains: 1 chain = 25 lb, fill that weight into every set of this person's row (Rich, Dec 4)
 document.addEventListener('click', e => { const b = e.target.closest('.lcs button'); if (!b) return; const m = /^(\d) Chains?$/.exec(b.dataset.lc || ''), host = b.closest('.mrow'); if (!host) return;
   if (m || b.dataset.lc === 'No Added Weight') host.querySelectorAll('[data-w]').forEach(i => { i.value = m ? +m[1] * 25 : ''; i.dispatchEvent(new Event('input', { bubbles: true })); }); });
