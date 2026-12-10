@@ -552,6 +552,8 @@ $('skipReady').onclick = async () => { readiness = null; await ruleFor(null); lo
 // STEP 3
 document.addEventListener('change', e => { const sel = e.target.closest('.blockSel'); if (!sel || !items.length) return; pickBlock(+sel.value); loadSession(); });
 document.addEventListener('change', e => { const sel = e.target.closest('.daySel'); if (!sel || !items.length) return; pickDay(+sel.value); loadSession(); });
+document.addEventListener('click', e => { const b = e.target.closest('.dayPill'); if (!b || !items.length || b.classList.contains('on')) return; pickDay(+b.dataset.dn); loadSession(); });
+(function(){ const st = document.createElement('style'); st.textContent = '.dayRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;opacity:1}.dayRow span{font-size:18px}.dayPill{font:inherit;font-size:20px;letter-spacing:.04em;padding:8px 14px;border-radius:999px;border:2px solid var(--red,#EB5345);background:#fff;color:var(--red,#EB5345);cursor:pointer}.dayPill small{font-family:Montserrat,sans-serif;font-size:11px;font-weight:700;opacity:.8;margin-left:4px}.dayPill.on{background:var(--red,#EB5345);color:#fff}#sessSub:has(.dayRow){opacity:1}'; document.head.appendChild(st); })();
 document.addEventListener('change', e => { const sel = e.target.closest('.weekSel'); if (!sel || !items.length) return; pickWeek(+sel.value); loadSession(); });
 document.addEventListener('click', e => { if (!e.target.closest('.slotBtn') || !items.length) return; pickSlot(nextSlot(items[0].slot)); loadSession(); });
 // names with a double quote (e.g. "Super Mario") break a combined name lookup, so look those up one by one (Rich, Dec 7: last weights went missing)
@@ -600,7 +602,9 @@ async function loadSession(){
   const aim = t.split('--').pop().replace(/\[.*?\]/g,'').trim();
   $('sessTitle').innerHTML = `<div id="phaseLine"><span class="ph">${ph ? tc(ph) : ''}</span><span class="cur">${tc(aim)}</span></div>`;
   const d = new Date();
-  $('sessSub').textContent = `${d.toLocaleDateString('en-CA',{weekday:'long'})} · ${d.toLocaleDateString('en-CA',{month:'short',day:'numeric'}).replace(/\./g,'')} · Week ${items[0].week}`;
+  $('sessSub').innerHTML = `${d.toLocaleDateString('en-CA',{weekday:'long'})} · ${d.toLocaleDateString('en-CA',{month:'short',day:'numeric'}).replace(/\./g,'')} · ${weekSel(items[0].week)}`
+    // which day's workout, for this person only (Rich, Dec 10): e.g. did today's lift already, do Friday's
+    + (curDayNo ? `<div class="dayRow"><span>Workout:</span>${[1, 2, 3].map(n => `<button class="dayPill${n === curDayNo ? ' on' : ''}" data-dn="${n}">Day ${n} <small>${DAYS3[n - 1].join('/')}</small></button>`).join('')}</div>` : '');
 
   // Group into blocks exactly like the TV
   const blocks = []; let cur = null;
