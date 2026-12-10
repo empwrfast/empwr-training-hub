@@ -560,7 +560,8 @@ function lastHtml(){
 }
 async function loadLast(){ try {
   // history under every lift block: Resistance, Reinforce and the ☠️ extra credit (Rich, Dec 9)
-  const LP = p => /^(RESISTANCE|REINFORCE)/i.test(p.nm) || p.nm.includes('\u2620');
+  // every lift page, Reactive and Run too (Rich, Dec 10). Not the warm-up, the force plate intro or cardio.
+  const LP = p => !p.last && !/^(RELEASE|RESILIENCY)/i.test(p.nm) && !(p.nm === 'REACTIVE' && /intro/i.test(p.q));
   const lp = pages.filter(LP); if (!lp.length) return; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const seen = new Set(), lifts = lp.flatMap(p => p.items).filter(r => r.sets).flatMap(r => String(r.exercise || '').split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean).map(x => ({ ...r, exercise: x }))).filter(r => !seen.has(r.exercise) && seen.add(r.exercise));   // 'A / B' choices: history for each option
   const { data: ex } = await sb.from('exercises').select('id,name').in('name', lifts.map(l => l.exercise));
