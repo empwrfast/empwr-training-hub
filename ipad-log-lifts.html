@@ -218,8 +218,10 @@ const blockSel = () => BLOCKS.length > 1 ? `<select class="blockSel" title="Whic
 // ===== PROGRAM DAY: Day 1 = Mon/Tue, Day 2 = Wed/Thu, Day 3 = Fri/Sat. Pick another day's workout, kept on this device for today (Rich, Dec 9)
 const DAYS3 = [['Mon', 'Tue'], ['Wed', 'Thu'], ['Fri', 'Sat']], dayNo = d => DAYS3.findIndex(p => p.includes(d)) + 1;
 let curDayNo = null;
-function pickedDay(){ try { const v = JSON.parse(localStorage.getItem('empwrDay') || 'null'); if (v && v.day === todayKey()) return v.n; } catch (e) {} return null; }
-function pickDay(n){ try { localStorage.setItem('empwrDay', JSON.stringify({ n, day: todayKey() })); } catch (e) {} }
+// member iPad: the day is picked per person, so one member can do Friday's lift while the rest do today's (Rich, Dec 10)
+function dayMap(){ try { const v = JSON.parse(localStorage.getItem('empwrDayM') || 'null'); if (v && v.day === todayKey()) return v; } catch (e) {} return { day: todayKey(), m: {} }; }
+function pickedDay(){ return (typeof member !== 'undefined' && member && dayMap().m[member.id]) || null; }
+function pickDay(n){ if (typeof member === 'undefined' || !member) return; const v = dayMap(); v.m[member.id] = n; try { localStorage.setItem('empwrDayM', JSON.stringify(v)); } catch (e) {} }
 const daySel = () => curDayNo ? `<select class="daySel" title="Which day's workout?">${[1, 2, 3].map(n => `<option value="${n}"${n === curDayNo ? ' selected' : ''}>Day ${n} (${DAYS3[n - 1].join('/')})</option>`).join('')}</select> · ` : '';
 async function sessionRows(cols){ const res = await baseRows(); let rows = res.data || [];
   if (!rows.length) return res; baseWeek = rows[0].week;
