@@ -430,6 +430,7 @@ function draw(){
 }
 // Pages with lots of lifts or "Choose 1" boxes: shrink the blocks just enough that the whole workout fits on screen
 function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
+  if (L.querySelector('.hkw, .res, .ltwrap')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
   const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
   const set = z => kids.forEach(c => c.style.zoom = z);
   set(1); let z = 1;
