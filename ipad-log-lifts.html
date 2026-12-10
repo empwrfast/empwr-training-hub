@@ -143,7 +143,7 @@ body{max-width:900px}
     <input id="search" placeholder="Start typing your name" autocomplete="off">
     <div id="results"></div>
   </div>
-  <div class="card" style="font-size:13px">Not on the list? Type your full name to find yourself, or add yourself as a new member.</div>
+  <div class="card" style="font-size:13px">Logging for someone else? Use the Coach Board. Your code is the last 4 digits of your cell.</div>
 </section>
 
 <!-- STEP 1B: PIN (keeps each member's progress private on the shared iPad) -->
@@ -408,17 +408,8 @@ let t; $('search').oninput = e => { clearTimeout(t); t = setTimeout(async()=>{
   const q = e.target.value.trim(); if (q.length < 2) { $('results').innerHTML=''; return; }
   const { data } = await sb.from('members').select('id,first_name,last_name')
     .eq('active',true).or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`).limit(8);
-  const isNew = /^\S+\s+\S+/.test(q) && !(data || []).some(m => `${m.first_name} ${m.last_name}`.toLowerCase() === q.toLowerCase());
-  $('results').innerHTML = (data||[]).map(m=>`<button class="main" style="background:var(--onyx)" data-id="${m.id}" data-n="${m.first_name}">${m.first_name} ${m.last_name}</button>`).join('')
-    // brand new member or trial not in the hub yet: add them right here, same as Coach Log (Rich, Dec 10)
-    + (isNew ? `<button class="main" data-new="1" style="background:#fff;color:var(--red);border:2px dashed var(--red)">+ Add "${q.replace(/[<>"&]/g, '')}" As A New Member</button>` : '');
-  $('results').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
-    if (b.dataset.new) { const w = q.split(/\s+/), fn = w[0].replace(/^./, c => c.toUpperCase()), ln = w.slice(1).join(' ').replace(/(^|\s|-)\S/g, c => c.toUpperCase());
-      if (!confirm(`Add ${fn} ${ln} as a new member?`)) return;
-      const { data: nm, error } = await sb.from('members').insert({ first_name: fn, last_name: ln, program: 'SGPT', plan: 'gym', active: true, start_date: new Date().toLocaleDateString('en-CA') }).select('id,first_name').single();
-      if (error || !nm) { alert('Could not add them. Ask a coach to sign this iPad in.'); return; }
-      return pickM(nm.id, nm.first_name); }
-    pickM(b.dataset.id, b.dataset.n); });
+  $('results').innerHTML = (data||[]).map(m=>`<button class="main" style="background:var(--onyx)" data-id="${m.id}" data-n="${m.first_name}">${m.first_name} ${m.last_name}</button>`).join('');
+  $('results').querySelectorAll('button').forEach(b=>b.onclick=()=>pickM(b.dataset.id, b.dataset.n));
 },250); };
 
 let __as; const autoSave = () => { clearTimeout(__as); __as = setTimeout(() => { if (curP >= 0 && !$('stepSession').classList.contains('hidden')) saveSession(true).catch(() => {}); }, 4000); };
@@ -749,7 +740,7 @@ async function saveSession(quiet){
       rows.push({member_id: member.id, exercise_id: exId, set_number: ++n, weight: w, reps: r2el ? (r && r2 ? Math.min(r, r2) : r || r2) : r});
       if (r2el) sides.push({exercise_id: exId, set: n, left: r || null, right: r2 || null}); });
     if (opt && n) choices.push({exercise_id: it.exercise_id, exercise: it.exercise, chose: opt.label});
-    const sq = [...card.querySelectorAll('.sqs .on')].map(x => x.dataset.sq); if (sq.length && n && exId) (extra.notes ||= []).push({exercise_id: exId, exercise: opt ? opt.label : it.exercise, note: sq.join(' · ')});
+    const sq = [...card.querySelectorAll('.sqs .on')].map(x => x.dataset.sq); if (sq.length && n && exId) { (extra.setup ||= []).push({exercise_id: exId, exercise: opt ? opt.label : it.exercise, setup: sq}); (extra.notes ||= []).push({exercise_id: exId, exercise: opt ? opt.label : it.exercise, note: sq.join(' · ')}); }
     if (sw) { const alt = sw.alt && LIB.find(e => e.id === sw.alt);
       (extra.mods ||= []).push({exercise_id: it.exercise_id, exercise: it.exercise, swapped_to_id: sw.alt || null, swapped_to: alt ? alt.name : null, tool: sw.tool || null, sets: sw.sets, reps: sw.reps, reason: sw.why || null, note: sw.note || null, by: 'member'});
       const nt = [sw.tool, sw.note].filter(Boolean).join(' · '); if (nt && exId) (extra.notes ||= []).push({exercise_id: exId, exercise: alt ? alt.name : it.exercise, note: nt}); }
