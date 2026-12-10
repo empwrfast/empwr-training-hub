@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-coach-log.png"><link rel="icon" type="image/png" href="icon-coach-log.png"><meta name="apple-mobile-web-app-title" content="Coach Log">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=vol2"></script>
+<script src="fw.js?v=row1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -362,6 +362,10 @@ const modeOf = (it, oi) => { const o = optsOf(it); if (o) return o[oi || 0] || o
   return { sides: (/EACH SIDE/i.test(x) && MIXED.test(x)) || !!(it && it.lr), bw: CHIN.test(x) || /TRX\s*ROW/i.test(x) || (/PUSH\s*-?\s*UP/i.test(x) && !/BAND[\s-]*RESISTED/i.test(x)) || /LONG\s*LEVER[\s\S]*HIP\s*LIFT/i.test(x) }; };   // TRX row: bodyweight, weight box = added lb
 // leg curls: log the side and the platform
 const LC_PLAT = ['Rowing Machine', 'Slideboard', 'Gliders On Turf', 'Stability Ball'];
+// skater squat setup (box, pads) only when Skater Squat is the pick, not 1 leg squat or the other options (Rich, Dec 10)
+(function(){ const run = () => document.querySelectorAll('.skOnly').forEach(el => { const host = el.closest('.ex, .mrow'); if (!host) return;
+    const on = host.querySelector('.optp:not(.sqs) button.on, .opt button.on'); el.style.display = on && !/SKATER/i.test(on.textContent) ? 'none' : ''; });
+  let q = 0; new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); })();
 const lcHtml = it => { const n = String((it && it.exercise) || '');
   // anything on a cable, plus chops and lifts: Ancore X, Ancore Pro or the cable machine (saved with the sets) (Rich, Dec 9)
   if (/CABLE|ANCORE|\bCHOP|\bLIFT\b/i.test(n) && !/LIFT\s*-\s*OFF|HIP\s*LIFT|LAT\s*PULL|\bMB\b|MED\s*BALL|TOSS|THROW|FAKE/i.test(n)) return `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">MACHINE</div><div class="pills lcs" data-g="tool">${['Ancore X', 'Ancore Pro', 'Cable Machine'].map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`;
@@ -377,7 +381,7 @@ const lcHtml = it => { const n = String((it && it.exercise) || '');
   // 1 leg squat / skater squat: counter weight held out front (Rich, Dec 4)
   if (/SKATER\s*SQUAT|1\s*-?\s*LEG\s*SQUAT/i.test(n)) { const g2 = (k, vs) => `<div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`, hd = t => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t}</div>`;
     return hd('COUNTER WEIGHT') + g2('cw', ['No Counter Weight', '1 x 10 lb Plate', '2 x 10 lb Plates (1 Each Hand)', '2 x 5 lb Plates (1 Each Hand)'])
-      + (/SKATER\s*SQUAT/i.test(n) ? hd('SKATER SQUAT SETUP') + g2('assist', ['Assisted', 'Not Assisted']) + hd('BOX (1 BOX = 2 PADS)') + g2('box', ['No Box', 'Box']) + hd('PADS') + g2('pads', ['No Pads', '1 Pad', '2 Pads', '3 Pads', '4 Pads', '5 Pads', '6 Pads']) : ''); }
+      + (/SKATER\s*SQUAT/i.test(n) ? '<div class="skOnly">' + (/COUNTER/i.test(n) ? '' : hd('SKATER SQUAT SETUP') + g2('assist', ['Assisted', 'Not Assisted'])) + hd('BOX (1 BOX = 2 PADS)') + g2('box', ['No Box', 'Box']) + hd('PADS') + g2('pads', ['No Pads', '1 Pad', '2 Pads', '3 Pads', '4 Pads', '5 Pads', '6 Pads']) + '</div>' : ''); }
   if (!/(LEG|HAM(STRING)?)\s*CURL/i.test(n)) return '';
   const side = /\b1\s*-?\s*LEG\b[\s\S]*\b2\s*-?\s*LEG/i.test(n) ? '1 Leg Out, 2 Legs Back' : /\b1\s*-?\s*L(EG)?\b|SINGLE/i.test(n) ? 'Unilateral' : 'Bilateral', plat = /ROW/i.test(n) ? 'Rowing Machine' : /SLIDE/i.test(n) ? 'Slideboard' : /BALL/i.test(n) ? 'Stability Ball' : /GLIDER/i.test(n) ? 'Gliders On Turf' : '';
   const g = (k, vs, on) => `<div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}" class="${v === on ? 'on' : ''}">${v}</button>`).join('')}</div>`;

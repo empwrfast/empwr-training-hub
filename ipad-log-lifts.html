@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-log-lifts.png"><link rel="icon" type="image/png" href="icon-log-lifts.png"><meta name="apple-mobile-web-app-title" content="Workout Tracker"><meta name="application-name" content="Workout Tracker">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=vol2"></script>
+<script src="fw.js?v=row1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -358,7 +358,12 @@ const sqSetup = n => { n = String(n || ''); const g = (k, t, vs, on) => `<div cl
   if (/TRX\s*ROW/i.test(n)) return [['trxf', 'Feet', ['Feet On Floor', 'Feet On Box']], ['trxb', 'Body', ['Lean Back', 'Lie Underneath']], ['trxl', 'Legs', ['Straight Leg', 'Bent Leg']], ['trxw', 'Added Weight (1 Chain = 25 lb, Fills The Weight Box)', ['No Added Weight', '1 Chain', '2 Chains', '3 Chains', '4 Chains', 'Other Weight']]].map(([k, t, vs]) => g(k, t, vs)).join('');   // TRX row setup (Rich, Dec 4)
   if (!/SKATER\s*SQUAT|1\s*-?\s*LEG\s*SQUAT/i.test(n)) return '';
   return g('cw', 'Counter Weight', ['No Counter Weight', '1 x 10 lb Plate', '2 x 10 lb Plates (1 Each Hand)', '2 x 5 lb Plates (1 Each Hand)'])
-    + (/SKATER\s*SQUAT/i.test(n) ? g('assist', 'Skater Squat: Assisted?', ['Assisted', 'Not Assisted']) + g('box', 'Skater Squat: Box (1 Box = 2 Pads)', ['No Box', 'Box']) + g('pads', 'Skater Squat: Pads (On Top)', ['No Pads', '1 Pad', '2 Pads', '3 Pads', '4 Pads', '5 Pads', '6 Pads']) : ''); };
+    + (/SKATER\s*SQUAT/i.test(n) ? '<div class="skOnly">' + (/COUNTER/i.test(n) ? '' : g('assist', 'Skater Squat: Assisted?', ['Assisted', 'Not Assisted'])) + g('box', 'Skater Squat: Box (1 Box = 2 Pads)', ['No Box', 'Box']) + g('pads', 'Skater Squat: Pads (On Top)', ['No Pads', '1 Pad', '2 Pads', '3 Pads', '4 Pads', '5 Pads', '6 Pads']) + '</div>' : ''); };   // counter weight version: no assisted (Rich, Dec 10)
+// skater squat setup (box, pads) only when Skater Squat is the pick, not 1 leg squat or the other options (Rich, Dec 10)
+(function(){ const run = () => document.querySelectorAll('.skOnly').forEach(el => { const host = el.closest('.ex, .mrow'); if (!host) return;
+    const on = host.querySelector('.optp:not(.sqs) button.on, .opt button.on'); el.style.display = on && !/SKATER/i.test(on.textContent) ? 'none' : ''; });
+  let q = 0; new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); })();
+
 document.addEventListener('click', e => { const b = e.target.closest('.sqs button'); if (!b) return; e.stopPropagation(); const on = !b.classList.contains('on');
   { const m = /^(\d) Chains?$/.exec(b.dataset.sq || ''), host = b.closest('.ex'); if (host && (m || b.dataset.sq === 'No Added Weight')) host.querySelectorAll('[data-w]').forEach(i => { i.value = on && m ? +m[1] * 25 : ''; i.dispatchEvent(new Event('input', { bubbles: true })); }); }   // 1 chain = 25 lb (Rich, Dec 4)
   b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', on && x === b)); }, true);
@@ -675,7 +680,7 @@ async function loadSession(){
     if (ms && lift) { const Lm = lastSets[it.exercise_id], nS = Math.max(1, it.sets || 3);
       return `<div class="card ex${gapSet.has(idx)?' gap':''}" data-idx="${idx}" data-o="0" data-mult="1" data-prev="0" data-ms="1">${head}
       <div class="sugg"><span class="lastln">${Lm ? `Last time: ${Lm.sets.map(x => measTxt(ms, x.weight)).join(' · ')}` : 'First time logging this one. Go all out.'}</span></div>
-      <div class="sethdr ms"><span></span><span>${ms.k === 'time' ? 'Time (seconds)' : ms.lbl}${Lm ? ' <button class="fill" data-c="last">Same As Last</button>' : ''}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${Lm ? +(Lm.sets[s] || Lm.sets[Lm.sets.length-1]).weight || ms.ph : ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
+      <div class="sethdr ms"><span></span><span>${ms.k === 'time' && !/50m/.test(ms.lbl) ? 'Time (seconds)' : ms.lbl}${Lm ? ' <button class="fill" data-c="last">Same As Last</button>' : ''}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${Lm ? +(Lm.sets[s] || Lm.sets[Lm.sets.length-1]).weight || ms.ph : ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
       <div class="vol" data-vol></div><button class="addset">+ Add A Set</button>
       <input type="text" class="exnote" placeholder="Setup Note (optional)" maxlength="140" value="${(lastNote[it.exercise_id]||'').replace(/"/g,'&quot;')}" data-note></div>`; }
     const opts = optsOf(it), md = modeOf(it, 0);
