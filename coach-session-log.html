@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-coach-log.png"><link rel="icon" type="image/png" href="icon-coach-log.png"><meta name="apple-mobile-web-app-title" content="Coach Log">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=row1"></script>
+<script src="fw.js?v=tool1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -394,7 +394,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.lcs butto
 const tabsH = () => { const t = document.getElementById('tabs'); if (t) document.documentElement.style.setProperty('--tabsH', t.offsetHeight + 'px'); };
 addEventListener('resize', tabsH); setTimeout(tabsH, 500); document.addEventListener('click', () => setTimeout(tabsH, 50));
 const exIdOf = (it, oi) => { const o = optsOf(it); return (o && (o[oi || 0] || {}).id) || it.exercise_id; };
-const lastTxt = (L, bw) => L ? 'Last: ' + L.map(x => `${bw ? (+x.weight ? 'BW+' + +x.weight : 'BW') : +x.weight ? (isInertia(x.weight) ? wCombo(x.weight) : +x.weight) : 'BW'}×${x.reps}`).join(', ') : 'No history yet';
+const lastTxt = (L, bw) => L ? 'Last: ' + L.map(x => `${bw ? (+x.weight ? 'BW+' + +x.weight : 'BW') : +x.weight ? (isInertia(x.weight) ? wCombo(x.weight) : +x.weight) : 'BW'}×${x.reps}`).join(', ') + toolSfx(L[0] && L[0].workout_log_id, L[0] && L[0].exercise_id) : 'No history yet';
 // warm-up sets: main lifts only (Resistance block). Saved with the workout, not counted in volume or PRs (same as the iPad)
 const isRes = it => /^RESISTANCE/i.test((it.intensity || '').trim());
 const wuBox = (n, w = '', r = '') => `<div class="wst"><span>WU ${n}</span><input type="number" inputmode="decimal" placeholder="lb" value="${w}" data-ww><i>×</i><input type="number" inputmode="numeric" placeholder="reps" value="${r}" data-wr><i class="xw" title="Remove warm-up set" style="cursor:pointer;font-weight:800;padding-left:4px">✕</i></div>`;
@@ -433,6 +433,7 @@ async function loadHist(memberIds){ try { await loadReady(memberIds); } catch (e
     if (!(k in wlOf)) wlOf[k] = r.workout_log_id;
     if (wlOf[k] === r.workout_log_id) ((last[r.member_id] ||= {})[r.exercise_id] ||= []).push(r); });
   memberIds.forEach(id => Object.values(last[id] || {}).forEach(a => a.sort((x, y) => x.set_number - y.set_number)));
+  try { await loadTools(sb, Object.values(wlOf)); } catch (e) {}
   const wk = baseWeek || (items[0] && items[0].week) || 1, d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7) - 7 * (wk - 1));
   const d1 = new Date(d0); d1.setDate(d1.getDate() + 14);   // weeks 1 and 2: their top weight from either
   (hist || []).forEach(r => { const t = new Date(r.created_at); if (t >= d0 && t < d1) { const o = (wk1[r.member_id] ||= {}); o[r.exercise_id] = Math.max(o[r.exercise_id] || 0, +r.weight); } }); }

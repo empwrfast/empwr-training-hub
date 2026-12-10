@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-log-lifts.png"><link rel="icon" type="image/png" href="icon-log-lifts.png"><meta name="apple-mobile-web-app-title" content="Workout Tracker"><meta name="application-name" content="Workout Tracker">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=row1"></script>
+<script src="fw.js?v=tool1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -373,7 +373,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.optp butt
   card.querySelectorAll('.set').forEach((r, s) => { const w = r.querySelector('[data-w]'), x = L && (L.sets[s] || L.sets[L.sets.length-1]);
     w.placeholder = md.bw ? 'BW' : 'lb'; w.value = x && +x.weight ? (isInertia(x.weight) ? wCombo(x.weight) : round5(x.weight*(rule.load_pct/100))) : '';
     if (md.bw) r.querySelectorAll('[data-r],[data-r2]').forEach(i => i.value = ''); });
-  const sg = card.querySelector('.lastln'); if (sg) sg.textContent = L ? `Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${ISO_RX.test(card.querySelector('.exn,.nm')?.textContent || it.exercise || '') ? 's' : ''}`).join(' · ')}` : 'First time logging this one. Pick a weight you can own.';
+  const sg = card.querySelector('.lastln'); if (sg) sg.textContent = L ? `Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${ISO_RX.test(card.querySelector('.exn,.nm')?.textContent || it.exercise || '') ? 's' : ''}`).join(' · ')}${toolSfx(L.wl, L.sets[0] && L.sets[0].exercise_id)}` : 'First time logging this one. Pick a weight you can own.';
   updVol(); });
 // remove a set added by accident
 document.addEventListener('click', e => { const x = e.target.closest('.set .xs'); if (!x) return; const card = x.closest('.ex'); x.closest('.set').remove();
@@ -590,6 +590,7 @@ async function loadSession(){
   const { data: hist } = await sb.from('set_logs').select('exercise_id,set_number,weight,reps,workout_log_id,created_at').eq('member_id',member.id).in('exercise_id',ids).order('created_at',{ascending:false}).limit(500);
   lastSets = {};
   (hist||[]).forEach(r => { const L = lastSets[r.exercise_id]; if (!L) lastSets[r.exercise_id] = {wl:r.workout_log_id, sets:[r]}; else if (L.wl===r.workout_log_id) L.sets.push(r); });
+  try { await loadTools(sb, Object.values(lastSets).map(L => L.wl)); } catch (e) {}
   Object.entries(lastSets).forEach(([id,L]) => { L.sets.sort((a,b)=>a.set_number-b.set_number); last[id] = Math.max(...L.sets.map(x=>+x.weight)); });
   // last setup note per exercise (handle, machine, seat...) so they set up the same way next time
   lastNote = {}; { const { data: wls } = await sb.from('workout_logs').select('notes,created_at').eq('member_id',member.id).order('created_at',{ascending:false}).limit(40);
@@ -679,7 +680,7 @@ async function loadSession(){
     const ms = MEAS(it.exercise);
     if (ms && lift) { const Lm = lastSets[it.exercise_id], nS = Math.max(1, it.sets || 3);
       return `<div class="card ex${gapSet.has(idx)?' gap':''}" data-idx="${idx}" data-o="0" data-mult="1" data-prev="0" data-ms="1">${head}
-      <div class="sugg"><span class="lastln">${Lm ? `Last time: ${Lm.sets.map(x => measTxt(ms, x.weight)).join(' · ')}` : 'First time logging this one. Go all out.'}</span></div>
+      <div class="sugg"><span class="lastln">${Lm ? `Last time: ${Lm.sets.map(x => measTxt(ms, x.weight)).join(' · ')}${toolSfx(Lm.wl, Lm.sets[0] && Lm.sets[0].exercise_id)}` : 'First time logging this one. Go all out.'}</span></div>
       <div class="sethdr ms"><span></span><span>${ms.k === 'time' && !/50m/.test(ms.lbl) ? 'Time (seconds)' : ms.lbl}${Lm ? ' <button class="fill" data-c="last">Same As Last</button>' : ''}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${Lm ? +(Lm.sets[s] || Lm.sets[Lm.sets.length-1]).weight || ms.ph : ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
       <div class="vol" data-vol></div><button class="addset">+ Add A Set</button>
       <input type="text" class="exnote" placeholder="Setup Note (optional)" maxlength="140" value="${(lastNote[it.exercise_id]||'').replace(/"/g,'&quot;')}" data-note></div>`; }
@@ -698,7 +699,7 @@ async function loadSession(){
     const isoN = ISO_RX.test(it.exercise || '');
     return `<div class="card ex${gapSet.has(idx)?' gap':''}${md.sides ? ' sd' : ''}${isoN ? ' iso' : ''}" data-idx="${idx}" data-o="0" data-mult="${mult}" data-prev="${L ? L.sets.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0)*mult : 0}">${head}
       ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw && CHIN.test(o.name)) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise) : ''}${lift && KBX.test(it.exercise || '') ? kgTog() : ''}
-      <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${isoN ? 's' : ''}`).join(' · ')}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
+      <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${isoN ? 's' : ''}`).join(' · ')}${toolSfx(L.wl, L.sets[0] && L.sets[0].exercise_id)}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
         ${p.heaviest?`<br>PRs: heaviest ${p.heaviest} | est. 5RM ${p.est_5rm||'-'} | best volume ${p.session_volume||'-'}`:''}</div>
       ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) ${L || (mr && w1) ? '<button class="fill" data-c="last">Same As Last</button>' : ''}<button class="fill" data-c="w">Autofill ↓</button></span><span>${isoN ? 'Seconds' : 'Reps'}${repsOf(it) ? ` · Target <b>${repsOf(it)}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
         <input type="number" inputmode="decimal" placeholder="${lastW(s) || (md.bw ? 'BW' : 'lb')}" value="" data-w>

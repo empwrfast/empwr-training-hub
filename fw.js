@@ -133,3 +133,16 @@ async function putSets(wlId, mid, rows) {
     if (error) bad += add.length; else add.forEach((i, j) => ids[i] = (ins || [])[j]?.id); }
   return { ids, bad };
 }
+
+// which machine they used last time (Ancore X, Ancore Pro, Cable), read from that workout's saved setup buttons, swap tool or setup note (Rich, Dec 10)
+let TOOLMAP = {};
+const toolTag = t => /ANCORE\s*X/i.test(t || '') ? 'Ancore X' : /ANCORE\s*PRO/i.test(t || '') ? 'Ancore Pro' : /CABLE/i.test(t || '') ? 'Cable' : '';
+const toolOf = (wl, ex) => (wl && ex && TOOLMAP[wl + '|' + ex]) || '';
+const toolSfx = (wl, ex) => { const t = toolOf(wl, ex); return t ? ` (${t})` : ''; };
+async function loadTools(db, wlIds){ wlIds = [...new Set((wlIds || []).filter(Boolean))].filter(id => !TOOLMAP['w' + id]);
+  for (let i = 0; i < wlIds.length; i += 100) { const { data } = await db.from('workout_logs').select('id,notes').in('id', wlIds.slice(i, i + 100));
+    (data || []).forEach(w => { TOOLMAP['w' + w.id] = 1; let x; try { x = JSON.parse(w.notes || '{}'); } catch (e) { return; } if (!x) return;
+      const put = (ex, t) => { const l = toolTag(t); if (ex && l && !TOOLMAP[w.id + '|' + ex]) TOOLMAP[w.id + '|' + ex] = l; };
+      (x.setup || []).forEach(s => put(s.exercise_id, (s.setup || []).join(' ')));
+      (x.mods || []).forEach(m => put(m.swapped_to_id || m.exercise_id, m.tool));
+      (x.notes || []).forEach(n => put(n.exercise_id, n.note)); }); } }

@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-main-tv.png"><link rel="icon" type="image/png" href="icon-main-tv.png"><meta name="apple-mobile-web-app-title" content="Main TV">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=row1"></script>
+<script src="fw.js?v=tool1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -75,7 +75,7 @@ main{margin-top:1.5vh}
 .choose.pairs{border:0;padding:0}.pathrow{display:grid;grid-template-columns:1fr auto 1fr;gap:.6vw;align-items:stretch}.pathrow .or{align-self:center}.pathrow .lift{grid-template-columns:4.5vw 1fr}.pathrow .lift .scheme{grid-column:2;margin-left:0;text-align:left;white-space:normal;font-size:3.6vh}.pairbox{display:flex;flex-direction:column;gap:.5vh;border:.4vh dashed var(--red);border-radius:1.2vh;padding:.6vh .6vw}.choose.then{border:.4vh solid var(--fg);margin-top:1vh}.choose.then .chz{color:var(--fg)}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
 .lift.stk{grid-template-columns:1fr auto auto}.stkl{display:grid;grid-template-columns:5.5vw 1fr;align-items:center}.stkl+.stkl{margin-top:.6vh}.stkl .sn{font-family:'Bebas Neue';font-size:4.6vh;color:var(--red)}
 .stc{font-family:'Mr Dafoe';color:var(--red);font-size:9vh;line-height:1;padding:0 2vw 0 1vw;border-left:.3vh solid rgba(235,83,69,.35);align-self:stretch;display:flex;align-items:center}.stc:empty{display:none}
-.lift .lastln{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.4vh 1.8vw;margin-top:.6vh;font:700 2.6vh Montserrat,sans-serif;color:#5E6778}.lastln span{white-space:nowrap}.lastln i{font-size:3vh}.lastln b{font-family:'Bebas Neue';font-weight:400;font-size:2.6vh;letter-spacing:.05em;color:var(--red)}.lastln i{font-style:normal;font-weight:800;color:#12161F}
+.lastln .tl{font:800 1.7vh Montserrat,sans-serif;color:#EB5345;letter-spacing:.02em;margin-left:.3vw;text-transform:uppercase}.lift .lastln{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.4vh 1.8vw;margin-top:.6vh;font:700 2.6vh Montserrat,sans-serif;color:#5E6778}.lastln span{white-space:nowrap}.lastln i{font-size:3vh}.lastln b{font-family:'Bebas Neue';font-weight:400;font-size:2.6vh;letter-spacing:.05em;color:var(--red)}.lastln i{font-style:normal;font-weight:800;color:#12161F}
 .orw{font-family:'Mr Dafoe';color:var(--red);text-transform:none;font-size:1.25em;margin:0 .25em;letter-spacing:0;font-weight:400}
 .or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
 /* long pages (warm-up) go two columns */
@@ -582,8 +582,9 @@ async function loadLast(){ try {
     h.forEach(r => { if (new Date(r.created_at) >= t0) return; const k = r.member_id + '|' + r.exercise_id;
       if (!(k in wl)) wl[k] = r.workout_log_id; if (wl[k] !== r.workout_log_id) return;
       const mt = (MEAS(nmBy[r.exercise_id]) || {}).k === 'time'; if (!best[k] || (mt ? +r.weight < +best[k].weight : +r.weight > +best[k].weight)) best[k] = r; });
+    try { await loadTools(sb, Object.values(best).map(b => b.workout_log_id)); } catch (e) {}
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
-      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) : '<span class="ltnew">New</span>'; }) }));
+      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) + (toolOf(b.workout_log_id, b.exercise_id) ? ` <small class="tl">${toolOf(b.workout_log_id, b.exercise_id)}</small>` : '') : '<span class="ltnew">New</span>'; }) }));
   }
   // under each lift on the TV: first name + last number, for everyone in this class (Rich, Dec 7)
   // initials only, so there's room for the top set (Rich, Dec 7); two people with the same initials get one more letter
