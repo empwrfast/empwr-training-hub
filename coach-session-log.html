@@ -292,7 +292,11 @@ $('results').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; picked = picked.filter(p => p.id !== b.dataset.id); drawChips(); };
 // share who's in this class with the Resiliency Station iPad (Rich, Dec 4)
 let rosterT = 0;
-function syncRoster(){ clearTimeout(rosterT); rosterT = setTimeout(async () => { if (!curSlot || curSlot === 'open') return; const day = todayKey(), ids = picked.map(p => p.id);
+function syncRoster(){ clearTimeout(rosterT); rosterT = setTimeout(async () => { if (!curSlot || curSlot === 'open') return;
+  // Coach Log left open overnight still thinks it's yesterday's session: jump to today's session time first (Rich, Dec 10)
+  try { const { data: all } = await sb.from('day_sessions').select('slot'), ts = [...new Set((all || []).map(r => r.slot))];
+    if (ts.length && !ts.includes(curSlot)) { try { localStorage.removeItem('empwrSlot'); } catch (e) {} const { data } = await sessionRows(); if (data && data[0]) setHeader(data[0]); } } catch (e) {}
+  if (!curSlot || curSlot === 'open') return; const day = todayKey(), ids = picked.map(p => p.id);
   try { await sb.from('class_roster').delete().eq('day', day).eq('slot', curSlot).not('member_id', 'in', `(${ids.join(',') || '00000000-0000-0000-0000-000000000000'})`);
     if (ids.length) await sb.from('class_roster').upsert(ids.map(id => ({ day, slot: curSlot, member_id: id })), { onConflict: 'day,slot,member_id', ignoreDuplicates: true }); } catch (e) {} }, 800); }
 function drawChips(){ syncRoster(); $('chips').innerHTML = picked.map(p => `<button class="chip" data-id="${p.id}">${p.name}</button>`).join('');

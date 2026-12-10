@@ -567,7 +567,9 @@ async function loadLast(){ try {
   const idBy = Object.fromEntries((ex || []).map(e => [e.name, e.id]));
   const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
   const { data: ck } = await sb.from('readiness_checkins').select('member_id').in('checkin_date', days);
-  const { data: ro } = await sb.from('class_roster').select('member_id').eq('day', d.toLocaleDateString('en-CA')).eq('slot', curSlot || '');   // the class list from the Coach Board
+  let { data: ro } = await sb.from('class_roster').select('member_id').eq('day', d.toLocaleDateString('en-CA')).eq('slot', curSlot || '');   // the class list from the Coach Board
+  // names saved under a session time that doesn't exist today (Coach Log left open from yesterday) still count (Rich, Dec 10)
+  { const { data: all } = await sb.from('class_roster').select('member_id,slot').eq('day', d.toLocaleDateString('en-CA')); ro = [...(ro || []), ...(all || []).filter(r => SLOTS.length && !SLOTS.includes(r.slot))]; }
   const ids = [...new Set([...(ro || []), ...(ck || [])].map(c => c.member_id))];
   let rows = [];
   if (ids.length) {
