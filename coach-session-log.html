@@ -363,21 +363,41 @@ $('oneSess').onclick = e => { const b = e.target.closest('button[data-log]'); if
 async function oneStart(sid){ const mid = await oneMember(oneClient); if (!mid) return alert('Could not find ' + oneClient.name + ' in the members list.');
   pickSlot('1on1:' + sid); await loadClients(); picked = [{ id: mid, name: oneClient.name }]; drawChips(); load(); }
 // typed workout -> SGPT sections, groups, sets and reps
-function oneParse(txt){ const groups = []; let g = null, hdr = '', warm = true;
-  const DUR = /^(\d+)\s*(min|mins|minutes|sec|secs|s)\b[\s,:-]*(.*)$/i;
-  for (const raw of String(txt || '').split('\n')) { let l = raw.trim().replace(/^[-•*]\s*/, ''); if (!l) continue;
-    const sec = l.match(/^(release|reactive|run|resistance|reinforce|resiliency)\b\s*:?\s*$/i); if (sec) { g = { sec: sec[1].toUpperCase(), sets: g && !g.warm ? g.sets : 3, rows: [] }; groups.push(g); warm = false; continue; }
-    const sm = l.match(/^(\d+)\s*(?:x\s*)?(?:sets?|rounds?)\s*(?:of)?\s*:?\s*$/i); if (sm) { g = { sets: +sm[1], rows: [] }; groups.push(g); warm = false; continue; }
-    if (/:\s*$/.test(l)) { hdr = l.replace(/:\s*$/, ''); if (/esd|steady|cardio|conditioning|resiliency|finisher/i.test(hdr)) { g = { sec: 'RESILIENCY', sets: 1, rows: [], hdr }; groups.push(g); warm = false; } else if (/warm|release/i.test(hdr)) { g = { sec: 'RELEASE', warm: true, rows: [] }; groups.push(g); } continue; }
-    let name = l, reps = '', note = '';
-    const d = l.match(DUR); if (d) { reps = d[1] + (/^s/i.test(d[2]) ? 's' : ' min'); name = d[3] || ''; }
-    else { const x = l.match(/^(.*?)\s*x\s*(\d[\w./-]*(?:\s*(?:e|each(?:\s*side)?)\b)?)\s*(.*)$/i); if (x) { name = x[1]; reps = x[2].replace(/\s*each(\s*side)?/i, 'e').replace(/(\d)\s+e$/i, '$1 e'); if (x[3]) note = x[3]; } }
+function oneParse(txt){ const groups = []; let g = null, warm = true;
+  const newG = o => { g = { rows: [], ...o }; groups.push(g); if (!o.warm) warm = false; return g; };
+  // "Warm-Up:", "A:", "Reactive:", "Steady State ESD:" headers, with or without exercises after them (Rich, Dec 11)
+  const kind = h => /^(release|warm[\s-]?up)/i.test(h) ? { sec: 'RELEASE', warm: true } : /^(reactive|run|resistance|reinforce|resiliency)$/i.test(h) ? { sec: h.toUpperCase() }
+    : /esd|steady|cardio|conditioning|finisher/i.test(h) ? { sec: 'RESILIENCY', sets: 1, hdr: h } : /^[A-Z]\d?$/i.test(h) ? { lab: h.toUpperCase()[0] } : null;
+  const nreps = r => String(r || '').trim().replace(/\s*each(\s*side)?$/i, ' e').replace(/(\d)\s*sec\b/i, '$1s').replace(/(\d)\s*min$/i, '$1 min').replace(/(\d)\s+e$/i, '$1e').toLowerCase();
+  const pn = n => n.trim().replace(/^[,\s]+|[,\s]+$/g, '').replace(/\s*\(([^)]*)\)$/, ' - $1');   // 'Hold (Foot On Wall)' -> 'Hold - Foot On Wall'
+  const DUR = /^(\d+)\s*(min|mins|minutes|sec|secs|s)\b[\s,:-]*(.*)$/i, DUR2 = /^(.*?)\s+(\d+)\s*(min|mins|minutes|sec|secs)\.?$/i;
+  // "Name 3 × 8 (cue)" one or more on a line
+  // "Name 3 × 8 (cue), Name 2 × 10s" : each exercise ends at its sets × reps (names can have commas in them)
+  const INLRX = /(\d+)\s*[x×]\s*(\d[\d.]*\s*(?:s|sec|min|m|cal)?(?:\s*(?:each\s*side|each|e)\b)?)\s*(\([^)]*\))?/gi;
+  const inline = l => { const out = []; let at = 0, m; INLRX.lastIndex = 0;
+    while ((m = INLRX.exec(l))) { const name = pn(l.slice(at, m.index)); if (!name || !/^\s/.test(l.slice(m.index - 1, m.index))) { at = INLRX.lastIndex; continue; }
+      out.push({ name, sets: +m[1], reps: nreps(m[2]), note: (m[3] || '').replace(/^\(|\)$/g, '') }); at = INLRX.lastIndex; }
+    return out; };
+  const one = l => { let name = l, reps = '', note = '';
+    const d = l.match(DUR), d2 = l.match(DUR2);
+    if (d) { reps = d[1] + (/^s/i.test(d[2]) ? 's' : ' min'); name = d[3] || ''; }
+    else if (d2) { name = d2[1]; reps = d2[2] + (/^s/i.test(d2[3]) ? 's' : ' min'); }
+    else { const x = l.match(/^(.*?)\s*x\s*(\d[\w./-]*(?:\s*(?:e|each(?:\s*side)?)\b)?)\s*(.*)$/i); if (x) { name = x[1]; reps = nreps(x[2]); if (x[3]) note = x[3]; } }
     const nt = name.split(/\s+--\s+|\s+—\s+/); if (nt.length > 1) { name = nt[0]; note = [nt.slice(1).join(', '), note].filter(Boolean).join(' '); }
-    const pm = name.match(/^(.*?)\s*\(([^)]*)\)\s*$/); if (pm && pm[1]) { name = pm[1]; note = [pm[2], note].filter(Boolean).join(', '); }
-    name = name.replace(/[,\s]+$/, '').trim(); if (g && g.hdr && (!name || /machine of choice|choice/i.test(name))) name = g.hdr + (name ? ' - ' + name : '');
-    if (!name) continue;
-    if (!g || (warm && !g.warm)) { if (!g || !g.warm) { g = { sec: 'RELEASE', warm: true, rows: [] }; groups.push(g); } }
-    g.rows.push({ name, reps, note }); }
+    const pm = name.match(/^(.*?)\s*\(([^)]*)\)\s*$/); if (pm && pm[1] && !/^(tv)$/i.test(pm[2]) === false) { name = pm[1]; } else if (pm && pm[1]) { name = pm[1]; note = [pm[2], note].filter(Boolean).join(', '); }
+    name = name.replace(/[,\s]+$/, '').trim(); if (g && g.hdr && (!name || /choice/i.test(name))) name = g.hdr + (name ? ' - ' + name : '');
+    return name ? { name, reps, note } : null; };
+  for (const raw of String(txt || '').split('\n')) { let l = raw.trim().replace(/^[-•*]\s*/, ''); if (!l) continue;
+    const sm = l.match(/^(\d+)\s*(?:x\s*)?(?:sets?|rounds?)\s*(?:of)?\s*:?\s*$/i); if (sm) { newG({ sets: +sm[1] }); continue; }
+    const hm = l.match(/^([^:]{1,40}):\s*(.*)$/);
+    if (hm && !/\d\s*[x×]\s*\d/.test(hm[1])) { const k = kind(hm[1].trim());
+      if (k) { newG(k); l = hm[2].trim(); if (!l) continue; }
+      else if (!hm[2].trim()) { const h = hm[1].trim(); if (/esd|steady|cardio|conditioning|resiliency|finisher/i.test(h)) newG({ sec: 'RESILIENCY', sets: 1, hdr: h }); else if (/warm|release/i.test(h)) newG({ sec: 'RELEASE', warm: true }); continue; } }
+    const inl = (g && g.warm) ? [] : inline(l);
+    if (inl.length) { if (!g || g.warm || g.rows.some(r => !r.sets)) newG({}); inl.forEach(r => g.rows.push(r)); continue; }
+    if (!g || (warm && !g.warm)) { if (!g || !g.warm) newG({ sec: 'RELEASE', warm: true }); }
+    const parts = g.warm ? l.split(/,\s*/) : [l];
+    parts.forEach(p => { const r = one(p.trim()); if (r) g.rows.push(r); }); }
   // which SGPT section each group goes in
   const RX = /jump|slam|throw|toss|bound|pogo|hop|plyo|med ball|\bmb\b|chest pass|skip/i, RN = /sprint|sled|shuffle|\brun\b|accel|carioca/i, RS = /esd|steady state|bike|ski erg|echo|versa|airdyne|assault|zone 2|rower|row machine/i, CORE = /hold|plank|iso|dead ?bug|bird ?dog|bridge|pallof|carry|breath/i;
   let lifts = 0; groups.forEach(x => { if (x.sec || x.warm) return; const ns = x.rows.map(r => r.name).join(' ');
@@ -390,8 +410,8 @@ $('oneBuild').onclick = async () => { const groups = oneParse($('oneTxt').value)
   if (!oneLib) { const { data } = await sb.from('exercises').select('id,name').eq('active', true).limit(3000); oneLib = data || []; }
   const find = n => /^foam roll$/i.test(n) ? oneLib.find(e => e.id === 1587) : oneLib.find(e => nk(e.name) === nk(n));
   onePlan = groups;
-  $('onePrev').innerHTML = groups.map(x => `<div class="pv"><div class="ph2">${x.warm || x.sec === 'RELEASE' ? 'RELEASE · Warm-Up' : x.sec + (x.sets ? ' · ' + x.sets + ' Sets' : '')}</div>${x.rows.map(r => { const hit = find(r.name);
-      return `<div class="pr"><b>${r.lb || '-'}</b><div>${esc(hit ? otc(hit.name) : otc(r.name))}${hit ? '' : '<i>NEW</i>'}${r.note ? `<small>${esc(r.note)}</small>` : ''}</div><span>${x.warm || x.sec === 'RELEASE' ? esc(r.reps) : (x.sets || 1) + ' × ' + esc(r.reps || '-')}</span></div>`; }).join('')}</div>`).join('')
+  $('onePrev').innerHTML = groups.map(x => `<div class="pv"><div class="ph2">${x.warm || x.sec === 'RELEASE' ? 'RELEASE · Warm-Up' : x.sec + (x.sets && !x.rows.some(r => r.sets) ? ' · ' + x.sets + ' Sets' : '')}</div>${x.rows.map(r => { const hit = find(r.name);
+      return `<div class="pr"><b>${r.lb || '-'}</b><div>${esc(hit ? otc(hit.name) : otc(r.name))}${hit ? '' : '<i>NEW</i>'}${r.note ? `<small>${esc(r.note)}</small>` : ''}</div><span>${x.warm || x.sec === 'RELEASE' ? esc(r.reps) : (r.sets || x.sets || 1) + ' × ' + esc(r.reps || '-')}</span></div>`; }).join('')}</div>`).join('')
     + `<div class="oh">Wrong section or name? Fix the text above and tap Build again. NEW = added to the exercise library.</div><button class="main" id="oneSave">Save & Start Logging</button>`;
   $('oneSave').onclick = () => oneSave(find); };
 async function oneSave(find){ const b = $('oneSave'); b.disabled = true; b.textContent = 'Saving...';
@@ -402,7 +422,7 @@ async function oneSave(find){ const b = $('oneSave'); b.disabled = true; b.textC
     const wk = (c.ss && c.ss.length ? c.ss[c.ss.length - 1].week : 0) + 1, day = new Date().toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 3);
     const { data: ses, error: se } = await sb.from('program_sessions').insert({ block_id: c.block, week: wk, day, slot: '1on1', title: '1-on-1 · ' + c.name }).select('id').single(); if (se) throw se;
     const items = rows.map((r, i) => { const w = r.x.warm || r.x.sec === 'RELEASE', tail = (r.reps || '') + (r.note && !w ? ` (${r.note})` : '');
-      return { session_id: ses.id, item_order: i + 1, exercise_id: ids[r.name], sets: w ? null : (r.x.sets || 1), reps: `${w ? '' : (r.x.sets || 1)} | ${tail}`, tempo: w ? (/foam/i.test(r.name) ? 'FOAM' : 'COACH') : r.lb + (r.lb === '1' ? '' : ')'), intensity: O[w ? 'RELEASE' : r.x.sec], coach_note: w ? r.note : '' }; });
+      return { session_id: ses.id, item_order: i + 1, exercise_id: ids[r.name], sets: w ? null : (r.sets || r.x.sets || 1), reps: `${w ? '' : (r.sets || r.x.sets || 1)} | ${tail}`, tempo: w ? (/foam/i.test(r.name) ? 'FOAM' : 'COACH') : r.lb + (r.lb === '1' ? '' : ')'), intensity: O[w ? 'RELEASE' : r.x.sec], coach_note: w ? r.note : '' }; });
     const { error } = await sb.from('program_items').insert(items); if (error) throw error;
     oneStart(ses.id);
   } catch (e) { b.disabled = false; b.textContent = 'Save & Start Logging'; alert('Did not save: ' + (e.message || e)); } }
