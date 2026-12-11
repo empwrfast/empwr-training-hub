@@ -135,11 +135,20 @@ table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:#fff;b
       <input id="oneQ" placeholder="New 1-on-1 client? Type their name" autocomplete="off" style="margin-top:8px"><div id="oneRes"></div></div>
     <div id="oneWork" class="hidden">
       <div class="card"><div class="ol" id="oneWho"></div><div id="oneSess"></div></div>
-      <div class="card"><div class="ol">Type Their Workout</div>
-        <textarea id="oneTxt" rows="12" placeholder="5 min treadmill walk&#10;Foam roll&#10;&#10;2 sets of:&#10;Long Lever Hamstring Hold - Foot On Wall x15s e&#10;Short Lever Plank - Heels On Wall x10s&#10;&#10;3 sets of:&#10;Med Ball Slam x8&#10;Sit To Jump From Bench x6&#10;&#10;Steady State ESD:&#10;5 min, machine of choice"></textarea>
-        <div class="oh">One exercise per line, reps after an x (x8, x10e, x15s e). "3 sets of:" starts a group. Add a tempo or cue after -- (Squat -- 3s down, 3s up x6). The app sorts it into the SGPT sections.</div>
-        <button class="main" id="oneBuild" style="background:var(--ink)">Build Workout</button></div>
-      <div id="onePrev"></div>
+      <!-- workout writer: SGPT sections, tap or drag exercises in, quick tools / sets / reps (Rich, Dec 11) -->
+      <div id="oneWriter" class="hidden">
+        <div class="card owMain"><div class="ol" id="owTitle">Workout Writer</div>
+          <div id="owSecs"></div>
+          <div class="oh" style="margin-top:10px">Add a section: <span id="owAddSec"></span></div>
+          <details class="owpaste"><summary>Paste A Typed Workout Instead</summary>
+            <textarea id="oneTxt" rows="8" placeholder="Warm-Up: Treadmill Walk 5 Min, Foam Roll&#10;A: Long Lever Hamstring Hold (Foot On Wall) 2 × 15s Each Side, Short Lever Plank 2 × 10s&#10;B: Med Ball Slam 3 × 8&#10;&#10;or one per line:&#10;3 sets of:&#10;Goblet Squat x8"></textarea>
+            <button class="main" id="oneBuild" style="background:var(--ink)">Fill The Writer From This</button></details>
+          <div class="owbtns"><button class="main" id="owSave" style="background:var(--ink)">Save</button><button class="main" id="owSaveLog">Save &amp; Start Logging</button></div>
+          <div class="oh" id="owMsg"></div>
+        </div>
+        <div class="card owPick"><div class="ol">Exercises · Tap To Add To <b id="owTo" style="color:var(--red)"></b> · Or Drag In</div>
+          <input id="owQ" placeholder="Search exercises" autocomplete="off"><div id="owCats"></div><div id="owList"></div></div>
+      </div>
     </div>
   </div>
   <div class="card" id="groupCard">
@@ -356,10 +365,14 @@ $('oneRes').onclick = async e => { const b = e.target.closest('button'); if (!b)
     const { data: nm, error } = await sb.from('members').insert({ first_name: fn, last_name: ln, program: 'SGPT', plan: 'gym', active: true, start_date: todayKey() }).select('id').single(); if (error) return alert('Could not add them.'); id = nm.id; n = fn + ' ' + ln; }
   $('oneQ').value = ''; $('oneRes').innerHTML = ''; const { data: bl } = await sb.from('program_blocks').select('id').eq('name', '1-on-1 · ' + n).maybeSingle(); onePick({ block: bl ? bl.id : null, name: n, id }); };
 async function oneMember(c){ if (c.id) return c.id; const [fn, ...r] = c.name.split(' '); const { data } = await sb.from('members').select('id').ilike('first_name', fn).ilike('last_name', r.join(' ')).limit(1); return (data && data[0] && data[0].id) || null; }
-async function onePick(c){ oneClient = c; oneClientsDraw(); $('oneWork').classList.remove('hidden'); $('oneWho').textContent = c.name; $('onePrev').innerHTML = ''; $('oneTxt').value = '';
-  let ss = []; if (c.block) { const { data } = await sb.from('program_sessions').select('id,week').eq('block_id', c.block).order('week'); ss = data || []; } c.ss = ss;
-  $('oneSess').innerHTML = ss.length ? `<button data-log="${ss[ss.length - 1].id}" class="on">Log Session ${ss[ss.length - 1].week} (Last Workout)</button>` + ss.slice(0, -1).reverse().map(x => `<button data-log="${x.id}">Session ${x.week}</button>`).join('') + '<div class="oh">Or type a new workout below.</div>' : '<div class="oh">No workout yet. Type it below.</div>'; }
-$('oneSess').onclick = e => { const b = e.target.closest('button[data-log]'); if (b) oneStart(+b.dataset.log); };
+async function onePick(c){ oneClient = c; oneClientsDraw(); $('oneWork').classList.remove('hidden'); $('oneWho').textContent = c.name; $('oneWriter').classList.add('hidden');
+  let ss = []; if (c.block) { const { data } = await sb.from('program_sessions').select('id,week').eq('block_id', c.block).order('week'); ss = data || []; } c.ss = ss; oneSessDraw(); }
+function oneSessDraw(){ const ss = oneClient.ss || [], L = ss[ss.length - 1];
+  $('oneSess').innerHTML = L ? `<div class="owcur">Session ${L.week}</div><button data-log="${L.id}" class="on">Log Session ${L.week}</button><button data-edit="${L.id}">Edit Session ${L.week}</button><button data-new="1">+ Create Session ${L.week + 1}</button>`
+      + (ss.length > 1 ? `<div class="oh">Earlier: ${ss.slice(0, -1).reverse().map(x => `<a href="#" data-log="${x.id}">Log Session ${x.week}</a>`).join(' · ')}</div>` : '')
+    : `<div class="owcur">No Sessions Yet</div><button data-new="1" class="on">+ Write Session 1</button>`; }
+$('oneSess').onclick = e => { const b = e.target.closest('[data-log],[data-edit],[data-new]'); if (!b) return; e.preventDefault();
+  if (b.dataset.log) oneStart(+b.dataset.log); else if (b.dataset.edit) owOpen('edit', +b.dataset.edit); else owOpen('new'); };
 async function oneStart(sid){ const mid = await oneMember(oneClient); if (!mid) return alert('Could not find ' + oneClient.name + ' in the members list.');
   pickSlot('1on1:' + sid); await loadClients(); picked = [{ id: mid, name: oneClient.name }]; drawChips(); load(); }
 // typed workout -> SGPT sections, groups, sets and reps
@@ -406,26 +419,117 @@ function oneParse(txt){ const groups = []; let g = null, warm = true;
   return groups.filter(x => x.rows.length); }
 const nk = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');   // match library names ignoring spaces and punctuation
 const otc = s => String(s).toLowerCase().replace(/(^|[\s(/-])\S/g, c => c.toUpperCase());
-$('oneBuild').onclick = async () => { const groups = oneParse($('oneTxt').value); if (!groups.length) return;
-  if (!oneLib) { const { data } = await sb.from('exercises').select('id,name').eq('active', true).limit(3000); oneLib = data || []; }
-  const find = n => /^foam roll$/i.test(n) ? oneLib.find(e => e.id === 1587) : oneLib.find(e => nk(e.name) === nk(n));
-  onePlan = groups;
-  $('onePrev').innerHTML = groups.map(x => `<div class="pv"><div class="ph2">${x.warm || x.sec === 'RELEASE' ? 'RELEASE · Warm-Up' : x.sec + (x.sets && !x.rows.some(r => r.sets) ? ' · ' + x.sets + ' Sets' : '')}</div>${x.rows.map(r => { const hit = find(r.name);
-      return `<div class="pr"><b>${r.lb || '-'}</b><div>${esc(hit ? otc(hit.name) : otc(r.name))}${hit ? '' : '<i>NEW</i>'}${r.note ? `<small>${esc(r.note)}</small>` : ''}</div><span>${x.warm || x.sec === 'RELEASE' ? esc(r.reps) : (r.sets || x.sets || 1) + ' × ' + esc(r.reps || '-')}</span></div>`; }).join('')}</div>`).join('')
-    + `<div class="oh">Wrong section or name? Fix the text above and tap Build again. NEW = added to the exercise library.</div><button class="main" id="oneSave">Save & Start Logging</button>`;
-  $('oneSave').onclick = () => oneSave(find); };
-async function oneSave(find){ const b = $('oneSave'); b.disabled = true; b.textContent = 'Saving...';
-  try { const c = oneClient, rows = onePlan.flatMap(x => x.rows.map(r => ({ ...r, x }))); const ids = {};
-    for (const r of rows) { const hit = find(r.name); if (hit) { ids[r.name] = hit.id; continue; }
-      const { data, error } = await sb.from('exercises').insert({ name: r.name.toUpperCase(), unilateral: /\de\b|\be$/i.test(r.reps), active: true }).select('id,name').single(); if (error) throw error; ids[r.name] = data.id; oneLib.push(data); }
+// ===== WORKOUT WRITER =====
+const OSEC = ['RELEASE', 'REACTIVE', 'RUN', 'RESISTANCE', 'REINFORCE', 'RESILIENCY'];
+const OSUB = { RELEASE: 'Warm-Up', REACTIVE: 'Jump + Throw + Power', RUN: 'Speed + Change Of Direction', RESISTANCE: 'Main Strength', REINFORCE: 'Accessory Strength', RESILIENCY: 'Energy System Development' };
+const OTOOLS = ['DB', 'KB', 'Barbell', 'Cable', 'Ancore X', 'Ancore Pro', 'Band', 'TRX', 'Med Ball', 'Plate', 'Bodyweight'];
+const OREPS = ['5', '6', '8', '10', '12', '15', '6e', '8e', '10e', '10s', '15s e', '30s', '45s', '5 min'];
+let owPlan = [], owAct = 0, owMode = null, owCat = 'all', owFams = [];
+(function(){ const st = document.createElement('style'); st.textContent = `#oneWriter{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}#oneWriter.hidden{display:none}@media(max-width:820px){#oneWriter{grid-template-columns:1fr}}
+.owPick{position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto}.owcur{font-family:'Bebas Neue';font-size:34px;letter-spacing:.04em;line-height:1;margin-bottom:4px}
+#oneSess a{color:var(--red);font-weight:700}.owsec{border:2px solid var(--line);border-radius:10px;margin:10px 0;background:#fff}.owsec.act{border-color:var(--red)}
+.owsh{display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;padding:6px 10px;border-radius:8px 8px 0 0;cursor:pointer}.owsec.act .owsh{background:var(--red)}
+.owsh b{font-family:'Bebas Neue';font-size:22px;letter-spacing:.04em;font-weight:400}.owsh i{font-family:'Mr Dafoe';font-style:normal;font-size:20px}.owsh span{margin-left:auto;display:flex;gap:4px}
+.owsh button,.owr .mv{background:none;border:0;color:inherit;font-size:16px;padding:2px 6px}.owrows{padding:4px 8px 8px;min-height:34px}
+.owr{border-bottom:1px solid var(--line);padding:6px 0}.owr.drag{opacity:.4}.owr.over{box-shadow:0 -3px 0 var(--red)}
+.owl1{display:grid;grid-template-columns:18px 34px minmax(0,1fr) 108px 30px;gap:6px;align-items:center}.owl1 .hd{cursor:grab;color:#9aa0a8;text-align:center}.owl1 .lb{font-family:'Bebas Neue';color:var(--red);font-size:19px;text-align:center}
+.owr input,.owr select{font:inherit;font-size:14px;padding:7px;border:1px solid var(--line);border-radius:7px;width:100%;background:#fff}
+.owl2{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0 0 58px}.owl2 .q{font:700 12px Montserrat,sans-serif;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink)}.owl2 .q.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.owl2 .lab{font:800 10px Montserrat,sans-serif;letter-spacing:.06em;color:var(--mute);margin:0 2px 0 6px}.owl2 input{width:110px;padding:5px 7px;font-size:13px}.owl2 input.nt{width:180px}
+#owAddSec button,#owCats button{font-family:'Bebas Neue';font-size:16px;letter-spacing:.04em;padding:4px 10px;border-radius:999px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);margin:3px 3px 0 0}#owCats button.on{background:var(--ink);color:#fff}
+#owList{margin-top:8px}#owList button{display:block;width:100%;text-align:left;padding:7px 9px;margin-top:4px;border:1px solid var(--line);border-radius:7px;background:#fff;font:600 13px Montserrat,sans-serif;cursor:grab}
+.owbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.owpaste{margin-top:12px}.owpaste summary{cursor:pointer;font-weight:700;color:var(--mute)}.owpaste textarea{width:100%;margin-top:8px;font:500 14px Montserrat,sans-serif;padding:8px;border:1px solid var(--line);border-radius:8px}
+.owempty{font-size:12px;color:var(--mute);padding:8px 2px}`; document.head.appendChild(st); })();
+async function owLibLoad(){ if (oneLib && oneLib[0] && 'family_id' in oneLib[0]) return;
+  const [{ data: l }, { data: f }] = await Promise.all([sb.from('exercises').select('id,name,family_id').eq('active', true).order('name').limit(3000), sb.from('exercise_families').select('id,name').order('id')]);
+  oneLib = l || []; owFams = f || []; }
+const owRow = (o = {}) => ({ ex: '', sets: 3, reps: '', tool: '', note: '', ...o });
+async function owOpen(mode, sid){ await owLibLoad(); owMode = { mode, sid }; owPlan = []; owAct = 0;
+  const L = (oneClient.ss || [])[oneClient.ss.length - 1];
+  const src = mode === 'edit' ? sid : (L ? L.id : null);   // a new session starts as a copy of the last one
+  if (src) await owFrom(src); else { owPlan = [{ k: 'RELEASE', rows: [] }, { k: 'RESISTANCE', rows: [] }, { k: 'RESILIENCY', rows: [] }]; owAct = 1; }
+  const wk = mode === 'edit' ? (oneClient.ss.find(x => x.id === sid) || {}).week : (L ? L.week + 1 : 1);
+  $('owTitle').textContent = mode === 'edit' ? `Editing Session ${wk}` : `Writing Session ${wk}${L ? ` (Copied From Session ${L.week})` : ''}`;
+  $('oneWriter').classList.remove('hidden'); $('owMsg').textContent = ''; owDraw(); owListDraw(); $('oneWriter').scrollIntoView({ behavior: 'smooth' }); }
+async function owFrom(sid){ const { data: pi } = await sb.from('program_items').select('*').eq('session_id', sid).order('item_order'); const nm = Object.fromEntries(oneLib.map(e => [e.id, e.name]));
+  (pi || []).forEach(x => { const k = OSEC.find(k => String(x.intensity || '').toUpperCase().startsWith(k)) || 'RESISTANCE'; let sc = owPlan[owPlan.length - 1]; if (!sc || sc.k !== k) owPlan.push(sc = { k, rows: [] });
+    const tail = String(x.reps || '').split('|').pop().trim(), m = tail.match(/^(.*?)\s*\((.*)\)\s*$/); let reps = m ? m[1] : tail, note = m ? m[2] : (x.coach_note || ''), tool = '';
+    const parts = note.split(/,\s*/); if (OTOOLS.includes(parts[0])) { tool = parts.shift(); note = parts.join(', '); }
+    sc.rows.push(owRow({ ex: otc(nm[x.exercise_id] || ''), sets: x.sets || (k === 'RELEASE' ? '' : 1), reps, tool, note })); }); }
+function owLabels(){ let L = 0; owPlan.forEach(sc => { if (sc.k === 'RELEASE') { sc.rows.forEach(r => r.lb = ''); return; } const c = String.fromCharCode(65 + L++); sc.rows.forEach((r, i) => r.lb = sc.k === 'RESILIENCY' && sc.rows.length === 1 ? '1' : c + (i + 1)); }); }
+function owDraw(){ owLabels(); if (owAct >= owPlan.length) owAct = owPlan.length - 1;
+  $('owSecs').innerHTML = owPlan.map((sc, si) => `<div class="owsec${si === owAct ? ' act' : ''}" data-s="${si}"><div class="owsh" data-act="${si}"><b>${sc.k}</b><i>${OSUB[sc.k]}</i><span><button data-smv="-1" title="Move section up">▲</button><button data-smv="1" title="Move section down">▼</button><button data-sdel="1" title="Remove section">✕</button></span></div>
+    <div class="owrows" data-s="${si}">${sc.rows.map((r, ri) => { const w = sc.k === 'RELEASE';
+      return `<div class="owr" draggable="true" data-s="${si}" data-r="${ri}"><div class="owl1"><span class="hd" title="Drag to move">⠿</span><span class="lb">${r.lb || '·'}</span><input list="owLibL" data-f="ex" value="${esc(r.ex)}" placeholder="Exercise">
+        <select data-f="tool"><option value="">Tool</option>${OTOOLS.map(t => `<option${t === r.tool ? ' selected' : ''}>${t}</option>`).join('')}</select><button class="mv" data-del="1" title="Remove">✕</button></div>
+        <div class="owl2">${w ? '' : `<span class="lab">SETS</span>${[1, 2, 3, 4, 5].map(n => `<button class="q${+r.sets === n ? ' on' : ''}" data-sets="${n}">${n}</button>`).join('')}`}
+          <span class="lab">REPS</span><input data-f="reps" value="${esc(r.reps)}" placeholder="${w ? '5 min' : '8, 10e, 30s'}">${OREPS.filter(q => w ? /min|s$/.test(q) : true).map(q => `<button class="q${r.reps === q ? ' on' : ''}" data-reps="${q}">${q}</button>`).join('')}
+          <input class="nt" data-f="note" value="${esc(r.note)}" placeholder="Note: tempo, cue"><button class="mv" data-mv="-1" title="Up">▲</button><button class="mv" data-mv="1" title="Down">▼</button></div></div>`; }).join('')
+      || `<div class="owempty">Tap an exercise on the right to add it here, or drag one in.</div>`}</div></div>`).join('');
+  $('owAddSec').innerHTML = OSEC.map(k => `<button data-addsec="${k}">+ ${k}</button>`).join('');
+  $('owTo').textContent = owPlan[owAct] ? owPlan[owAct].k : '';
+  if (!$('owLibL')) document.body.insertAdjacentHTML('beforeend', '<datalist id="owLibL"></datalist>');
+  $('owLibL').innerHTML = oneLib.map(e => `<option value="${esc(otc(e.name))}">`).join(''); }
+const owLoc = el => { const r = el.closest('.owr'); return r ? [+r.dataset.s, +r.dataset.r] : null; };
+$('owSecs').addEventListener('input', e => { const f = e.target.dataset.f, at = owLoc(e.target); if (!f || !at) return; owPlan[at[0]].rows[at[1]][f] = e.target.value; });
+$('owSecs').addEventListener('change', e => { if (e.target.dataset.f === 'tool') { const at = owLoc(e.target); owPlan[at[0]].rows[at[1]].tool = e.target.value; } });
+$('owSecs').addEventListener('click', e => { const t = e.target, at = owLoc(t), sec = t.closest('.owsec'), si = sec ? +sec.dataset.s : -1;
+  if (t.dataset.sets && at) { owPlan[at[0]].rows[at[1]].sets = +t.dataset.sets; return owDraw(); }
+  if (t.dataset.reps && at) { owPlan[at[0]].rows[at[1]].reps = t.dataset.reps; return owDraw(); }
+  if (t.dataset.del && at) { owPlan[at[0]].rows.splice(at[1], 1); return owDraw(); }
+  if (t.dataset.mv && at) { const rows = owPlan[at[0]].rows, j = at[1] + +t.dataset.mv; if (j >= 0 && j < rows.length) { [rows[at[1]], rows[j]] = [rows[j], rows[at[1]]]; } return owDraw(); }
+  if (t.dataset.smv) { const j = si + +t.dataset.smv; if (j >= 0 && j < owPlan.length) { [owPlan[si], owPlan[j]] = [owPlan[j], owPlan[si]]; owAct = j; } return owDraw(); }
+  if (t.dataset.sdel) { if (!owPlan[si].rows.length || confirm('Remove the whole ' + owPlan[si].k + ' section?')) owPlan.splice(si, 1); return owDraw(); }
+  if (t.closest('[data-act]') && !t.closest('button')) { owAct = si; owDraw(); } });
+$('owAddSec').onclick = e => { const k = e.target.dataset.addsec; if (!k) return; const i = OSEC.indexOf(k); let at = owPlan.findIndex(sc => OSEC.indexOf(sc.k) > i); if (at < 0) at = owPlan.length; owPlan.splice(at, 0, { k, rows: [] }); owAct = at; owDraw(); };
+// drag and drop: move rows inside or between sections, drag exercises in from the list
+let owDrag = null;
+document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('.owr'), x = e.target.closest && e.target.closest('#owList button');
+  if (r) { owDrag = { row: [+r.dataset.s, +r.dataset.r] }; r.classList.add('drag'); } else if (x) owDrag = { ex: x.dataset.n }; else return; try { e.dataTransfer.setData('text/plain', 'x'); e.dataTransfer.effectAllowed = 'move'; } catch (err) {} });
+document.addEventListener('dragend', () => { owDrag = null; document.querySelectorAll('.owr.drag,.owr.over').forEach(x => x.classList.remove('drag', 'over')); });
+$('owSecs').addEventListener('dragover', e => { if (!owDrag) return; e.preventDefault(); document.querySelectorAll('.owr.over').forEach(x => x.classList.remove('over')); const r = e.target.closest('.owr'); if (r) r.classList.add('over'); });
+$('owSecs').addEventListener('drop', e => { if (!owDrag) return; e.preventDefault(); const r = e.target.closest('.owr'), box = e.target.closest('.owsec'); if (!box) return;
+  const si = +box.dataset.s, ri = r ? +r.dataset.r : owPlan[si].rows.length; let item;
+  if (owDrag.row) { const [s0, r0] = owDrag.row; item = owPlan[s0].rows.splice(r0, 1)[0]; owPlan[si].rows.splice(s0 === si && r0 < ri ? ri - 1 : ri, 0, item); }
+  else { item = owRow({ ex: owDrag.ex, sets: owPlan[si].k === 'RELEASE' ? '' : owPlan[si].k === 'RESILIENCY' ? 1 : 3 }); owPlan[si].rows.splice(ri, 0, item); }
+  owAct = si; owDrag = null; owDraw(); });
+// exercise picker: categories (movement families), search, tap to add to the red section
+function owListDraw(){ const q = $('owQ').value.trim().toUpperCase(), mine = new Set(owPlan.flatMap(sc => sc.rows.map(r => nk(r.ex))));
+  $('owCats').innerHTML = [['all', 'All'], ...owFams.map(f => [String(f.id), f.name]), ['none', 'Other']].map(([v, l]) => `<button data-cat="${v}"${owCat === v ? ' class="on"' : ''}>${esc(l)}</button>`).join('');
+  const list = oneLib.filter(e => (!q || e.name.toUpperCase().includes(q)) && (owCat === 'all' || (owCat === 'none' ? !e.family_id : String(e.family_id) === owCat)));
+  $('owList').innerHTML = list.slice(0, 80).map(e => `<button draggable="true" data-n="${esc(otc(e.name))}"${mine.has(nk(e.name)) ? ' style="border-color:var(--red)"' : ''}>${esc(otc(e.name))}</button>`).join('')
+    + (q && !list.some(e => e.name.toUpperCase() === q) ? `<button data-n="${esc(otc($('owQ').value.trim()))}" style="border-style:dashed;color:var(--red)">+ Add "${esc($('owQ').value.trim())}" (New)</button>` : '')
+    + (list.length > 80 ? `<div class="oh">${list.length - 80} more. Search to narrow it down.</div>` : ''); }
+$('owQ').oninput = () => owListDraw();
+$('owCats').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; owCat = b.dataset.cat; owListDraw(); };
+$('owList').onclick = e => { const b = e.target.closest('button[data-n]'); if (!b || !owPlan[owAct]) return; const k = owPlan[owAct].k;
+  owPlan[owAct].rows.push(owRow({ ex: b.dataset.n, sets: k === 'RELEASE' ? '' : k === 'RESILIENCY' ? 1 : 3 })); owDraw(); owListDraw(); };
+// paste: fills the writer from a typed workout
+$('oneBuild').onclick = () => { const groups = oneParse($('oneTxt').value); if (!groups.length) return;
+  if (owPlan.some(sc => sc.rows.length) && !confirm('Replace what is in the writer with the pasted workout?')) return;
+  owPlan = []; groups.forEach(g => { const k = g.warm ? 'RELEASE' : g.sec; let sc = owPlan[owPlan.length - 1]; if (!sc || sc.k !== k || k !== 'RELEASE') owPlan.push(sc = { k, rows: [] });
+    g.rows.forEach(r => { const hit = /^foam roll$/i.test(r.name) ? oneLib.find(e => e.id === 1587) : oneLib.find(e => nk(e.name) === nk(r.name));
+      sc.rows.push(owRow({ ex: otc(hit ? hit.name : r.name), sets: k === 'RELEASE' ? '' : (r.sets || g.sets || 1), reps: r.reps, note: r.note })); }); });
+  owAct = 0; owDraw(); owListDraw(); };
+$('owSave').onclick = () => owSave(false); $('owSaveLog').onclick = () => owSave(true);
+async function owSave(andLog){ const rows = owPlan.flatMap(sc => sc.rows.filter(r => r.ex.trim()).map(r => ({ ...r, k: sc.k }))); if (!rows.length) return ($('owMsg').textContent = 'Add at least one exercise.');
+  const btns = [$('owSave'), $('owSaveLog')]; btns.forEach(b => b.disabled = true); $('owMsg').textContent = 'Saving...';
+  try { const c = oneClient, ids = {};
+    for (const r of rows) { const n = r.ex.trim(), hit = /^foam roll$/i.test(n) ? oneLib.find(e => e.id === 1587) : oneLib.find(e => nk(e.name) === nk(n)); if (hit) { ids[n] = hit.id; continue; }
+      const { data, error } = await sb.from('exercises').insert({ name: n.toUpperCase(), unilateral: /\de\b|\se$/i.test(r.reps), active: true }).select('id,name,family_id').single(); if (error) throw error; ids[n] = data.id; oneLib.push(data); }
     if (!c.block) { const { data, error } = await sb.from('program_blocks').insert({ name: '1-on-1 · ' + c.name, start_date: '2000-01-01', end_date: '2000-01-01' }).select('id').single(); if (error) throw error; c.block = data.id; }
-    const wk = (c.ss && c.ss.length ? c.ss[c.ss.length - 1].week : 0) + 1, day = new Date().toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 3);
-    const { data: ses, error: se } = await sb.from('program_sessions').insert({ block_id: c.block, week: wk, day, slot: '1on1', title: '1-on-1 · ' + c.name }).select('id').single(); if (se) throw se;
-    const items = rows.map((r, i) => { const w = r.x.warm || r.x.sec === 'RELEASE', tail = (r.reps || '') + (r.note && !w ? ` (${r.note})` : '');
-      return { session_id: ses.id, item_order: i + 1, exercise_id: ids[r.name], sets: w ? null : (r.sets || r.x.sets || 1), reps: `${w ? '' : (r.sets || r.x.sets || 1)} | ${tail}`, tempo: w ? (/foam/i.test(r.name) ? 'FOAM' : 'COACH') : r.lb + (r.lb === '1' ? '' : ')'), intensity: O[w ? 'RELEASE' : r.x.sec], coach_note: w ? r.note : '' }; });
+    let sid = owMode.mode === 'edit' ? owMode.sid : null;
+    if (sid) { const { error } = await sb.from('program_items').delete().eq('session_id', sid); if (error) throw error; }
+    else { const L = (c.ss || [])[c.ss.length - 1], wk = L ? L.week + 1 : 1, day = new Date().toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 3);
+      const { data, error } = await sb.from('program_sessions').insert({ block_id: c.block, week: wk, day, slot: '1on1', title: '1-on-1 · ' + c.name }).select('id').single(); if (error) throw error; sid = data.id; }
+    owLabels();
+    const items = rows.map((r, i) => { const w = r.k === 'RELEASE', extra = [r.tool, r.note.trim()].filter(Boolean).join(', '), n = +r.sets || 1;
+      return { session_id: sid, item_order: i + 1, exercise_id: ids[r.ex.trim()], sets: w ? null : n, reps: w ? ` | ${r.reps || ''}` : `${n} | ${r.reps || ''}${extra ? ` (${extra})` : ''}`,
+        tempo: w ? (/foam/i.test(r.ex) ? 'FOAM' : 'COACH') : (r.lb === '1' ? '1' : r.lb + ')'), intensity: O[r.k], coach_note: w ? extra : '' }; });
     const { error } = await sb.from('program_items').insert(items); if (error) throw error;
-    oneStart(ses.id);
-  } catch (e) { b.disabled = false; b.textContent = 'Save & Start Logging'; alert('Did not save: ' + (e.message || e)); } }
+    await onePick(c); if (andLog) return oneStart(sid); $('owMsg').textContent = 'Saved.';
+  } catch (e) { $('owMsg').textContent = 'Did not save: ' + (e.message || e); }
+  btns.forEach(b => b.disabled = false); }
 // top line like the TV: logo, phase, aim in cursive (as big as it fits), day / date / week
 // session time: defaults to the session closest to now, tap to switch
 let curSlot = null;
