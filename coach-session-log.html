@@ -92,7 +92,7 @@ button{font:inherit;cursor:pointer}
 .res{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .ok{color:#2FA84F;font-weight:800}.bad{color:var(--red);font-weight:800}
 .weekSel,.blockSel,.daySel{font:inherit;color:#fff;background:var(--ink);border-radius:6px;padding:3px 6px;border:0;cursor:pointer;letter-spacing:inherit}
-.slotSel{font:inherit;color:#fff;background:var(--ink);border:0;border-radius:6px;padding:3px 6px;cursor:pointer;letter-spacing:inherit}
+.clientSel{background:var(--red,#EB5345)!important}.slotSel{font:inherit;color:#fff;background:var(--ink);border:0;border-radius:6px;padding:3px 6px;cursor:pointer;letter-spacing:inherit}
 .slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
 .cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
 #tvr{margin-left:auto;display:flex;align-items:center;gap:4px;background:var(--ink);border-radius:10px;padding:4px;flex:0 0 auto}#tvr.hidden{display:none}
@@ -284,7 +284,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
 const nextSlot = cur => SLOTS.length ? SLOTS[(SLOTS.indexOf(cur) + 1) % SLOTS.length] : cur;
 // pick the hour you're logging (today's class times) or Open Gym
-const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${[...SLOTS, 'open', ...CLIENTS.map(c => '1on1:' + c.sid)].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`;
+// group sessions in one menu, 1-on-1 clients in their own menu beside it (Rich, Dec 11)
+const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${is1on1(s) ? '<option value="" selected>Group Session</option>' : ''}${[...SLOTS, 'open'].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`
+  + (CLIENTS.length ? ` · <select class="slotSel clientSel" title="1-on-1 client"><option value=""${is1on1(s) ? '' : ' selected'}>1-on-1 ▾</option>${CLIENTS.map(c => `<option value="1on1:${c.sid}"${'1on1:' + c.sid === s ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : '');
 
 const $ = id => document.getElementById(id);
 const show = id => ['stepPick','stepBoard','stepDone'].forEach(s => $(s).classList.toggle('hidden', s !== id));
@@ -332,7 +334,7 @@ let tvLink = sessionStorage.getItem('empwrTvLink') !== '0', tvLast = null;
 const tvLDraw = () => { const b = $('tvL'); b.textContent = tvLink ? '🔗' : '⏸'; b.style.background = tvLink ? '' : '#8a8f98'; b.style.width = 'auto'; b.style.padding = '0 8px'; b.textContent = tvLink ? '🔗 Linked' : '⏸ TV Stays'; b.style.fontSize = '18px'; };
 $('tvL').onclick = () => { tvLink = !tvLink; sessionStorage.setItem('empwrTvLink', tvLink ? '1' : '0'); tvLDraw(); if (tvLink && tvLast) tvSync(tvLast); }; tvLDraw();
 function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open' || is1on1(curSlot)) return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock(), day: pickedDay() } }); } catch (e) {} }
-document.addEventListener('change', async e => { const sel = e.target.closest('.slotSel'); if (!sel) return; const nx = sel.value;
+document.addEventListener('change', async e => { const sel = e.target.closest('.slotSel'); if (!sel) return; const nx = sel.value; if (!nx) return;
   if (items.length && !confirm('Switch to ' + (nx === 'open' ? 'Open Gym' : is1on1(nx) ? fmtSlot(nx) : 'the ' + fmtSlot(nx) + ' class') + '? Numbers you have not saved will be cleared.')) { sel.value = curSlot; return; }
   pickSlot(nx); const { data } = await sessionRows('title,week,slot'); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
 document.addEventListener('change', async e => { const sel = e.target.closest('.blockSel'); if (!sel) return;
