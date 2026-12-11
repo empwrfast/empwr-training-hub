@@ -161,14 +161,25 @@ table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:#fff;b
 <script>
 const sb = EMPWR.sb; // shared signed-in client (auth.js)
 // Class time slots: shows the class on now (from 20 min before it starts); tap the time to switch classes
-const fmtSlot = s => { if (!s) return ''; if (s === 'open') return 'Open Gym'; const [h, m] = s.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
+const fmtSlot = s => { if (!s) return ''; if (s === 'open') return 'Open Gym'; if (String(s).startsWith('1on1:')) return '1-on-1: ' + ((CLIENTS.find(c => '1on1:' + c.sid === s) || {}).name || 'Client'); const [h, m] = s.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
 function pickedSlot(){ try { const v = JSON.parse(localStorage.getItem('empwrSlot') || 'null'); if (v && v.until > Date.now()) return v.slot; } catch (e) {} return null; }
 function pickSlot(s){ try { localStorage.setItem('empwrSlot', JSON.stringify({ slot: s, until: Date.now() + 75 * 60000 })); } catch (e) {} }
 let SLOTS = [];
+// ===== 1-ON-1 CLIENTS: their own program (block named "1-on-1 · Name", sessions with slot 1on1), picked from the session menu, never sent to the TV (Rich, Dec 11)
+let CLIENTS = [];
+const is1on1 = s => String(s || '').startsWith('1on1:');
+async function loadClients(){ try { const { data: ss } = await sb.from('program_sessions').select('id,block_id,week,title').eq('slot', '1on1').order('week', { ascending: false });
+  const seen = new Set(); CLIENTS = (ss || []).filter(x => !seen.has(x.block_id) && seen.add(x.block_id)).map(x => ({ sid: x.id, name: String(x.title || '').replace(/^1-on-1\s*·\s*/i, '') })); } catch (e) { CLIENTS = []; } }
+async function clientRows(p){ const sid = +p.slice(5); const { data: ses } = await sb.from('program_sessions').select('id,title,week,day').eq('id', sid).single();
+  const { data: pi } = await sb.from('program_items').select('*').eq('session_id', sid).order('item_order'); const ids = [...new Set((pi || []).map(x => x.exercise_id).filter(Boolean))];
+  const { data: ex } = ids.length ? await sb.from('exercises').select('id,name,video_url').in('id', ids) : { data: [] }; const by = Object.fromEntries((ex || []).map(e => [e.id, e]));
+  return { data: (pi || []).map(x => ({ session_id: sid, title: (ses || {}).title, week: (ses || {}).week || 1, day: (ses || {}).day, slot: p, item_order: x.item_order, exercise: (by[x.exercise_id] || {}).name ?? null,
+    sets: x.sets, reps: x.reps, tempo: x.tempo, rest: x.rest, intensity: x.intensity, video_url: (by[x.exercise_id] || {}).video_url ?? null })) }; }
 async function baseRows(cols){
   const { data: all } = await sb.from('day_sessions').select('slot');
   SLOTS = [...new Set((all || []).map(r => r.slot))].sort();
-  const p = pickedSlot();
+  const p = pickedSlot(); await loadClients();
+  if (is1on1(p)) return clientRows(p);
   if (p === 'open') return sb.from('todays_session').select(cols || '*').order('item_order');   // open gym: today's program
   if (p && SLOTS.includes(p)) return sb.from('day_sessions').select(cols || '*').eq('slot', p).order('item_order');
   return sb.from('todays_session').select(cols || '*').order('item_order');
@@ -192,6 +203,7 @@ function pickDay(n){ try { localStorage.setItem('empwrDay', JSON.stringify({ n, 
 const daySel = () => curDayNo ? `<select class="daySel" title="Which day's workout?">${[1, 2, 3].map(n => `<option value="${n}"${n === curDayNo ? ' selected' : ''}>Day ${n} (${DAYS3[n - 1].join('/')})</option>`).join('')}</select> · ` : '';
 async function sessionRows(cols){ const res = await baseRows(); let rows = res.data || [];
   if (!rows.length) return res; baseWeek = rows[0].week;
+  if (is1on1(rows[0].slot)) { BLOCKS = []; WEEKS = []; curDayNo = null; return res; }   // 1-on-1: their own program as written
   try {
     let { data: cur } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('id', rows[0].session_id).single();
     if (!cur) return res;
@@ -272,7 +284,7 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
 const nextSlot = cur => SLOTS.length ? SLOTS[(SLOTS.indexOf(cur) + 1) % SLOTS.length] : cur;
 // pick the hour you're logging (today's class times) or Open Gym
-const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${[...SLOTS, 'open'].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`;
+const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${[...SLOTS, 'open', ...CLIENTS.map(c => '1on1:' + c.sid)].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`;
 
 const $ = id => document.getElementById(id);
 const show = id => ['stepPick','stepBoard','stepDone'].forEach(s => $(s).classList.toggle('hidden', s !== id));
@@ -294,7 +306,7 @@ $('results').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; picked = picked.filter(p => p.id !== b.dataset.id); drawChips(); };
 // share who's in this class with the Resiliency Station iPad (Rich, Dec 4)
 let rosterT = 0;
-function syncRoster(){ clearTimeout(rosterT); rosterT = setTimeout(async () => { if (!curSlot || curSlot === 'open') return;
+function syncRoster(){ clearTimeout(rosterT); rosterT = setTimeout(async () => { if (!curSlot || curSlot === 'open' || is1on1(curSlot)) return;
   // Coach Log left open overnight still thinks it's yesterday's session: jump to today's session time first (Rich, Dec 10)
   try { const { data: all } = await sb.from('day_sessions').select('slot'), ts = [...new Set((all || []).map(r => r.slot))];
     if (ts.length && !ts.includes(curSlot)) { try { localStorage.removeItem('empwrSlot'); } catch (e) {} const { data } = await sessionRows(); if (data && data[0]) setHeader(data[0]); } } catch (e) {}
@@ -319,9 +331,9 @@ $('tvP').onclick = () => tvGo({ d: -1 }); $('tvN').onclick = () => tvGo({ d: 1 }
 let tvLink = sessionStorage.getItem('empwrTvLink') !== '0', tvLast = null;
 const tvLDraw = () => { const b = $('tvL'); b.textContent = tvLink ? '🔗' : '⏸'; b.style.background = tvLink ? '' : '#8a8f98'; b.style.width = 'auto'; b.style.padding = '0 8px'; b.textContent = tvLink ? '🔗 Linked' : '⏸ TV Stays'; b.style.fontSize = '18px'; };
 $('tvL').onclick = () => { tvLink = !tvLink; sessionStorage.setItem('empwrTvLink', tvLink ? '1' : '0'); tvLDraw(); if (tvLink && tvLast) tvSync(tvLast); }; tvLDraw();
-function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open') return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock(), day: pickedDay() } }); } catch (e) {} }
+function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open' || is1on1(curSlot)) return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock(), day: pickedDay() } }); } catch (e) {} }
 document.addEventListener('change', async e => { const sel = e.target.closest('.slotSel'); if (!sel) return; const nx = sel.value;
-  if (items.length && !confirm('Switch to ' + (nx === 'open' ? 'Open Gym' : 'the ' + fmtSlot(nx) + ' class') + '? Numbers you have not saved will be cleared.')) { sel.value = curSlot; return; }
+  if (items.length && !confirm('Switch to ' + (nx === 'open' ? 'Open Gym' : is1on1(nx) ? fmtSlot(nx) : 'the ' + fmtSlot(nx) + ' class') + '? Numbers you have not saved will be cleared.')) { sel.value = curSlot; return; }
   pickSlot(nx); const { data } = await sessionRows('title,week,slot'); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
 document.addEventListener('change', async e => { const sel = e.target.closest('.blockSel'); if (!sel) return;
   if (items.length && !confirm('Switch programs? Numbers you have not saved will be cleared.')) { sel.value = curBlock; return; }
