@@ -125,6 +125,7 @@ body{max-width:900px}
 #ppl .swh{font:600 12px Montserrat,sans-serif;color:var(--mute);margin-left:auto}
 #stepSession.slL{animation:slL .22s ease-out}#stepSession.slR{animation:slR .22s ease-out}
 @keyframes slL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}@keyframes slR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+.exvid{display:block;height:160px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000;margin:8px 0}
 </style></head>
 <body>
 <header>
@@ -676,7 +677,7 @@ async function loadSession(){
       return head + `<div class="card ex" data-idx="${idx}"><div class="exhead"><h3>${it.exercise.replace(/\bx\d+( each side)?/gi, m=>`<span style="color:var(--red)">${m}</span>`)}</h3><b>${schemeOf(it)}</b></div></div>`;
     }
     const head = `<div class="exhead"><h3><span class="lbl">${it.tempo||''}</span>${it.exercise}${it.cue ? `<span class="cue">${it.cue}</span>` : ''}</h3><b>${schemeOf(it)}</b></div>
-      ${it.video_url?`<div class="meta"><a href="${it.video_url}" target="_blank">Video</a></div>`:''}`;
+      ${/\.mp4($|\?)/i.test(it.video_url||'') ? `<video class="exvid" src="${it.video_url}" muted autoplay loop playsinline preload="metadata"></video>` : it.video_url?`<div class="meta"><a href="${it.video_url}" target="_blank">Video</a></div>`:''}`;
     if (isCardio(it)) return `<div class="card ex cardioex${gapSet.has(idx)?' gap':''}" data-idx="${idx}">${head}${cardioHtml(it)}</div>`;
     const lift = it.sets && !/^(REACTIVE|RUN)/i.test(it.intensity||'');
     const ms = MEAS(it.exercise);

@@ -166,6 +166,7 @@ aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#fe
 .lift .scheme .sx{display:block;font-family:'Bebas Neue';font-weight:400;color:var(--red);font-size:1.25em;line-height:1;letter-spacing:.03em}
 .lift .scheme .sn2{display:block;font-family:Montserrat,sans-serif;font-weight:800;font-size:.6em;line-height:1.15;color:#3A4150;white-space:normal;max-width:22vw;margin-top:.3vh}
 .lift .scheme{text-align:right}.pathrow .lift .scheme{text-align:left;font-size:4.4vh}.pathrow .lift .scheme .sn2{max-width:none}
+.lift .lv{grid-column:4;grid-row:1 / span 3;height:15vh;aspect-ratio:9/16;object-fit:cover;border-radius:1vh;margin-left:1.2vw;background:#000;align-self:center}.pathrow .lift .lv{grid-column:3;height:13vh}#lifts.many .lift .lv{height:10vh}
 </style></head>
 <body>
 <header>
@@ -422,15 +423,17 @@ function draw(){
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
     (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}">
       <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
-      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>` : `<div class="lift${gap?' gap':''}"><div class="n">${r.tempo||''}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>` : `<div class="lift${gap?' gap':''}${vidOf(r)?' hasvid':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
-      <div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>`))+
+      <div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>`))+
     `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
   el.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{ pageIdx = +d.dataset.j; draw(); });
   el.querySelectorAll('.nb').forEach(b=>b.onclick=()=>go(+b.dataset.d));
   fitNames(); requestAnimationFrame(fitLifts);
 }
 // Pages with lots of lifts or "Choose 1" boxes: shrink the blocks just enough that the whole workout fits on screen
+// demo clip beside the lift, looping, no sound (Rich, Dec 11). Only our own short clips (videos/*.mp4), not YouTube links.
+const vidOf = r => /\.mp4($|\?)/i.test(r && r.video_url || '') ? `<video class="lv" src="${r.video_url}" muted autoplay loop playsinline preload="auto"></video>` : '';
 function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
   if (L.querySelector('.hkw, .res, .ltwrap')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
   const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
