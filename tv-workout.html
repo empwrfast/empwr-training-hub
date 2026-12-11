@@ -263,7 +263,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId && !/^x\s*\d/i.test(x.coach_note || '')); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
       // each exercise can carry its own reps in its note (e.g. DEADLIFT x20, FLY x15e); otherwise the shared weekly reps
       const { data: gx } = await sb.from('exercises').select('id,name').in('id', [...new Set(grp.map(x => x.exercise_id))]), idOf = Object.fromEntries((gx || []).map(e => [e.name, e.id]));
-      const own = id => { const cand = grp.filter(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')), n = String((cand.find(x => wkOf[x.session_id] === W) || cand[0] || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); return m ? m[1] : ''; };
+      const own = id => { const cand = grp.filter(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')), n = String((cand.find(x => wkOf[x.session_id] === W) || cand[0] || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); if (m) return m[1];
+        // words instead of a rep number this week (e.g. sled push: Length Of Turf) stay on that exercise only (Rich, Dec 11)
+        const t = grp.find(x => x.exercise_id === id && wkOf[x.session_id] === W && /[A-Za-z]{3,}/.test(tail(x.reps))); return t ? tail(t.reps) : ''; };
       inRows.forEach(r => { r.sets = S; r.reps = own(idOf[r.exercise]) || R; });
       const have = new Set(inRows.map(r => r.exercise)), extra = [];
       // a later week's "A / B" that just adds to this week's single lift (e.g. week 1 = Skater Squat only) stays out of this week (Rich, Dec 4)
