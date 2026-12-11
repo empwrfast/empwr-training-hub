@@ -936,6 +936,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww], input[data-w][title="Band Size"], input[data-w][placeholder="Band"], input[data-r], input[data-r2]';
   const isReps = el => el.hasAttribute('data-r') || el.hasAttribute('data-r2');
   const isBand = el => el.title === 'Band Size' || el.placeholder === 'Band';
+  const kind = el => el.hasAttribute('data-r2') ? 'r2' : el.hasAttribute('data-r') ? 'r' : 'w';
   const css = document.createElement('style');
   css.textContent = `
   .wchip-in{caret-color:transparent;cursor:pointer}
@@ -957,7 +958,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   #wchips .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   #wchips .kp button{font-family:'Bebas Neue';font-size:34px;padding:12px 0;border-radius:12px;border:0;background:#2C3446;color:#fff;cursor:pointer;touch-action:manipulation}
   #wchips .kp button:active,#wchips .qk button:active{background:#EB5345}
-  #wchips .ft{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  #wchips .ft{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;margin-top:10px}
   #wchips .ft button{font-family:'Bebas Neue';font-size:26px;padding:12px 0;border-radius:12px;border:0;background:#EB5345;color:#fff;cursor:pointer}
   #wchips .ft button.sec{background:#1C2230;border:1px solid #2C3446}`;
   document.head.appendChild(css);
@@ -988,7 +989,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
       <div class="disp"></div>
       <div class="qk">${!reps && bw ? '<button data-q="bw">BW</button>' : ''}${lastV ? `<button data-q="last" class="lt">Last ${lastV}</button>` : ''}<button data-q="-">− ${step}</button><button data-q="+">+ ${step}</button></div>
       <div class="kp">${[1,2,3,4,5,6,7,8,9, reps ? '' : '.', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button data-k="${k}">${k}</button>`).join('')}</div>
-      <div class="ft"><button data-clr="1" class="sec">Clear</button><button data-next="1">Next ▸</button></div></div>`;
+      <div class="ft"><button data-clr="1" class="sec">Clear</button><button data-all="1" class="sec">Apply To All</button><button data-next="1">Next ▸</button></div></div>`;
     const show = () => { box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : (v === '0' && !reps ? 'BW' : v)) + `<small>${iso ? 'sec' : reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`; set(el, v); };
     const fields = () => [...document.querySelectorAll(SEL)].filter(x => x.offsetParent && !isBand(x));
     box.addEventListener('click', e => { const b = e.target.closest('button');
@@ -1003,7 +1004,10 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
         else v = String(Math.max(0, Math.round((n + (b.dataset.q === '+' ? step : -step)) * 10) / 10));
         return show(); }
       if (b.dataset.clr) { v = ''; fresh = false; return show(); }
-      if (b.dataset.next) { box.remove(); const F = fields(), i = F.indexOf(el), nx = F[i + 1]; if (nx) { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => open(nx), 120); } } });
+      // Next goes to the next set's weight (or next set's reps), not across the row (Rich, Dec 11)
+      if (b.dataset.next) { box.remove(); const F = fields().filter(x => kind(x) === kind(el)), i = F.indexOf(el), nx = F[i + 1]; if (nx) { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => open(nx), 120); } }
+      // Apply To All: same number in every set of this exercise (Rich, Dec 11)
+      if (b.dataset.all) { const card = el.closest('.card'); fields().filter(x => kind(x) === kind(el) && x.closest('.card') === card).forEach(x => set(x, v)); box.remove(); } });
     document.getElementById('wchips')?.remove(); document.body.appendChild(box); box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : v) + `<small>${iso ? 'sec' : reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`;
     // a hardware keyboard still works while the pad is open
     const kd = e => { if (!document.body.contains(box)) return document.removeEventListener('keydown', kd, true);
