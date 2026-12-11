@@ -128,7 +128,21 @@ table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:#fff;b
 <section id="stepPick">
   <div class="card hidden" id="resume"></div>
   <h1>Coach Board</h1><h2>Who Are You Logging For?</h2>
-  <div class="card">
+  <div id="modeTabs"><button data-m="group" class="on">Group Session</button><button data-m="one">1-On-1</button></div>
+  <!-- 1-ON-1: pick or type the client, type their workout, log it like SGPT (Rich, Dec 11) -->
+  <div id="onePanel" class="hidden">
+    <div class="card"><div class="ol">Client</div><div id="oneClients"></div>
+      <input id="oneQ" placeholder="New 1-on-1 client? Type their name" autocomplete="off" style="margin-top:8px"><div id="oneRes"></div></div>
+    <div id="oneWork" class="hidden">
+      <div class="card"><div class="ol" id="oneWho"></div><div id="oneSess"></div></div>
+      <div class="card"><div class="ol">Type Their Workout</div>
+        <textarea id="oneTxt" rows="12" placeholder="5 min treadmill walk&#10;Foam roll&#10;&#10;2 sets of:&#10;Long Lever Hamstring Hold - Foot On Wall x15s e&#10;Short Lever Plank - Heels On Wall x10s&#10;&#10;3 sets of:&#10;Med Ball Slam x8&#10;Sit To Jump From Bench x6&#10;&#10;Steady State ESD:&#10;5 min, machine of choice"></textarea>
+        <div class="oh">One exercise per line, reps after an x (x8, x10e, x15s e). "3 sets of:" starts a group. Add a tempo or cue after -- (Squat -- 3s down, 3s up x6). The app sorts it into the SGPT sections.</div>
+        <button class="main" id="oneBuild" style="background:var(--ink)">Build Workout</button></div>
+      <div id="onePrev"></div>
+    </div>
+  </div>
+  <div class="card" id="groupCard">
     <input id="search" placeholder="Type a member's name" autocomplete="off">
     <div id="results"></div>
     <div id="chips"></div>
@@ -318,6 +332,81 @@ function syncRoster(){ clearTimeout(rosterT); rosterT = setTimeout(async () => {
 function drawChips(){ syncRoster(); $('chips').innerHTML = picked.map(p => `<button class="chip" data-id="${p.id}">${p.name}</button>`).join('');
   $('startBtn').disabled = !picked.length; $('startBtn').textContent = picked.length ? `Start Logging (${picked.length})` : 'Start Logging'; }
 $('startBtn').onclick = load;
+// ===== 1-ON-1 TAB =====
+(function(){ const st = document.createElement('style'); st.textContent = `#modeTabs{display:flex;gap:8px;margin:6px 0 4px}#modeTabs button{flex:1;font-family:'Bebas Neue';font-size:22px;letter-spacing:.05em;padding:10px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink)}#modeTabs button.on{background:var(--ink);color:#fff}#modeTabs button[data-m="one"].on{background:var(--red);border-color:var(--red)}
+.ol{font:800 11px Montserrat,sans-serif;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin-bottom:8px}.oh{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.4}
+#oneClients button,#oneSess button{font-family:'Bebas Neue';font-size:19px;letter-spacing:.05em;padding:8px 14px;border-radius:999px;border:2px solid var(--red);background:#fff;color:var(--red);margin:4px 6px 0 0}#oneClients button.on,#oneSess button.on{background:var(--red);color:#fff}
+#oneRes button{display:block;width:100%;text-align:left;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:600}
+#oneTxt{font:500 15px Montserrat,sans-serif;width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);line-height:1.5}
+.pv{border:2px solid var(--ink);border-radius:10px;margin:10px 0;overflow:hidden}.pv .ph2{background:var(--red);color:#fff;font-family:'Bebas Neue';font-size:22px;letter-spacing:.04em;padding:6px 10px}
+.pv .pr{display:grid;grid-template-columns:42px 1fr auto;gap:8px;padding:6px 10px;border-top:1px solid var(--line);align-items:center;font-weight:600;font-size:14px}.pv .pr b{font-family:'Bebas Neue';color:var(--red);font-size:19px}.pv .pr i{font-style:normal;color:var(--red);font-size:10px;font-weight:800;margin-left:6px}.pv .pr span{font-family:'Bebas Neue';font-size:19px;white-space:nowrap}.pv .pr small{display:block;font-weight:500;color:var(--mute);font-size:12px}`; document.head.appendChild(st); })();
+let oneClient = null, oneLib = null, onePlan = null;
+const O = { RELEASE: 'RELEASE [WARM-UP]', REACTIVE: 'REACTIVE [JUMP + THROW + POWER]', RUN: 'RUN [SPEED + CHANGE OF DIRECTION]', RESISTANCE: 'RESISTANCE [MAIN STRENGTH]', REINFORCE: 'REINFORCE [ACCESSORY STRENGTH]', RESILIENCY: 'RESILIENCY [ENERGY SYSTEM DEVELOPMENT]' };
+$('modeTabs').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const one = b.dataset.m === 'one';
+  document.querySelectorAll('#modeTabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('onePanel').classList.toggle('hidden', !one); $('groupCard').classList.toggle('hidden', one); $('startBtn').classList.toggle('hidden', one); if (one) oneClientsDraw(); };
+async function oneClientsDraw(){ await loadClients(); const { data: bl } = await sb.from('program_blocks').select('id,name').ilike('name', '1-on-1 ·%').order('name');
+  $('oneClients').innerHTML = (bl || []).map(b => { const n = b.name.replace(/^1-on-1 ·\s*/, ''); return `<button data-b="${b.id}" data-n="${esc(n)}"${oneClient && oneClient.block === b.id ? ' class="on"' : ''}>${esc(n)}</button>`; }).join('') || '<div class="oh">No 1-on-1 clients yet. Type a name below.</div>'; }
+$('oneClients').onclick = e => { const b = e.target.closest('button[data-b]'); if (b) onePick({ block: +b.dataset.b, name: b.dataset.n }); };
+let oqt; $('oneQ').oninput = e => { clearTimeout(oqt); oqt = setTimeout(async () => { const q = e.target.value.trim(); if (q.length < 2) { $('oneRes').innerHTML = ''; return; }
+  const { data } = await sb.from('members').select('id,first_name,last_name').eq('active', true).or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%`).limit(6);
+  $('oneRes').innerHTML = (data || []).map(m => `<button data-id="${m.id}" data-n="${esc(m.first_name)} ${esc(m.last_name)}">${esc(m.first_name)} ${esc(m.last_name)}</button>`).join('')
+    + (/^\S+\s+\S+/.test(q) && !(data || []).some(m => `${m.first_name} ${m.last_name}`.toLowerCase() === q.toLowerCase()) ? `<button data-new="${esc(q)}" style="border:1px dashed var(--red);color:var(--red);font-weight:700">+ Add "${esc(q)}" As A New Member</button>` : ''); }, 250); };
+$('oneRes').onclick = async e => { const b = e.target.closest('button'); if (!b) return; let id = b.dataset.id, n = b.dataset.n;
+  if (b.dataset.new) { const w = b.dataset.new.split(/\s+/), fn = w[0].replace(/^./, c => c.toUpperCase()), ln = w.slice(1).join(' ').replace(/(^|\s|-)\S/g, c => c.toUpperCase());
+    const { data: nm, error } = await sb.from('members').insert({ first_name: fn, last_name: ln, program: 'SGPT', plan: 'gym', active: true, start_date: todayKey() }).select('id').single(); if (error) return alert('Could not add them.'); id = nm.id; n = fn + ' ' + ln; }
+  $('oneQ').value = ''; $('oneRes').innerHTML = ''; const { data: bl } = await sb.from('program_blocks').select('id').eq('name', '1-on-1 · ' + n).maybeSingle(); onePick({ block: bl ? bl.id : null, name: n, id }); };
+async function oneMember(c){ if (c.id) return c.id; const [fn, ...r] = c.name.split(' '); const { data } = await sb.from('members').select('id').ilike('first_name', fn).ilike('last_name', r.join(' ')).limit(1); return (data && data[0] && data[0].id) || null; }
+async function onePick(c){ oneClient = c; oneClientsDraw(); $('oneWork').classList.remove('hidden'); $('oneWho').textContent = c.name; $('onePrev').innerHTML = ''; $('oneTxt').value = '';
+  let ss = []; if (c.block) { const { data } = await sb.from('program_sessions').select('id,week').eq('block_id', c.block).order('week'); ss = data || []; } c.ss = ss;
+  $('oneSess').innerHTML = ss.length ? `<button data-log="${ss[ss.length - 1].id}" class="on">Log Session ${ss[ss.length - 1].week} (Last Workout)</button>` + ss.slice(0, -1).reverse().map(x => `<button data-log="${x.id}">Session ${x.week}</button>`).join('') + '<div class="oh">Or type a new workout below.</div>' : '<div class="oh">No workout yet. Type it below.</div>'; }
+$('oneSess').onclick = e => { const b = e.target.closest('button[data-log]'); if (b) oneStart(+b.dataset.log); };
+async function oneStart(sid){ const mid = await oneMember(oneClient); if (!mid) return alert('Could not find ' + oneClient.name + ' in the members list.');
+  pickSlot('1on1:' + sid); await loadClients(); picked = [{ id: mid, name: oneClient.name }]; drawChips(); load(); }
+// typed workout -> SGPT sections, groups, sets and reps
+function oneParse(txt){ const groups = []; let g = null, hdr = '', warm = true;
+  const DUR = /^(\d+)\s*(min|mins|minutes|sec|secs|s)\b[\s,:-]*(.*)$/i;
+  for (const raw of String(txt || '').split('\n')) { let l = raw.trim().replace(/^[-•*]\s*/, ''); if (!l) continue;
+    const sec = l.match(/^(release|reactive|run|resistance|reinforce|resiliency)\b\s*:?\s*$/i); if (sec) { g = { sec: sec[1].toUpperCase(), sets: g && !g.warm ? g.sets : 3, rows: [] }; groups.push(g); warm = false; continue; }
+    const sm = l.match(/^(\d+)\s*(?:x\s*)?(?:sets?|rounds?)\s*(?:of)?\s*:?\s*$/i); if (sm) { g = { sets: +sm[1], rows: [] }; groups.push(g); warm = false; continue; }
+    if (/:\s*$/.test(l)) { hdr = l.replace(/:\s*$/, ''); if (/esd|steady|cardio|conditioning|resiliency|finisher/i.test(hdr)) { g = { sec: 'RESILIENCY', sets: 1, rows: [], hdr }; groups.push(g); warm = false; } else if (/warm|release/i.test(hdr)) { g = { sec: 'RELEASE', warm: true, rows: [] }; groups.push(g); } continue; }
+    let name = l, reps = '', note = '';
+    const d = l.match(DUR); if (d) { reps = d[1] + (/^s/i.test(d[2]) ? 's' : ' min'); name = d[3] || ''; }
+    else { const x = l.match(/^(.*?)\s*x\s*(\d[\w./-]*(?:\s*(?:e|each(?:\s*side)?)\b)?)\s*(.*)$/i); if (x) { name = x[1]; reps = x[2].replace(/\s*each(\s*side)?/i, 'e').replace(/(\d)\s+e$/i, '$1 e'); if (x[3]) note = x[3]; } }
+    const nt = name.split(/\s+--\s+|\s+—\s+/); if (nt.length > 1) { name = nt[0]; note = [nt.slice(1).join(', '), note].filter(Boolean).join(' '); }
+    const pm = name.match(/^(.*?)\s*\(([^)]*)\)\s*$/); if (pm && pm[1]) { name = pm[1]; note = [pm[2], note].filter(Boolean).join(', '); }
+    name = name.replace(/[,\s]+$/, '').trim(); if (g && g.hdr && (!name || /machine of choice|choice/i.test(name))) name = g.hdr + (name ? ' - ' + name : '');
+    if (!name) continue;
+    if (!g || (warm && !g.warm)) { if (!g || !g.warm) { g = { sec: 'RELEASE', warm: true, rows: [] }; groups.push(g); } }
+    g.rows.push({ name, reps, note }); }
+  // which SGPT section each group goes in
+  const RX = /jump|slam|throw|toss|bound|pogo|hop|plyo|med ball|\bmb\b|chest pass|skip/i, RN = /sprint|sled|shuffle|\brun\b|accel|carioca/i, RS = /esd|steady state|bike|ski erg|echo|versa|airdyne|assault|zone 2|rower|row machine/i, CORE = /hold|plank|iso|dead ?bug|bird ?dog|bridge|pallof|carry|breath/i;
+  let lifts = 0; groups.forEach(x => { if (x.sec || x.warm) return; const ns = x.rows.map(r => r.name).join(' ');
+    x.sec = RS.test(ns) && x.rows.length === 1 ? 'RESILIENCY' : RX.test(ns) ? 'REACTIVE' : RN.test(ns) ? 'RUN' : x.rows.every(r => CORE.test(r.name)) ? 'REINFORCE' : (lifts++ ? 'REINFORCE' : 'RESISTANCE'); });
+  let L = 0; groups.forEach(x => { if (x.warm || x.sec === 'RELEASE') return; const c = String.fromCharCode(65 + L++); x.rows.forEach((r, i) => r.lb = x.rows.length > 1 || x.sec !== 'RESILIENCY' ? c + (i + 1) : '1'); });
+  return groups.filter(x => x.rows.length); }
+const nk = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');   // match library names ignoring spaces and punctuation
+const otc = s => String(s).toLowerCase().replace(/(^|[\s(/-])\S/g, c => c.toUpperCase());
+$('oneBuild').onclick = async () => { const groups = oneParse($('oneTxt').value); if (!groups.length) return;
+  if (!oneLib) { const { data } = await sb.from('exercises').select('id,name').eq('active', true).limit(3000); oneLib = data || []; }
+  const find = n => /^foam roll$/i.test(n) ? oneLib.find(e => e.id === 1587) : oneLib.find(e => nk(e.name) === nk(n));
+  onePlan = groups;
+  $('onePrev').innerHTML = groups.map(x => `<div class="pv"><div class="ph2">${x.warm || x.sec === 'RELEASE' ? 'RELEASE · Warm-Up' : x.sec + (x.sets ? ' · ' + x.sets + ' Sets' : '')}</div>${x.rows.map(r => { const hit = find(r.name);
+      return `<div class="pr"><b>${r.lb || '-'}</b><div>${esc(hit ? otc(hit.name) : otc(r.name))}${hit ? '' : '<i>NEW</i>'}${r.note ? `<small>${esc(r.note)}</small>` : ''}</div><span>${x.warm || x.sec === 'RELEASE' ? esc(r.reps) : (x.sets || 1) + ' × ' + esc(r.reps || '-')}</span></div>`; }).join('')}</div>`).join('')
+    + `<div class="oh">Wrong section or name? Fix the text above and tap Build again. NEW = added to the exercise library.</div><button class="main" id="oneSave">Save & Start Logging</button>`;
+  $('oneSave').onclick = () => oneSave(find); };
+async function oneSave(find){ const b = $('oneSave'); b.disabled = true; b.textContent = 'Saving...';
+  try { const c = oneClient, rows = onePlan.flatMap(x => x.rows.map(r => ({ ...r, x }))); const ids = {};
+    for (const r of rows) { const hit = find(r.name); if (hit) { ids[r.name] = hit.id; continue; }
+      const { data, error } = await sb.from('exercises').insert({ name: r.name.toUpperCase(), unilateral: /\de\b|\be$/i.test(r.reps), active: true }).select('id,name').single(); if (error) throw error; ids[r.name] = data.id; oneLib.push(data); }
+    if (!c.block) { const { data, error } = await sb.from('program_blocks').insert({ name: '1-on-1 · ' + c.name, start_date: '2000-01-01', end_date: '2000-01-01' }).select('id').single(); if (error) throw error; c.block = data.id; }
+    const wk = (c.ss && c.ss.length ? c.ss[c.ss.length - 1].week : 0) + 1, day = new Date().toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 3);
+    const { data: ses, error: se } = await sb.from('program_sessions').insert({ block_id: c.block, week: wk, day, slot: '1on1', title: '1-on-1 · ' + c.name }).select('id').single(); if (se) throw se;
+    const items = rows.map((r, i) => { const w = r.x.warm || r.x.sec === 'RELEASE', tail = (r.reps || '') + (r.note && !w ? ` (${r.note})` : '');
+      return { session_id: ses.id, item_order: i + 1, exercise_id: ids[r.name], sets: w ? null : (r.x.sets || 1), reps: `${w ? '' : (r.x.sets || 1)} | ${tail}`, tempo: w ? (/foam/i.test(r.name) ? 'FOAM' : 'COACH') : r.lb + (r.lb === '1' ? '' : ')'), intensity: O[w ? 'RELEASE' : r.x.sec], coach_note: w ? r.note : '' }; });
+    const { error } = await sb.from('program_items').insert(items); if (error) throw error;
+    oneStart(ses.id);
+  } catch (e) { b.disabled = false; b.textContent = 'Save & Start Logging'; alert('Did not save: ' + (e.message || e)); } }
 // top line like the TV: logo, phase, aim in cursive (as big as it fits), day / date / week
 // session time: defaults to the session closest to now, tap to switch
 let curSlot = null;
