@@ -600,7 +600,8 @@ function cardioRow(p, it, mach){ const prog = new Set((CARDIO_OPTS.length ? CARD
     : bike ? f('watts', 'W', 'Avg W') + f('max_watts', 'W', 'Max W') + f('cadence', 'rpm', 'Avg Cadence') + f('cals', 'cal', 'Cals') : f('watts', 'W', 'Avg W') + f('cals', 'cal', 'Cals');
   return `<div class="mrow crow" data-m="${p.id}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.</div>
     <div class="cgrid"><label class="cf">Machine<select data-c="machine">${[...(mach ? [] : [['', 'As Programmed']]), ...MACHINES.map(([m]) => [m, m])].map(([v, l]) => `<option value="${v}"${v === mach ? ' selected' : ''}>${l}${v && prog.has(v) ? ' (Programmed)' : ''}</option>`).join('')}</select></label>${f('time', WORKT(it.exercise) ? '4:00' : 'min:sec', WORKT(it.exercise) ? 'Work Time' : 'Time')}<label class="cf">Distance<span style="display:flex;gap:4px"><input type="number" inputmode="decimal" placeholder="0" data-c="distance"><select data-c="unit">${['m','km','mi','ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>${extra}</div>${noteBox()}</div>`; }
-const isLift = it => it.sets && !/^(RELEASE|REACTIVE|RUN|RESILIENCY)/i.test((it.intensity || '').trim()) && !/^(COACH|FOAM|SET|TURF|FLOOR)$/.test(it.tempo || '');
+// 1-on-1 clients log everything with sets (slams, jumps, sprints too); SGPT logs the lifts only (Rich, Dec 11)
+const isLift = it => it.sets && !(is1on1(curSlot) ? /^(RELEASE|RESILIENCY)/i : /^(RELEASE|REACTIVE|RUN|RESILIENCY)/i).test((it.intensity || '').trim()) && !/^(COACH|FOAM|SET|TURF|FLOOR)$/.test(it.tempo || '');
 
 // names with a double quote (e.g. "Super Mario") break a combined name lookup, so look those up one by one (Rich, Dec 7: last weights went missing)
 async function exByName(cols, names){ names = [...new Set((names || []).filter(Boolean))]; const odd = n => /["\\]/.test(n), out = [];
