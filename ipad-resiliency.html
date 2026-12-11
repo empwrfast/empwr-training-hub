@@ -102,7 +102,7 @@ body{max-width:none;padding:14px 18px 30px}
 .pc .fields{grid-template-columns:1fr 1fr}
 .pc .other{background:none;color:var(--mute);font:600 13px Montserrat,sans-serif;text-decoration:underline;padding:8px 0 0;width:auto;align-self:flex-start}
 .pc .save{margin-top:auto}.pc .sp{height:12px}
-.pc .yay{margin-top:10px;background:#3BB273;color:#fff;border-radius:10px;padding:12px;text-align:center;font-family:'Bebas Neue';font-size:30px;letter-spacing:.03em;line-height:1.05}
+.pc .prgs{margin-top:8px;background:#EAF7F0;border:2px solid #3BB273;border-radius:10px;padding:10px 12px}.pc .pg{font:700 15px Montserrat,sans-serif;color:#1B5E3B;line-height:1.35;margin:3px 0}.pc .pg b{display:block;font-family:'Bebas Neue';font-weight:400;font-size:20px;letter-spacing:.03em;color:#3BB273}.pc .pg.sm{font-size:12px;font-weight:600;opacity:.8;margin-top:6px}.pc .yay{margin-top:10px;background:#3BB273;color:#fff;border-radius:10px;padding:12px;text-align:center;font-family:'Bebas Neue';font-size:30px;letter-spacing:.03em;line-height:1.05}
 .pc .as{font:600 12px Montserrat,sans-serif;color:var(--mute);text-align:center;min-height:16px;margin-top:6px}
 .pc.add{border-style:dashed;justify-content:flex-start}
 .pc.add h3{font-family:'Bebas Neue';font-weight:400;font-size:34px;margin-bottom:10px}
@@ -237,17 +237,39 @@ function histHtml(p){ if (!p.hist || !p.cur) return ''; const m = label(p.cur.ex
     + (rows.length > 2 ? `<button class="hx">All Time (${rows.length}) ▾</button>` : '') + '</div>'; }
 const hasNums = o => !!(o.distance || o.cals || o.watts || o.max_watts || o.cadence || o.speed);
 
+// progress on Save: this session vs last time and vs their first time on the same machine + same workout.
+// More distance, cals or watts is progress, and so is more work time (more sets) (Rich, Dec 11)
+const toM = (d, u) => (+d || 0) * ({ km: 1000, mi: 1609.34, ft: 0.3048 }[u] || 1);
+const secs = t => { const m = String(t || '').match(/^(\d+):(\d+)$/); return m ? +m[1] * 60 + +m[2] : 0; };
+const mmss = n => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`;
+function wins(o, c){ const w = [], u = o.unit || c.unit || 'm';
+  const dd = toM(o.distance, o.unit) - toM(c.distance, c.unit); if (o.distance && c.distance && dd > 0.5) { const per = { km: 1000, mi: 1609.34, ft: 0.3048 }[u] || 1, v = dd / per; w.push(`+${u === 'm' || u === 'ft' ? Math.round(v) : v.toFixed(2)} ${u}`); }
+  [['cals', 'Cals'], ['watts', 'Avg Watts'], ['max_watts', 'Max Watts']].forEach(([k, l]) => { const d = (+o[k] || 0) - (+c[k] || 0); if (o[k] && c[k] && d > 0) w.push(`+${Math.round(d * 10) / 10} ${l}`); });
+  const dt = secs(o.time) - secs(c.time); if (secs(o.time) && secs(c.time) && dt > 0) w.push(`+${mmss(dt)} More Work`);
+  return w; }
+function progressHtml(p, o, prev){ const m = label(p.cur.exercise), lm = m.toLowerCase(), k = hKey({ ...o, exercise: p.cur.exercise });
+  const mach = (prev || []).filter(c => label(c.exercise || c.machine).toLowerCase() === lm), same = mach.filter(c => hKey(c) === k);
+  const day = c => new Date(c.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }).replace(/\./g, '');
+  const line = (t, c) => { const w = wins(o, c); return w.length ? `<div class="pg"><b>${t} (${day(c)})</b>${w.join(' · ')}</div>` : ''; };
+  let out = '';
+  if (same.length) { out += line('Vs Last Time', same[0]); if (same.length > 1) out += line('Vs Your First', same[same.length - 1]); }
+  else if (mach.length) { const c = mach[0], dt = secs(o.time) - secs(c.time); if (secs(o.time) && secs(c.time) && dt > 0) out += `<div class="pg"><b>Vs Last Time (${day(c)})</b>+${mmss(dt)} More Work</div>`; }
+  const n = mach.length + 1;
+  if (!out) out = `<div class="pg">${!mach.length ? `First ${esc(m)} session logged. This is your starting line.` : `Session ${n} on the ${esc(m)}. Showing up is the progress.`}</div>`;
+  else out += `<div class="pg sm">Session ${n} on the ${esc(m)}.</div>`;
+  return `<div class="prgs">${out}</div>`; }
 async function save(p, quiet){ if (!p.cur) return; const o = entry(p), er = p.el.querySelector('.err'), as = p.el.querySelector('.as');
   if (!hasNums(o)) { if (!quiet) er.textContent = 'Add your distance or cals first.'; return; }
   if (o.time && !/^\d{1,2}:\d{1,2}$/.test(o.time)) { if (!quiet) er.textContent = 'Time like 4:00'; return; }
   er.textContent = ''; if (as) as.textContent = 'Saving…';
   const { data: r, error } = await sb.rpc('res_save', { p_member: p.id, p_pin: '', p_session: SID, p_entry: o });
   if (error || r !== 'ok') { er.textContent = 'Did not save. Try again or tell your coach.'; if (as) as.textContent = ''; return; }
+  const t00 = new Date(); t00.setHours(0, 0, 0, 0); const prev = (p.hist || []).filter(c => new Date(c.at) < t00);   // before today, for the progress line
   if (p.hist) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); p.hist = p.hist.filter(c => !(new Date(c.at) >= t0 && label(c.exercise || c.machine) === label(p.cur.exercise))); p.hist.unshift({ ...o, exercise: p.cur.exercise, at: new Date().toISOString() }); }
   p.done.add(p.cur.exercise_id); (p.data.last ||= {})[label(p.cur.exercise).toLowerCase()] = { ...o, date: 'Today' };
   if (quiet) { if (as) as.textContent = 'Auto-saved ✓'; const b = p.el.querySelector(`.mrow button.on`); if (b) b.classList.add('done'); return; }
   const fx = p.el.querySelector('.fx'); drawCard(p);
-  p.el.querySelector('.fx').innerHTML = `<div class="yay">Heck Ya! One Day Better, ${esc(p.first)}</div><p class="hint">Did another machine? Tap it above.</p>`; }
+  p.el.querySelector('.fx').innerHTML = `<div class="yay">Heck Ya! One Day Better, ${esc(p.first)}</div>${progressHtml(p, o, prev)}<p class="hint">Did another machine? Tap it above.</p>`; }
 
 // card taps: machine, protocol, save, hide
 $('track').addEventListener('click', e => { const el = e.target.closest('.pc'); if (!el || el.id === 'addCard') return; const p = P.get(el.dataset.id); if (!p) return;
