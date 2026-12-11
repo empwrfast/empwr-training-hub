@@ -120,6 +120,7 @@ table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:#fff;b
 <header>
   <img src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training">
   <div id="hdrT"><span class="ph" id="phase"></span><span class="cur" id="aim"></span></div>
+  <div id="modeTabs"><button data-m="group" class="on">SGPT</button><button data-m="one">1-On-1</button></div>
   <div id="dt"></div>
   <div id="tvr" class="hidden" title="Flip the gym TV from here"><span class="tl">TV</span><button id="tvP" aria-label="TV back">‹</button><select id="tvS"></select><button id="tvN" aria-label="TV next">›</button><button id="tvL" title="Linked: the TV follows this tab. Tap to keep the TV where it is while you log another class here">🔗</button></div>
 </header>
@@ -128,7 +129,6 @@ table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:#fff;b
 <section id="stepPick">
   <div class="card hidden" id="resume"></div>
   <h1>Coach Board</h1><h2>Who Are You Logging For?</h2>
-  <div id="modeTabs"><button data-m="group" class="on">Group Session</button><button data-m="one">1-On-1</button></div>
   <!-- 1-ON-1: pick or type the client, type their workout, log it like SGPT (Rich, Dec 11) -->
   <div id="onePanel" class="hidden">
     <div class="card"><div class="ol">Client</div><div id="oneClients"></div>
@@ -299,7 +299,7 @@ const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which we
 const nextSlot = cur => SLOTS.length ? SLOTS[(SLOTS.indexOf(cur) + 1) % SLOTS.length] : cur;
 // pick the hour you're logging (today's class times) or Open Gym
 // group sessions in one menu, 1-on-1 clients in their own menu beside it (Rich, Dec 11)
-const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${is1on1(s) ? '<option value="" selected>Group Session</option>' : ''}${[...SLOTS, 'open'].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`
+const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${is1on1(s) ? '<option value="" selected>SGPT</option>' : ''}${[...SLOTS, 'open'].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`
   + (CLIENTS.length ? ` · <select class="slotSel clientSel" title="1-on-1 client"><option value=""${is1on1(s) ? '' : ' selected'}>1-on-1 ▾</option>${CLIENTS.map(c => `<option value="1on1:${c.sid}"${'1on1:' + c.sid === s ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : '');
 
 const $ = id => document.getElementById(id);
@@ -333,7 +333,7 @@ function drawChips(){ syncRoster(); $('chips').innerHTML = picked.map(p => `<but
   $('startBtn').disabled = !picked.length; $('startBtn').textContent = picked.length ? `Start Logging (${picked.length})` : 'Start Logging'; }
 $('startBtn').onclick = load;
 // ===== 1-ON-1 TAB =====
-(function(){ const st = document.createElement('style'); st.textContent = `#modeTabs{display:flex;gap:8px;margin:6px 0 4px}#modeTabs button{flex:1;font-family:'Bebas Neue';font-size:22px;letter-spacing:.05em;padding:10px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink)}#modeTabs button.on{background:var(--ink);color:#fff}#modeTabs button[data-m="one"].on{background:var(--red);border-color:var(--red)}
+(function(){ const st = document.createElement('style'); st.textContent = `body:has(#stepPick.hidden) #modeTabs{display:none!important}#modeTabs{display:flex;flex:0 0 auto;border:2px solid var(--ink);border-radius:8px;overflow:hidden}#modeTabs button{font-family:'Bebas Neue';font-size:16px;letter-spacing:.05em;padding:3px 10px;border:0;background:#fff;color:var(--ink)}#modeTabs button.on{background:var(--ink);color:#fff}#modeTabs button[data-m="one"].on{background:var(--red);border-color:var(--red)}
 .ol{font:800 11px Montserrat,sans-serif;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin-bottom:8px}.oh{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.4}
 #oneClients button,#oneSess button{font-family:'Bebas Neue';font-size:19px;letter-spacing:.05em;padding:8px 14px;border-radius:999px;border:2px solid var(--red);background:#fff;color:var(--red);margin:4px 6px 0 0}#oneClients button.on,#oneSess button.on{background:var(--red);color:#fff}
 #oneRes button{display:block;width:100%;text-align:left;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:600}
