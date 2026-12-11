@@ -298,9 +298,8 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
 const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
 const nextSlot = cur => SLOTS.length ? SLOTS[(SLOTS.indexOf(cur) + 1) % SLOTS.length] : cur;
 // pick the hour you're logging (today's class times) or Open Gym
-// group sessions in one menu, 1-on-1 clients in their own menu beside it (Rich, Dec 11)
-const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${is1on1(s) ? '<option value="" selected>SGPT</option>' : ''}${[...SLOTS, 'open'].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`
-  + (CLIENTS.length ? ` · <select class="slotSel clientSel" title="1-on-1 client"><option value=""${is1on1(s) ? '' : ' selected'}>1-on-1 ▾</option>${CLIENTS.map(c => `<option value="1on1:${c.sid}"${'1on1:' + c.sid === s ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : '');
+// SGPT session times only; 1-on-1 names live under the 1-On-1 toggle (Rich, Dec 11)
+const slotBtn = s => `<select class="slotSel" title="Which class are you logging?">${is1on1(s) ? '<option value="" selected>SGPT</option>' : ''}${[...SLOTS, 'open'].map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>`;
 
 const $ = id => document.getElementById(id);
 const show = id => ['stepPick','stepBoard','stepDone'].forEach(s => $(s).classList.toggle('hidden', s !== id));
