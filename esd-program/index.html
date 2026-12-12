@@ -329,6 +329,7 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
 .lArt{display:flex;justify-content:center}.lArt.big svg{width:100%;max-width:300px;height:auto}
 .lName{font:400 30px/1 'Bebas Neue',sans-serif;margin:2px 0 4px}.lAn{font-size:17px;font-weight:600;margin:0 0 12px;line-height:1.3}
 .lFacts{display:grid;gap:8px;margin-bottom:14px}.lFacts div{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px}.lFacts span{font-size:12px;color:var(--mute);font-weight:700}.lFacts b{font-size:14px}
+.lVid h3{margin:0 0 10px;font-size:17px}.lVid video{display:block;margin:0 auto;width:auto;max-width:100%;height:52vh;aspect-ratio:9/16;object-fit:contain;background:#101318;border-radius:14px}.lCred{margin-top:6px!important;font-size:12px!important;color:var(--mute)}
 .lBucket{display:grid;grid-template-columns:100px 1fr;gap:12px;align-items:center}.lBucket svg{width:100px}.lBucket h3,.lRead h3{margin:0 0 4px;font-size:17px}.lBucket p{margin:0;font-size:14px;line-height:1.4}
 .lRow{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.lRow span{font-size:18px;text-align:center}.lRow p{margin:0;font-size:14px;line-height:1.35}.lRow b{display:block}
 /* line art */
@@ -510,9 +511,10 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
 </section>
 <section class="learn" id="learnSec" data-tab="learn">
  <div class="lIntro"><h2>Three Engines</h2><p>Every bout trains one. Tap each to see how it works.</p></div>
+ <div class="card lVid"><h3>Watch: Three Engines In 65 Seconds</h3><video src="three-engines.mp4" poster="three-engines.jpg" controls playsinline preload="none"></video></div>
  <div class="lPick" id="lPick"></div>
  <div class="lStage" id="lStage"></div>
- <div class="card lBucket"><div class="lArt"><svg class="ani bucket" viewBox="0 0 120 100" aria-hidden="true"><g class="bkt"><path class="bw" d="M30 40 L90 40 L84 88 L36 88 Z"/><clipPath id="bclip"><path d="M30 40 L90 40 L84 88 L36 88 Z"/></clipPath><rect class="water" clip-path="url(#bclip)" x="20" y="60" width="80" height="40"/><path class="ln" d="M30 40 L90 40 L84 88 L36 88 Z"/><path class="ln" d="M34 40 Q60 14 86 40" fill="none"/></g></svg></div><div><h3>Your Heart Is A Bucket</h3><p>🔋 bouts make the bucket bigger. 🔥 bouts make it pour harder. Bigger comes first.</p></div></div>
+ <div class="card lBucket"><div class="lArt"><svg class="ani bucket" viewBox="0 0 120 100" aria-hidden="true"><g class="bkt"><path class="bw" d="M30 40 L90 40 L84 88 L36 88 Z"/><clipPath id="bclip"><path d="M30 40 L90 40 L84 88 L36 88 Z"/></clipPath><rect class="water" clip-path="url(#bclip)" x="20" y="60" width="80" height="40"/><path class="ln" d="M30 40 L90 40 L84 88 L36 88 Z"/><path class="ln" d="M34 40 Q60 14 86 40" fill="none"/></g></svg></div><div><h3>Your Heart Is A Bucket</h3><p>🔋 Easy work stretches the bucket bigger, so every beat holds more (the eccentric heart). 🔥 Hard work thickens the walls so it pours harder (the concentric heart). You need both. Bigger comes first.</p><p class="lCred">Eccentric vs concentric heart, as taught by Charlie Weingroff.</p></div></div>
  <div class="card lRead"><h3>Reading Your Targets</h3>
   <div class="lRow"><span>⚡</span><p><b>Watts or speed</b> The number to hold. It moves with you.</p></div>
   <div class="lRow"><span>🌀</span><p><b>Cadence</b> How fast to spin, row or step.</p></div>
