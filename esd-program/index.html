@@ -159,6 +159,7 @@ button{border-radius:14px}
 .tabbar button{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;min-height:50px;font-size:11px;font-weight:600;color:var(--mute);padding:4px 0}
 .tabbar button.on{color:var(--red)}
 body[data-tab=progress] main>section:not([data-tab=progress]),body[data-tab=plan] main>section:not([data-tab=plan]),body[data-tab=train] main>section[data-tab=progress],body[data-tab=train] main>section[data-tab=plan],body[data-tab=train] main>section[data-tab=learn],body[data-tab=progress] main>section[data-tab=learn],body[data-tab=plan] main>section[data-tab=learn],body[data-tab=learn] main>section:not([data-tab=learn]){display:none}
+body:not([data-tab=move]) main>section[data-tab=move],body[data-tab=move] main>section:not([data-tab=move]){display:none}
 body:not([data-tab=train]) .mpill{display:none}
 body.testMode .tabbar{display:none}
 .est{display:block;font-style:italic}
@@ -352,6 +353,32 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
 .bucket .bkt{transform-box:fill-box;transform-origin:50% 100%;animation:grow 5s ease-in-out infinite}.bucket .water{fill:var(--red);opacity:.85;animation:wat 5s ease-in-out infinite}.bucket .bw{fill:var(--card)}
 @keyframes grow{0%,10%{transform:scale(.78)}60%,100%{transform:scale(1.08)}}@keyframes wat{0%,10%{y:74px}60%,100%{y:52px}}
 .seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.seg .sl{font-size:13px;font-weight:700;opacity:.7;margin-right:2px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.35));background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;width:auto;min-height:0}.seg button.on{background:var(--red,#E0483B);border-color:var(--red,#E0483B);color:#fff}
+
+.mvGo{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:0 0 12px;color:inherit;font:inherit;min-height:0}
+.mvGo span{font-size:22px}.mvGo b{font-size:15px}.mvGo em{font-style:normal;font-size:12px;color:var(--mute);margin-left:auto;text-align:right}.mvGo i{font-style:normal;font-size:22px;color:var(--red)}
+body:not([data-tab=train]) .mvGo{display:none}
+.mvCard h3{margin:0 0 8px;font-size:19px}
+.mvCat{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font:700 13px/1 Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.mvCat span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;letter-spacing:0}
+.mvList{list-style:none;margin:0;padding:0}.mvList li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mvList li:first-child{border-top:0}.mvList li b{display:block;font-size:15px}.mvList li span{font-size:13px;color:var(--mute)}
+.mvList.dim{opacity:.45}
+.mvVid{flex:none;font-size:13px;font-weight:700;color:var(--red);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+.mvBy{font-size:12px;color:var(--mute);margin:10px 0 0}.mvRe{margin-top:12px}
+.mvWarn{font-size:12px;color:var(--mute);margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
+.mvFlag{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--red) 12%,transparent);font-weight:700;font-size:14px}
+.mvT{border-top:1px solid var(--line)}.mvT:first-child{border-top:0}
+.mvTh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:12px 0;color:inherit;font:inherit;text-align:left;min-height:0}
+.mvTh b{font-size:15px}.mvTh em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute)}
+.mvN{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);font-size:13px;font-weight:700;flex:none}
+.mvT.open .mvN{background:var(--red);border-color:var(--red);color:#fff}
+.mvTb{padding:0 0 14px 36px}.mvTb p{margin:0 0 8px;font-size:14px;line-height:1.45}.mvQ{font-weight:700}
+.mvO{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;min-height:0}
+.mvO.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent);font-weight:700}
+.mvSrc{font-size:11px;color:var(--mute);margin:12px 0 0}
+.mvRegen{display:grid;gap:10px}.mvRegen div{display:flex;gap:10px;align-items:flex-start}.mvRegen span{font-size:20px}.mvRegen p{margin:0;font-size:13px;line-height:1.4}.mvRegen b{display:block;font-size:14px}
+.mvCT{padding:10px 0;border-top:1px solid var(--line)}.mvCT>b{display:block;margin-bottom:4px}.mvCT .mvBy{display:block;margin:0 0 4px}
+#mvCoachBox input,#mvEm{width:100%}
 </style>
 </head>
 <body>
@@ -391,6 +418,7 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
 </section>
 
 <section class="card today" id="today" data-tab="train"></section>
+<button class="mvGo" id="mvGo" data-tab="train" type="button"><span>🧘</span><b>Prep Before You Start</b><em id="mvGoTxt">Self-tests, then your drills</em><i>›</i></button>
 
 <section class="card timer" data-tab="train">
   <div class="testBar"><h2>Peak Watts Test</h2><p style="margin:4px 0 0;opacity:.8">Warm up, then 3 all out 6 sec sprints. Watch your max watts.</p></div>
@@ -509,6 +537,7 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
     <li>Rest between reps is easy movement, never stopped.</li>
   </ul>
 </section>
+<section class="move" id="moveSec" data-tab="move"></section>
 <section class="learn" id="learnSec" data-tab="learn">
  <div class="lIntro"><h2>Three Engines</h2><p>Every bout trains one. Tap each to see how it works.</p></div>
  <div class="card lVid"><h3>Watch: Three Engines In 65 Seconds</h3><video src="three-engines.mp4" poster="three-engines.jpg" controls playsinline preload="none"></video></div>
@@ -527,6 +556,7 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
  <button data-t="train" class="on" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2h5"/></svg><span>Train</span></button>
  <button data-t="progress" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 5-7"/></svg><span>Progress</span></button>
  <button data-t="plan" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Plan</span></button>
+ <button data-t="move" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.5" r="2"/><path d="M4 21l4-6 3 2 2-5-4-2 5-2 3 4h3M8 15l-2-3"/></svg><span>Move</span></button>
  <button data-t="learn" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M9 8h7M9 12h5"/></svg><span>Learn</span></button>
 </nav>
 <footer><div class="pp" aria-label="Pitter Patter Make It Matter"><svg xmlns="http://www.w3.org/2000/svg"  viewBox="0 0 1527.3 949.3"><defs><style>.pp{fill:#EB5345;}</style></defs><path class="pp" d="M32.5,493.6c5.2-14.7,19.2-21.7,33.9-16.5l103.8,36.6c14.7,5.2,21.3,19.4,16.1,34.1l-17.5,49.7,57.2,20.2-15,42.5L0,585.8l32.5-92.2ZM144.3,555.1c.4-1.2-.7-3-1.9-3.5l-76.9-27.1c-1.6-.6-3.6.1-4,1.4l-10.6,30,82.8,29.2,10.6-30Z"/><path class="pp" d="M288.2,486.4l-22.1,37.4-192.6-113.9,22.1-37.4,192.6,113.9Z"/><path class="pp" d="M199.3,238.1l29.1,24.6-23.5,27.9,141.8,119.8-28.9,34.2-141.8-119.8-23.5,27.9-29.1-24.6,75.9-89.9Z"/><path class="pp" d="M317.2,139l23.9,29.7-28.4,22.8,116.2,144.8-34.9,28-116.2-144.8-28.4,22.8-23.9-29.7,91.8-73.7Z"/><path class="pp" d="M365.5,109.1l94.3-47.9,17.3,34-54.4,27.6,24.5,48.2,45.8-23.3,17,33.4-45.8,23.3,25.4,49.9,54.4-27.6,17.3,34-94.3,47.9-101.3-199.5Z"/><path class="pp" d="M622.2,13.9c15.2-3.6,28,4.6,31.6,19.8l22.4,94.8c3.1,13.2-2.3,24.7-13.7,29.8l37.3,67.1-42.9,10.1-36.5-66.6-16.5,3.9,16.8,71.3-43.5,10.3-51.4-217.7,96.5-22.8ZM614.3,58.3c-.4-1.6-2.1-2.9-3.3-2.6l-32.9,7.8,17.5,74.2,32.9-7.8c1.3-.3,2.2-2.2,1.9-3.5l-16.1-68.1Z"/><path class="pp" d="M893,10.6c15.5,1.7,25.5,13.8,23.8,29.3l-11.9,109.4c-1.7,15.5-14.1,25.1-29.6,23.5l-52.4-5.7-6.6,60.3-44.8-4.9L795.8,0l97.2,10.6ZM858.6,133.5c1.3.1,2.8-1.4,3-2.7l8.8-81.1c.2-1.6-1-3.4-2.3-3.6l-31.6-3.4-9.5,87.3,31.6,3.4Z"/><path class="pp" d="M1026.1,283.7l-41.6-15.7,21.8-57.7-33.2-12.5-21.8,57.7-41.6-15.7,70.5-186.7c5-13.3,17.5-19.2,30.9-14.2l71.3,26.9c13.3,5,19.1,17.8,14.1,31.2l-70.5,186.7ZM1019.4,175.7l29-76.9c1.2-3.1-.6-5.9-3.7-7.1l-22.3-8.4c-3.1-1.2-6.1.2-7.1,3l-29,76.9,33.2,12.5Z"/><path class="pp" d="M1253.7,165.7l-21.1,31.8-30.4-20.2-102.6,154.7-37.3-24.7,102.6-154.7-30.4-20.2,21.1-31.8,98.1,65Z"/><path class="pp" d="M1365.8,271.5l-26.8,27.1-25.9-25.6-130.4,132.1-31.8-31.4,130.4-132.1-25.9-25.6,26.8-27.1,83.7,82.7Z"/><path class="pp" d="M1401,315.9l58.5,88.1-31.8,21.1-33.7-50.8-45,29.9,28.4,42.8-31.2,20.7-28.4-42.8-46.7,31,33.7,50.8-31.8,21.1-58.5-88.1,186.4-123.8Z"/><path class="pp" d="M1525.5,559.8c5.3,14.6-1.3,28.3-16,33.7l-91.6,33.3c-12.8,4.6-24.8.6-31.2-10.2l-62.3,44.9-15.1-41.4,61.9-44-5.8-15.9-68.8,25-15.3-42,210.2-76.5,33.9,93.1ZM1480.4,557.1c1.6-.6,2.7-2.4,2.2-3.6l-11.6-31.8-71.6,26.1,11.6,31.8c.4,1.2,2.5,1.9,3.7,1.5l65.7-23.9Z"/><path class="pp" d="M482.9,525.1v129.6h-40.8v-223.7h42.1l36.1,105.7,34.5-105.7h44.1v223.7h-42.4v-130.6l-28.5,77.6h-16.6l-28.5-76.6Z"/><path class="pp" d="M773.6,654.7h-44.4v-61.6h-35.5v61.6h-44.4v-199.5c0-14.3,9.6-24.2,23.9-24.2h76.2c14.2,0,24.2,9.9,24.2,24.2v199.5ZM729.2,555.9v-82.2c0-3.3-2.7-5.3-6-5.3h-23.9c-3.3,0-5.6,2.3-5.6,5.3v82.2h35.5Z"/><path class="pp" d="M915.1,654.7l-36.8-85.8-9.9,14.9v70.9h-44.4v-223.7h44.4v93.5l45.1-93.5h47.1l-52,102.8,54,121h-47.4Z"/><path class="pp" d="M995.3,430.9h105.7v38.1h-61v54h51.4v37.5h-51.4v56h61v38.1h-105.7v-223.7Z"/><path class="pp" d="M207.5,949.3h-43.4v-223.7h43.4v223.7Z"/><path class="pp" d="M358.6,725.6v38.1h-36.5v185.6h-44.7v-185.6h-36.5v-38.1h117.7Z"/><path class="pp" d="M494.8,819.7v129.6h-40.8v-223.7h42.1l36.1,105.7,34.5-105.7h44.1v223.7h-42.4v-130.6l-28.5,77.6h-16.6l-28.5-76.6Z"/><path class="pp" d="M785.5,949.3h-44.4v-61.6h-35.5v61.6h-44.4v-199.5c0-14.3,9.6-24.2,23.9-24.2h76.2c14.2,0,24.2,9.9,24.2,24.2v199.5ZM741.1,850.5v-82.2c0-3.3-2.7-5.3-6-5.3h-23.9c-3.3,0-5.6,2.3-5.6,5.3v82.2h35.5Z"/><path class="pp" d="M934.7,725.6v38.1h-36.5v185.6h-44.7v-185.6h-36.5v-38.1h117.7Z"/><path class="pp" d="M1066.9,725.6v38.1h-36.5v185.6h-44.7v-185.6h-36.5v-38.1h117.7Z"/><path class="pp" d="M1100.4,725.6h105.7v38.1h-61v54h51.4v37.5h-51.4v56h61v38.1h-105.7v-223.7Z"/><path class="pp" d="M1348.7,725.6c15.6,0,26.2,10.9,26.2,26.5v97.4c0,13.6-8,23.5-20.2,25.9l20.9,73.9h-44.1l-20.2-73.3h-16.9v73.3h-44.7v-223.7h99.1ZM1330.8,767c0-1.7-1.3-3.3-2.7-3.3h-33.8v76.2h33.8c1.3,0,2.7-1.7,2.7-3v-69.9Z"/></svg></div></footer>
@@ -700,7 +730,7 @@ function logOpen(v){const o=v===undefined?S('logBody').hidden:v;S('logBody').hid
 S('logOpen').onclick=()=>logOpen();
 /* bottom tabs */
 {const M=document.querySelector('main');[...M.querySelectorAll('section[data-tab=plan]')].sort((a,b)=>a.dataset.ord-b.dataset.ord).forEach(s=>M.appendChild(s));}
-function setTab(t){document.body.dataset.tab=t;S('tTitle').textContent=t==='train'?'ESD Program':t==='progress'?'Your Progress':t==='learn'?'Learn':'Your Plan';[...S('tabbar').children].forEach(b=>b.classList.toggle('on',b.dataset.t===t));window.scrollTo(0,0);if(t==='progress')try{render()}catch(e){}try{track('tab',t)}catch(e){}}
+function setTab(t){document.body.dataset.tab=t;S('tTitle').textContent=t==='train'?'ESD Program':t==='progress'?'Your Progress':t==='learn'?'Learn':t==='move'?'Prep And Recover':'Your Plan';if(t==='move')try{renderMove()}catch(e){}if(t==='train')try{mvGoTxt()}catch(e){}[...S('tabbar').children].forEach(b=>b.classList.toggle('on',b.dataset.t===t));window.scrollTo(0,0);if(t==='progress')try{render()}catch(e){}try{track('tab',t)}catch(e){}}
 S('tabbar').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};setTab('train');
 /* settings sheet */
 S('voiceSlot').appendChild(document.querySelector('.vrow'));
@@ -861,13 +891,13 @@ function openDone(e){const log=ls.get('bpLog',[]),s=sysOf(e.k),md=boutVal(e,s,'w
   +'<p style="margin:0;font-weight:700">How was that bout?</p><div class="fbRow" id="fbRow">'+[['hard','😮‍💨','Too Hard'],['right','👌','Just Right'],['easy','😴','Too Easy'],['meh','🙃','Not For Me']].map(([k,i,l])=>'<button data-f="'+k+'" class="'+(e.fb===k?'on':'')+'"><span>'+i+'</span>'+l+'</button>').join('')+'</div>'
   +(nb?'<div class="nextB"><p class="eyebrow" style="margin:0">Up Next</p><b>'+esc(nb.nm)+'</b><button class="go" id="lineUp" style="width:100%">Line It Up</button></div>':'')
   +(ls.get('bpUseOk',null)===null?'<div class="consent" id="consent"><p><b>Help make this app better?</b> Share which buttons you tap and what you skip, saved with your rides. Never sold, never shared outside EMPWR. Change it any time in Settings.</p><div class="row"><button class="go" id="cYes">Yes, Share</button><button id="cNo">No Thanks</button></div></div>':'')
-  +'<button id="doneX" style="width:100%;margin-top:12px">Done</button>';
+  +'<button id="doneCool" style="width:100%;margin-top:12px">🧘 Cool Down</button><button id="doneX" style="width:100%;margin-top:8px">Done</button>';
  S('doneSheet').hidden=false;S('doneSheet').querySelector('.askBox').classList.toggle('win',!!(pr||ms));if((pr||ms)&&navigator.vibrate)try{navigator.vibrate([15,60,15])}catch(x){}
  S('fbRow').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const L=ls.get('bpLog',[]),x=L.find(y=>y.id===e.id);if(x){x.fb=b.dataset.f;ls.set('bpLog',L)}[...S('fbRow').children].forEach(y=>y.classList.toggle('on',y===b));track('feedback',b.dataset.f)};
  if(S('lineUp'))S('lineUp').onclick=()=>{S('doneSheet').hidden=true;S('pick').value=nb.v;S('pick').onchange();renderPicker();track('line_up',nb.v);window.scrollTo({top:0,behavior:'smooth'})};
  if(S('cYes'))S('cYes').onclick=()=>{_set('bpUseOk',true);_set('bpProfDirty',true);S('consent').innerHTML='<p>Thanks. That helps a lot.</p>';track('consent','yes')};
  if(S('cNo'))S('cNo').onclick=()=>{_set('bpUseOk',false);S('consent').remove()};
- S('doneX').onclick=()=>{S('doneSheet').hidden=true;renderRing()};
+ S('doneX').onclick=()=>{S('doneSheet').hidden=true;renderRing()};S('doneCool').onclick=()=>{S('doneSheet').hidden=true;renderRing();setTab('move');setTimeout(()=>{const c=S('mvCool');if(c)c.scrollIntoView({behavior:'smooth'})},80)};
  S('doneSheet').onclick=ev=>{if(ev.target===S('doneSheet')){S('doneSheet').hidden=true;renderRing()}}}
 
 function mpN(v){const t=planName(v),i=t.indexOf(' · ');return '<b>'+esc(i>0?t.slice(0,i):t)+'</b>'+(i>0?'<em>'+esc(t.slice(i+3))+'</em>':'')}
@@ -1105,7 +1135,7 @@ ls.set=(k,v)=>{
  if(k==='bpLog'&&Array.isArray(v)){const q=syncQ(),prev=new Map(ls.get('bpLog',[]).map(e=>[e.id,JSON.stringify(e)]));
   v.forEach(e=>{if(!e.id)e.id=uid();if(prev.get(e.id)!==JSON.stringify(e)){q.dirty.add(e.id);q.dels.delete(e.id)}prev.delete(e.id)});
   prev.forEach((_,id)=>{if(id){q.dels.add(id);q.dirty.delete(id)}});syncSave(q);_set(k,v);syncSoon();return}
- _set(k,v);if(k==='bpPeak'||k==='bpUnits'||k==='bpPeakM'||k==='bpPeakMD'){_set('bpProfDirty',true);syncSoon()}};
+ _set(k,v);if(k==='bpPeak'||k==='bpUnits'||k==='bpPeakM'||k==='bpPeakMD'||k==='bpMob'){_set('bpProfDirty',true);syncSoon()}};
 /* give older rides an id once so they back up too */
 (()=>{const log=ls.get('bpLog',[]);if(log.some(e=>!e.id)){const q=syncQ();log.forEach(e=>{if(!e.id){e.id=uid();q.dirty.add(e.id)}});syncSave(q);_set('bpLog',log)}})();
 
@@ -1125,7 +1155,7 @@ async function syncNow(){if(!hub||!who||syncing||navigator.onLine===false){syncU
   if(up.length){const {error}=await sb.from('esd_logs').upsert(up);if(error)throw error;up.forEach(r=>q.dirty.delete(r.id))}
   if(q.dels.size){const ids=[...q.dels];const {error}=await sb.from('esd_logs').update({deleted:true,updated_at:now}).in('id',ids).eq('email',who.email);if(error)throw error;ids.forEach(id=>q.dels.delete(id))}
   syncSave(q);
-  if(ls.get('bpProfDirty',false)){const {error}=await sb.from('esd_profile').upsert({email:who.email,data:{peak:ls.get('bpPeak',null),units:ls.get('bpUnits','km'),peaks:ls.get('bpPeakM',{}),peakDates:ls.get('bpPeakMD',{}),usageOk:ls.get('bpUseOk',null),usage:ls.get('bpUseOk',null)===true?ls.get('bpUse',null):null},updated_at:now});if(error)throw error;_set('bpProfDirty',false)}
+  if(ls.get('bpProfDirty',false)){const {data:p0}=await sb.from('esd_profile').select('data').eq('email',who.email).maybeSingle();const {error}=await sb.from('esd_profile').upsert({email:who.email,data:{...((p0&&p0.data)||{}),mob:ls.get('bpMob',{}),peak:ls.get('bpPeak',null),units:ls.get('bpUnits','km'),peaks:ls.get('bpPeakM',{}),peakDates:ls.get('bpPeakMD',{}),usageOk:ls.get('bpUseOk',null),usage:ls.get('bpUseOk',null)===true?ls.get('bpUse',null):null},updated_at:now});if(error)throw error;_set('bpProfDirty',false)}
   /* pull: rides from other devices */
   const {data:rows,error}=await sb.from('esd_logs').select('id,data,deleted').eq('email',who.email).order('ride_date',{ascending:false}).limit(2000);if(error)throw error;
   const q2=syncQ(),loc=new Map(ls.get('bpLog',[]).map(e=>[e.id,e]));
@@ -1134,6 +1164,7 @@ async function syncNow(){if(!hub||!who||syncing||navigator.onLine===false){syncU
   let changed=JSON.stringify(merged)!==JSON.stringify(ls.get('bpLog',[]));if(changed)_set('bpLog',merged);
   if(!ls.get('bpProfDirty',false)){const {data:p}=await sb.from('esd_profile').select('data').eq('email',who.email).maybeSingle();
    if(p&&p.data){if(p.data.peaks&&Object.keys(p.data.peaks).length&&!Object.keys(ls.get('bpPeakM',{})||{}).length){_set('bpPeakM',p.data.peaks);_set('bpPeakMD',p.data.peakDates||{});changed=true}if(p.data.peak&&p.data.peak!==ls.get('bpPeak',null)){_set('bpPeak',p.data.peak);cur=sessions(wkIdx)[cur.key==='satf'?'sat':cur.key];changed=true}
+    if(JSON.stringify(p.data.mobCoach||null)!==JSON.stringify(ls.get('bpMobCoach',null))){_set('bpMobCoach',p.data.mobCoach||null);try{renderMove()}catch(x){}}if(p.data.mob&&!Object.keys(ls.get('bpMob',{})).length){_set('bpMob',p.data.mob)}
     if(p.data.units&&p.data.units!==units){units=p.data.units;_set('bpUnits',units);S('units').value=units;unitLbl()}}}
   if(changed){render();renderToday();fillLast()}
  }catch(e){syncing=false;syncSay('Couldn\'t back up just now. Your rides are safe on this phone and will back up next time.',true);bk('Not backed up yet. Don\'t delete the app until this says backed up.',true);return}
@@ -1143,7 +1174,7 @@ async function hubBoot(){
  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');await loadScript('../auth.js?v=esd1',{'data-mode':'member'})}catch(e){syncUI();return}
  hub=window.EMPWR;if(!hub){syncUI();return}
  const {data}=await hub.sb.auth.getSession();if(data.session)await hubWho(data.session);syncUI();if(who)syncNow()}
-async function hubWho(session){const w=await hub.whoami();if(w&&(w.staff||w.member))who={email:(session.user.email||'').toLowerCase(),member_id:w.member?String(w.member.id):null};else who=null;if(who)setOwner(who.email==='rich@empwrfast.com')}
+async function hubWho(session){const w=await hub.whoami();if(w&&(w.staff||w.member))who={email:(session.user.email||'').toLowerCase(),member_id:w.member?String(w.member.id):null,staff:!!w.staff};else who=null;try{if(document.body.dataset.tab==='move')renderMove()}catch(x){}if(who)setOwner(who.email==='rich@empwrfast.com')}
 S('syncBtn').onclick=async()=>{if(!hub){syncSay('No connection right now. Try again when you\'re online.',true);return}
  const p=hub.start();
  setTimeout(()=>{const bx=document.querySelector('#ea .bx');if(bx&&!document.getElementById('ea-close')){const b=document.createElement('button');b.id='ea-close';b.className='ln';b.textContent='Not now';b.onclick=()=>document.getElementById('ea').remove();bx.appendChild(b)}},50);
@@ -1152,6 +1183,116 @@ S('syncOut').onclick=async()=>{if(hub)await hub.sb.auth.signOut();who=null;syncU
 addEventListener('online',syncSoon);addEventListener('offline',syncUI);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&who)syncSoon()});
 syncUI();hubBoot();
+/* ===== Move tab: Release, Restore, Retrain prep + short day accessories + cool down =====
+   Self-tests built on Dana Santas's "where do you feel it" checks and Bill Hartman's test, drill, retest.
+   Test to drill map is an EMPWR coach draft: coaches confirm or change each member's results. */
+const MV_YT=id=>id?'https://youtu.be/'+id:null;
+const MV_DR={
+ dia:{n:'Diaphragm Release',d:'5 slow breaths',v:'1E_sh409ktQ'},
+ bal:{n:'90/90 Hip Lift w/ Balloon',d:'4 breaths x 2',v:'aszhaOTosxE'},
+ db:{n:'Deadbug Hollow Position w/ KB Reach',d:'6 per side',v:'p7nrsre_sXo'},
+ dbslr:{n:'Deadbug w/ KB Reach + Straight Leg Raise',d:'6 per side',v:'iYCXXymmtZo'},
+ frLat:{n:'Foam Roll Lats',d:'30 sec per side',v:'kZna7n_WL1A'},
+ latR:{n:'Lat Stretch w/ Respiration',d:'4 breaths per side',v:'8VBj-NpoLq8'},
+ latQL:{n:'Lats & QL Stretch w/ Respiration',d:'4 breaths per side',v:'UHYrEpSzC-c'},
+ wall:{n:'Mini Band Forward Wallslides',d:'8 reps',v:'Xt0-zwz4rmM'},
+ frQ:{n:'Foam Roll Quads',d:'30 sec per side',v:'r-P6UQabO0k'},
+ psoas:{n:'1/2 Kneeling Psoas/Hip Flexor Stretch',d:'4 breaths per side',v:'AysRCkGAnag'},
+ rf:{n:'1/2 Kneeling RF/Hip Flexor Stretch',d:'4 breaths per side',v:'2HJ52_sVh_g'},
+ hl1:{n:'Hip Lift, 1 Leg, Shoulders Elevated',d:'8 per side',v:'EhWyZ6Nhi5Y'},
+ frG:{n:'Foam Roll Glutes',d:'30 sec per side',v:'dqq7NiCjcO4'},
+ frAdd:{n:'Foam Roll Adductors',d:'30 sec per side',v:'JR3xEW2Pr9M'},
+ bretz:{n:'Bretzel, Hip & T-Spine',d:'4 breaths per side',v:'OgH-VIzVaS8'},
+ add:{n:'1/2 Kneeling Adductor Stretch',d:'4 breaths per side',v:'cUZQIuW4_DM'},
+ pirF:{n:'Piriformis Stretch, Floor',d:'4 breaths per side',v:'1T9BpN6GOCU'},
+ e2i:{n:'Elbow To Instep + Hip Rotator',d:'5 per side',v:'j95nEqBywvw'},
+ toe:{n:'Toe Touch To Overhead Squat Progressions',d:'5 reps',v:'tfoqEyC2NRQ'},
+ frC:{n:'Foam Roll Calves',d:'30 sec per side',v:'Z9Bzmqm8HXQ'},
+ ank:{n:'Knee To Wall Rocks',d:'10 per side, heel down',v:null},
+ lunge:{n:'Forward Lunges',d:'5 per side',v:'fgwWZ6Z5Hjw'},
+ pea:{n:'Paraspinal Release, Peanut',d:'60 sec',v:'wT-Q5kadjyc'},
+ wgs:{n:"World's Greatest Stretch + T-Spine Rotation",d:'3 per side',v:'0D81iLyt8_w'},
+ /* accessories */
+ spk:{n:'Side Plank, Kneeling + Reach',d:'6 per side',v:'1O2e_odt7nc'},
+ sbh:{n:'Stability Ball Hamstring Curl + Hip Lift',d:'8 reps',v:'HrWooKOeBA8'},
+ dyb:{n:'Dying Bug, KB Reach & Alt Leg Lowering',d:'6 per side',v:'iXgc583Tp8I'},
+ trx:{n:'TRX Serratus Fallout + Protraction',d:'8 reps',v:'r9yUkZaAD1g'},
+ band:{n:'Mini Band Lateral Walk',d:'10 steps each way',v:'Ca-Hc710x3M'},
+ hll:{n:'Hip Lift, 1 Leg w/ Leg Lower',d:'6 per side',v:'f8TRMdBRueo'}
+};
+const MV_FLAG='Skip drills for this one. Show your coach before you train it.';
+const MV_TESTS=[
+ {id:'breath',nm:'Breath Check',how:'Lie on your back, feet on a wall, hips and knees at 90. Hands on your lower ribs. Slow breath in through your nose.',
+  o:[{k:'ok',t:'My lower ribs widened out to the sides and back'},{k:'neck',t:'Mostly my neck, shoulders or upper chest',r:['dia','bal','db']},{k:'belly',t:'Only my belly moved',r:[null,'bal','db']}]},
+ {id:'reach',nm:'Overhead Reach',how:'Back flat on a wall, feet a small step out. Reach both arms up and try to touch your thumbs to the wall.',
+  o:[{k:'ok',t:'Thumbs touch, back stays flat, neck stays easy'},{k:'shrug',t:'Shoulders shrug up or my neck tightens',r:['frLat','latR','wall']},{k:'arch',t:'My back arches or ribs pop up to get there',r:[null,'latQL','db']},{k:'short',t:"Can't get my thumbs to the wall",r:['frLat','latR','wall']}]},
+ {id:'hipf',nm:'Half Kneeling Hip Check',how:'Half kneel, tuck your tail under, squeeze the back glute, then shift forward a little.',
+  o:[{k:'front',t:'Front of the hip on the down leg',r:['frQ','psoas','hl1']},{k:'quad',t:'Front of the thigh',r:['frQ','rf','hl1']},{k:'back',t:'My lower back',r:[null,'bal','db'],note:"Don't stretch this one. Breathing and core first."},{k:'ok',t:"Didn't feel much"}]},
+ {id:'rot',nm:'Seated 90/90 Switch',how:'Sit with knees bent and feet wide. Drop both knees to one side, then the other. No hands.',
+  o:[{k:'ok',t:'Both knees reach the floor easily, both ways'},{k:'back',t:"Back knee won't drop, or it pinches in the hip",r:['frG','bretz','e2i']},{k:'hands',t:'I need my hands or I lean way back',r:['frAdd','add','e2i']},{k:'side',t:'One side is much tighter',r:['frG','pirF','e2i']}]},
+ {id:'slr',nm:'Leg Raise',how:'Lie on your back, legs straight. Lift one straight leg as high as you can. Keep the other leg flat on the floor.',
+  o:[{k:'ok',t:'Past the other knee, felt the back of my thigh'},{k:'ham',t:'Stops before the other knee, felt the back of my thigh',r:['frAdd','toe','dbslr']},{k:'back',t:'Felt my lower back, or my other leg lifted',r:[null,'bal','db']},{k:'nerve',t:'Felt it behind my knee, in my calf, or tingling',flag:true}]},
+ {id:'ankle',nm:'Knee To Wall',how:"Foot a hand's width from the wall. Drive your knee to the wall with your heel down.",
+  o:[{k:'ok',t:'Knee touches, heel stays down'},{k:'calf',t:'Tight in my calf',r:['frC','ank','lunge']},{k:'heel',t:'My heel lifts',r:['frC','ank','lunge']},{k:'pinch',t:'Pinch in the front of my ankle',flag:true}]},
+ {id:'turn',nm:'Seated Turn',how:'Sit tall, feet flat, arms crossed on your chest. Turn your chest as far as you can each way. Hips stay still.',
+  o:[{k:'ok',t:'Turns well both ways, felt my mid back'},{k:'hips',t:'My hips or lower back move to get there',r:['pea','bretz','wgs']},{k:'side',t:'One side is much shorter',r:['pea','bretz','wgs']},{k:'pinch',t:'Pinch in my neck or lower back',flag:true}]}
+];
+const MV_ACC=['spk','dyb','sbh','trx','band','hll'];
+const MV_COOL=[['Easy Spin Or Walk','3 to 5 min, nose breathing, let your heart rate come down',null],['bal'],['latR'],['psoas'],['pirF'],['add'],['frC'],['frQ']];
+const MV_REGEN=[['🚶','Easy Walk','20 to 30 min later in the day. Walk the dog, no phone.'],['😮‍💨','Long Exhale Breathing','5 min lying down. In through the nose, longer slow breath out.'],['🥤','Refuel','Water and a protein-rich meal within a couple of hours.'],['😴','Sleep','Same bedtime most nights. This is where the bucket grows.']];
+const MV_R3=['Release','Restore','Retrain'];
+let mvOpen=null;
+const mobSelf=()=>ls.get('bpMob',{});
+const mobCoach=()=>ls.get('bpMobCoach',null);
+function mobRes(){const c=mobCoach(),s=mobSelf(),out={};MV_TESTS.forEach(t=>{const ck=c&&c.res&&c.res[t.id],sk=s[t.id];if(ck)out[t.id]={k:ck,by:'coach'};else if(sk)out[t.id]={k:sk,by:'self'}});return out}
+function mobPlan(){const R=mobRes(),cat=[[],[],[]],flags=[],notes=[];
+ MV_TESTS.forEach(t=>{const r=R[t.id];if(!r)return;const o=t.o.find(x=>x.k===r.k);if(!o)return;if(o.flag){flags.push(t.nm);return}if(o.note)notes.push(t.nm+': '+o.note);(o.r||[]).forEach((d,i)=>{if(d&&!cat[i].includes(d))cat[i].push(d)})});
+ return {cat:cat.map(a=>a.slice(0,2)),flags,notes,done:Object.keys(R).length}}
+function drRow(k){const d=MV_DR[k];if(!d)return '';const u=MV_YT(d.v);return '<li><div><b>'+esc(d.n)+'</b><span>'+esc(d.d)+'</span></div>'+(u?'<a class="mvVid" href="'+u+'" target="_blank" rel="noopener">▶ Demo</a>':'')+'</li>'}
+function boutMin(){try{return Math.round((cur.segs||[]).reduce((a,s)=>a+s.s,0)/60)}catch(e){return 0}}
+function renderMove(){const el=S('moveSec');if(!el)return;const P=mobPlan(),R=mobRes(),c=mobCoach(),bm=boutMin(),short=bm&&bm<36;
+ let h='<div class="lIntro"><p>Release, restore and retrain before you ride. Cool down after every bout.</p></div>';
+ /* before */
+ h+='<div class="card mvCard"><h3>Before Your Bout</h3>';
+ if(!P.done)h+='<p class="note">Take the 7 self-tests below (about 5 min). Your prep drills build from what you feel.</p>';
+ else{const any=P.cat.some(a=>a.length);
+  h+=any?P.cat.map((a,i)=>a.length?'<p class="mvCat"><span>'+(i+1)+'</span>'+MV_R3[i]+'</p><ul class="mvList">'+a.map(drRow).join('')+'</ul>':'').join(''):'<p class="note">All clear. Warm up with 5 min easy, then go.</p>';
+  if(any)h+='<p class="note mvRe">Then retest one self-test. Better? Keep it in. Same or worse? Tell your coach.</p>';
+  if(P.notes.length)h+=P.notes.map(n=>'<p class="note">'+esc(n)+'</p>').join('');
+  if(P.flags.length)h+='<p class="mvFlag">Show your coach: '+esc(P.flags.join(', '))+'</p>';
+  h+='<p class="mvBy">'+(c&&c.at?'✓ Set by your coach'+(c.by?' ('+esc(c.by.split('@')[0])+')':'')+', '+esc(new Date(c.at).toLocaleDateString())+(c.note?'<br>“'+esc(c.note)+'”':''):'From your self-tests. Your coach will check them.')+'</p>'}
+ h+='<p class="mvWarn">Pain is not a test result. If something hurts, stop and tell your coach.</p></div>';
+ /* tests */
+ h+='<div class="card mvCard"><h3>Your Self-Tests</h3><p class="note" style="margin-top:0">Do each one, then tap where you felt it. If you feel it where we want, it goes in your prep. If not, it stays out.</p><div class="mvTests">';
+ MV_TESTS.forEach((t,i)=>{const r=R[t.id],o=r&&t.o.find(x=>x.k===r.k),open=mvOpen===t.id;
+  h+='<div class="mvT'+(open?' open':'')+'"><button class="mvTh" data-t="'+t.id+'" type="button"><span class="mvN">'+(i+1)+'</span><b>'+esc(t.nm)+'</b><em>'+(o?(o.flag?'Show Coach':o.k==='ok'?'✓ Clear':'Drills Added')+(r.by==='coach'?' · Coach':''):'Not Done')+'</em></button>';
+  if(open)h+='<div class="mvTb"><p>'+esc(t.how)+'</p><p class="mvQ">Where did you feel it?</p>'+t.o.map(x=>'<button class="mvO'+(r&&r.k===x.k?' on':'')+'" data-t="'+t.id+'" data-o="'+x.k+'" type="button">'+esc(x.t)+'</button>').join('')+(o&&o.flag?'<p class="mvFlag">'+MV_FLAG+'</p>':'')+(r&&r.by==='coach'?'<p class="mvBy">Your coach set this one. Tapping a new answer only changes your own copy.</p>':'')+'</div>';
+  h+='</div>'});
+ h+='</div><p class="mvSrc">Built on Dana Santas\'s "where do you feel it" checks and Bill Hartman\'s test, drill, retest approach. EMPWR coaches set the final drills.</p></div>';
+ /* accessories */
+ h+='<div class="card mvCard"><h3>After Short Bouts</h3><p class="note" style="margin-top:0">'+(bm?'Today\'s bout is '+bm+' min. '+(short?'Short day, so add this.':'Long day, so skip this today.'):'Add this on days your bout is under 35 min.')+' 2 rounds, about 12 min.</p><ul class="mvList'+(bm&&!short?' dim':'')+'">'+MV_ACC.map(drRow).join('')+'</ul></div>';
+ /* cool down */
+ h+='<div class="card mvCard" id="mvCool"><h3>Cool Down</h3><p class="note" style="margin-top:0">After every bout. Pick 3 or 4, slow breaths, no forcing.</p><ul class="mvList">'+MV_COOL.map(x=>x.length>1?'<li><div><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div></li>':drRow(x[0])).join('')+'</ul><p class="mvCat" style="margin-top:14px">Later Today</p><div class="mvRegen">'+MV_REGEN.map(([i,n,t])=>'<div><span>'+i+'</span><p><b>'+esc(n)+'</b>'+esc(t)+'</p></div>').join('')+'</div></div>';
+ /* coach */
+ if(who&&who.staff)h+='<div class="card mvCard"><h3>Coach: Set A Member\'s Results</h3><p class="note" style="margin-top:0">Load a member by their sign-in email, run the tests with them, tap their results and save. Their prep updates next time they open the app.</p><div class="row"><input id="mvEm" type="email" placeholder="member@email.com" autocomplete="off"><button id="mvLoad" type="button">Load</button></div><div id="mvCoachBox"></div></div>';
+ el.innerHTML=h;mvWire()}
+let mvC=null;
+function mvWire(){const el=S('moveSec');
+ el.onclick=async e=>{const th=e.target.closest('.mvTh');if(th){mvOpen=mvOpen===th.dataset.t?null:th.dataset.t;renderMove();return}
+  const ob=e.target.closest('.mvO');if(ob&&!ob.closest('#mvCoachBox')){const s=mobSelf();s[ob.dataset.t]=ob.dataset.o;ls.set('bpMob',s);try{track('mobtest',ob.dataset.t+':'+ob.dataset.o)}catch(x){}const i=MV_TESTS.findIndex(t=>t.id===ob.dataset.t);mvOpen=MV_TESTS[i+1]&&!mobRes()[MV_TESTS[i+1].id]?MV_TESTS[i+1].id:null;renderMove();return}
+  const cb=e.target.closest('#mvCoachBox .mvO');if(cb&&mvC){mvC.res[cb.dataset.t]=cb.dataset.o;mvCoachDraw();return}
+  if(e.target.id==='mvLoad')mvCoachLoad();if(e.target.id==='mvSave')mvCoachSave()}}
+async function mvCoachLoad(){const em=(S('mvEm').value||'').trim().toLowerCase(),box=S('mvCoachBox');if(!em||!hub){box.innerHTML='<p class="note">Type their email first.</p>';return}
+ box.innerHTML='<p class="note">Loading...</p>';try{const {data,error}=await hub.sb.from('esd_profile').select('data').eq('email',em).maybeSingle();if(error)throw error;const d=(data&&data.data)||{};mvC={em,res:Object.assign({},d.mob||{},(d.mobCoach&&d.mobCoach.res)||{}),note:(d.mobCoach&&d.mobCoach.note)||'',self:d.mob||{},had:!!data};mvCoachDraw()}catch(x){box.innerHTML='<p class="note">Couldn\'t load that member. Check the email and that you\'re signed in as staff.</p>'}}
+function mvCoachDraw(){const box=S('mvCoachBox');if(!mvC)return;
+ box.innerHTML='<p class="note">'+esc(mvC.em)+(mvC.had?'':' (no rides yet, a profile will be made)')+'</p>'+MV_TESTS.map(t=>'<div class="mvCT"><b>'+esc(t.nm)+'</b>'+(mvC.self[t.id]?'<span class="mvBy">Self-test: '+esc((t.o.find(x=>x.k===mvC.self[t.id])||{}).t||'')+'</span>':'')+t.o.map(x=>'<button class="mvO'+(mvC.res[t.id]===x.k?' on':'')+'" data-t="'+t.id+'" data-o="'+x.k+'" type="button">'+esc(x.t)+'</button>').join('')+'</div>').join('')
+  +'<label for="mvNote">Note for them (optional)</label><input id="mvNote" type="text" maxlength="140" value="'+esc(mvC.note)+'"><button class="go" id="mvSave" type="button" style="width:100%;margin-top:10px">Save Results</button><p class="note" id="mvMsg"></p>'}
+async function mvCoachSave(){if(!mvC)return;const msg=S('mvMsg');msg.textContent='Saving...';
+ try{const sb=hub.sb,{data}=await sb.from('esd_profile').select('data').eq('email',mvC.em).maybeSingle();const d=(data&&data.data)||{};d.mobCoach={res:mvC.res,note:(S('mvNote').value||'').trim(),by:who.email,at:new Date().toISOString()};
+  const {error}=await sb.from('esd_profile').upsert({email:mvC.em,data:d,updated_at:new Date().toISOString()});if(error)throw error;msg.textContent='✓ Saved. Their prep updates next time they open the app.'}catch(x){msg.textContent='Couldn\'t save. Try again.'}}
+
+function mvGoTxt(){const P=mobPlan(),n=P.cat.reduce((a,b)=>a+b.length,0);const t=S('mvGoTxt');if(t)t.textContent=!P.done?'Take your self-tests, about 5 min':n?n+' drills, about '+Math.max(4,n)+' min':'All clear, 5 min easy warm up'}
+S('mvGo').onclick=()=>setTab('move');try{mvGoTxt()}catch(e){}
 }
 </script>
 </body>
