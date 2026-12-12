@@ -311,6 +311,45 @@ body[data-tab=train] .hero .mpill{background:transparent!important;border:1px so
 /* header: no level bar */
 .hBar,.hLvl{display:none!important}
 body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!important}body[data-tab=train] .hero .titleB{margin-bottom:14px!important}
+
+.calTop{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin:4px 0 10px}.calTop b{font-size:15px}.calLeg{display:flex;flex-direction:column;align-items:flex-end;font-size:11px;color:var(--mute);gap:1px}
+.calH,.calR{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.calH span{text-align:center;font-size:11px;font-weight:700;color:var(--mute);padding-bottom:4px}
+.calW{margin-bottom:8px}.calS{margin:4px 2px 0;font-size:12px;color:var(--mute)}.calS b{color:var(--ink)}.calW.now .calS b{color:var(--red)}
+.calD{position:relative;aspect-ratio:1/1.15;min-height:0!important;padding:4px 2px!important;border-radius:12px!important;border:1px solid transparent!important;background:transparent!important;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;font-weight:600}
+.calD .cn{font-size:12px;color:var(--mute)}.calD .ci{font-size:17px;line-height:1.1}.calD .cm{font-size:10px;color:var(--mute);font-weight:700}
+.calD.b{background:var(--card)!important;border-color:var(--line)!important}.calD.today{border-color:var(--red)!important}.calD.today .cn{color:var(--red);font-weight:800}
+.calD.sel{box-shadow:0 0 0 2px var(--red) inset}.calD.done{background:color-mix(in srgb,var(--red) 10%,var(--card))!important}.calD .ck{position:absolute;top:3px;right:5px;font-size:10px;color:var(--red);font-weight:900}.calD.miss{opacity:.55}
+.calDet{background:var(--card);border-radius:16px;padding:14px;margin-top:6px}.calDet h3{margin:2px 0 2px;font-size:18px}.cdSub{margin:0 0 6px;font-weight:700;font-size:14px}.cdFeel{margin:0 0 6px;font-size:13px}.cdChg{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--mute)}
+.calD{aspect-ratio:auto!important;height:66px;justify-content:center!important;gap:0!important}.calD .cn{position:absolute;top:4px;left:6px;font-size:11px}.calD .ci{margin-top:8px}.calW{margin-bottom:14px!important}.calS{margin-top:6px!important}
+
+/* Learn v2 */
+.learn{gap:12px!important}.lIntro h2{font:400 34px/1 'Bebas Neue',sans-serif;margin:0 0 4px}.lIntro p{margin:0;color:var(--mute);font-size:14px}
+.lPick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lTile{display:flex!important;flex-direction:column;align-items:center;gap:4px;padding:12px 4px!important;border-radius:16px!important;font-weight:700;font-size:13px}.lTile span{font-size:26px}.lTile.on{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red) inset;color:var(--red)}
+.lStage{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 18px 18px;text-align:left}
+.lArt{display:flex;justify-content:center}.lArt.big svg{width:100%;max-width:300px;height:auto}
+.lName{font:400 30px/1 'Bebas Neue',sans-serif;margin:2px 0 4px}.lAn{font-size:17px;font-weight:600;margin:0 0 12px;line-height:1.3}
+.lFacts{display:grid;gap:8px;margin-bottom:14px}.lFacts div{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px}.lFacts span{font-size:12px;color:var(--mute);font-weight:700}.lFacts b{font-size:14px}
+.lBucket{display:grid;grid-template-columns:100px 1fr;gap:12px;align-items:center}.lBucket svg{width:100px}.lBucket h3,.lRead h3{margin:0 0 4px;font-size:17px}.lBucket p{margin:0;font-size:14px;line-height:1.4}
+.lRow{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.lRow span{font-size:18px;text-align:center}.lRow p{margin:0;font-size:14px;line-height:1.35}.lRow b{display:block}
+/* line art */
+.ani .ln{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.ani .gauge{fill:none;stroke:var(--line);stroke-width:2}.ani .gfill{fill:var(--red);transform-box:fill-box;transform-origin:bottom}
+.ani .glab{font-size:11px}
+.bat .fillk{fill:var(--ink);stroke:none}.bat .cell{fill:var(--red);opacity:.12;animation:cell 5s infinite}
+.bat .c1{animation-delay:.6s}.bat .c2{animation-delay:1.2s}.bat .c3{animation-delay:1.8s}.bat .c4{animation-delay:2.4s}
+@keyframes cell{0%{opacity:.12}12%,80%{opacity:1}100%{opacity:.12}}
+.bat .pulse{fill:none;stroke:var(--red);stroke-width:2;stroke-dasharray:8 10;animation:dash 2.5s linear infinite;opacity:.6}@keyframes dash{to{stroke-dashoffset:-72}}
+.fire .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.1s ease-in-out infinite alternate, burn 5s ease-in infinite}
+.fire .f1{fill:var(--red)}.fire .f2{fill:#F4B400}.fire .log{fill:var(--ink)}
+@keyframes flick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.96,1.06) skewX(2deg)}100%{transform:scale(1.03,.95) skewX(-2deg)}}
+@keyframes burn{0%{scale:1}85%{scale:.55}100%{scale:1}}
+.fire .fuel{animation:drain 5s ease-in infinite}@keyframes drain{0%{transform:scaleY(1)}85%{transform:scaleY(.12)}100%{transform:scaleY(1)}}
+.rocket .rk{animation:launch 4s cubic-bezier(.5,0,.2,1) infinite}.rocket .thrust{fill:var(--red);transform-box:fill-box;transform-origin:top;animation:thr 4s infinite}
+@keyframes launch{0%,8%{transform:translateY(0)}22%{transform:translateY(-70px);opacity:1}24%{opacity:0}60%{transform:translateY(0);opacity:0}70%,100%{transform:translateY(0);opacity:1}}
+@keyframes thr{0%,6%{transform:scaleY(.2)}10%,22%{transform:scaleY(1.3)}26%,100%{transform:scaleY(.2)}}
+.rocket .rfuel{animation:rf 4s infinite}@keyframes rf{0%,8%{transform:scaleY(1)}22%{transform:scaleY(.08)}90%,100%{transform:scaleY(1)}}
+.bucket .bkt{transform-box:fill-box;transform-origin:50% 100%;animation:grow 5s ease-in-out infinite}.bucket .water{fill:var(--red);opacity:.85;animation:wat 5s ease-in-out infinite}.bucket .bw{fill:var(--card)}
+@keyframes grow{0%,10%{transform:scale(.78)}60%,100%{transform:scale(1.08)}}@keyframes wat{0%,10%{y:74px}60%,100%{y:52px}}
 </style>
 </head>
 <body>
@@ -440,8 +479,8 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
 
 <section class="card" id="myPlanCard" data-tab="plan" data-ord="0"></section>
 <section class="card painOnly" data-tab="plan" data-ord="1">
-  <h2>The 4 Week Plan</h2>
-  <p class="note" style="margin-top:0">Same days as your runs. Tuesday long, Friday recovery, Saturday intervals.<span class="painOnly"> Move up a week only if the morning after stays at 0 or 1.</span></p>
+  <h2>Your Calendar</h2>
+  <p class="note" style="margin-top:0">Tuesday long, Friday recovery, Saturday alternates between 🚀 sprints and 🔥 longer intervals. Tap a day to see it.<span class="painOnly"> Move up a week only if the morning after stays at 0 or 1.</span></p>
   <div class="week" id="plan"></div>
 </section>
 
@@ -468,10 +507,16 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
   </ul>
 </section>
 <section class="learn" id="learnSec" data-tab="learn">
- <div class="lIntro"><p class="eyebrow">The Three Engines</p><h2>Your Body Runs On Three Engines</h2><p>Every bout in this app trains one of them. Know which one, and you know how hard to go.</p></div>
- <div class="lEng" id="lEng"></div>
- <div class="card lCard"><p class="eyebrow">Your Heart Is A Bucket</p><p>🔋 work makes the bucket bigger, so every beat pours more. 🔥 work makes it pour harder. Bigger comes first, which is why most of your time goes into 🔋.</p></div>
- <div class="card lCard"><p class="eyebrow">Reading Your Targets</p><ul class="lList"><li><b>Watts or speed:</b> the number to hold. It comes from your own logged bouts and moves with you.</li><li><b>Cadence:</b> how fast to spin, row or step while you hold it.</li><li><b>Felt, out of 10:</b> tell the app how hard it was. Easier than planned and your next target goes up. Harder and it backs off.</li><li><b>Rough starting estimate:</b> a guess from your other machines until you log your first bout on this one. Go by feel first.</li></ul></div>
+ <div class="lIntro"><h2>Three Engines</h2><p>Every bout trains one. Tap each to see how it works.</p></div>
+ <div class="lPick" id="lPick"></div>
+ <div class="lStage" id="lStage"></div>
+ <div class="card lBucket"><div class="lArt"><svg class="ani bucket" viewBox="0 0 120 100" aria-hidden="true"><g class="bkt"><path class="bw" d="M30 40 L90 40 L84 88 L36 88 Z"/><clipPath id="bclip"><path d="M30 40 L90 40 L84 88 L36 88 Z"/></clipPath><rect class="water" clip-path="url(#bclip)" x="20" y="60" width="80" height="40"/><path class="ln" d="M30 40 L90 40 L84 88 L36 88 Z"/><path class="ln" d="M34 40 Q60 14 86 40" fill="none"/></g></svg></div><div><h3>Your Heart Is A Bucket</h3><p>🔋 bouts make the bucket bigger. 🔥 bouts make it pour harder. Bigger comes first.</p></div></div>
+ <div class="card lRead"><h3>Reading Your Targets</h3>
+  <div class="lRow"><span>⚡</span><p><b>Watts or speed</b> The number to hold. It moves with you.</p></div>
+  <div class="lRow"><span>🌀</span><p><b>Cadence</b> How fast to spin, row or step.</p></div>
+  <div class="lRow"><span>🎚️</span><p><b>Felt, out of 10</b> Easier than planned and the next target goes up. Harder and it backs off.</p></div>
+  <div class="lRow"><span>≈</span><p><b>Rough estimate</b> A guess until you log your first bout on that machine.</p></div>
+ </div>
 </section>
 </main>
 <nav class="tabbar" id="tabbar" aria-label="Sections">
@@ -497,12 +542,17 @@ S('tog').onclick=()=>{theme=theme==='dark'?'light':'dark';ls.set('bpTheme',theme
 
 const START=new Date(2026,11,1); /* Tue Dec 1 2026 = week 1 */
 const DAY=864e5;
+/* Saturdays alternate: 🚀 short sprints, then 🔥 longer intervals (2 min and 1 min reps) */
 const W=[
- {tue:60,fri:60,sat:{ph:1,on:8,off:52,reps:10}},
- {tue:75,fri:60,sat:{ph:1,on:8,off:52,reps:12}},
- {tue:90,fri:60,sat:{ph:2,on:10,off:50,reps:8}},
- {tue:60,fri:45,sat:{ph:2,on:10,off:50,reps:10}}
+ {tue:60,fri:60,sat:{t:'pow',ph:1,on:8,off:52,reps:10}},
+ {tue:75,fri:60,sat:{t:'fire',on:120,off:120,reps:4}},
+ {tue:90,fri:60,sat:{t:'pow',ph:2,on:10,off:50,reps:8}},
+ {tue:60,fri:45,sat:{t:'fire',on:60,off:60,reps:6}}
 ];
+const satMin=x=>Math.round(15+x.sat.reps*(x.sat.on+x.sat.off)/60);
+const satName=x=>x.sat.t==='fire'?'Long Intervals':'Power Intervals';
+const satSub=x=>x.sat.t==='fire'?x.sat.reps+' x '+(x.sat.on/60)+' min hard / '+(x.sat.off/60)+' min easy':'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy';
+const satIc=x=>x.sat.t==='fire'?'🔥':'🚀';
 const peakW=()=>ls.get('bpPeak',null);let prevCur=null;
 const tgtW=()=>{const p=peakW();return p?Math.round(p*.8/5)*5:null};
 const peakFor=m=>{const P=ls.get('bpPeakM',{})||{};return P[m]||(m==='bike'?peakW():null)};
@@ -513,7 +563,9 @@ function peakDue(m){if(SPDT.has(m))return false;if(!peakFor(m))return true;const
 function sessions(w){const x=W[w];const tg=tgtW();return{
  tue:{key:'tue',name:'Long Ride',sub:x.tue+' min Zone 2',steps:['Easy the whole way. Nose breathing or full sentences','Note the watts at that effort, that is your Zone 2 number','Your Tuesday long bout'],segs:[{n:'Zone 2',s:x.tue*60,t:'easy'}]},
  fri:{key:'fri',name:'Recovery Spin',sub:x.fri+' min very easy',steps:['Easier than Tuesday. Legs just turning','Flush, not training','Your Friday recovery bout'],segs:[{n:'Recovery',s:x.fri*60,t:'easy'}]},
- sat:{key:'sat',name:'Power Intervals',sub:'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log max watts and reps that hit target','Want 🔥 instead? Pick any Fire bout. Long day (no Brody)? Tick the hour box under Pick Your Modality'],
+ sat:x.sat.t==='fire'?{key:'satf',name:'Long Intervals',sub:satSub(x),steps:['Warm up 10 min, building to steady','Then '+x.sat.reps+' reps: '+(x.sat.on/60)+' min hard at 7 to 8 out of 10, '+(x.sat.off/60)+' min easy spin','Hold the same watts on every rep. If the last rep drops off, start a little easier next time','Cool down 5 min','Long day (no Brody)? Tick the hour box under Pick Your Modality'],
+  segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});if(i<x.sat.reps)a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
+ :{key:'sat',name:'Power Intervals',sub:satSub(x),steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log top speed and reps that hit target','Want 🔥 instead? Pick any Fire bout. Long day (no Brody)? Tick the hour box under Pick Your Modality'],
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
 }}
 /* Run Swap: Nike Run Club run types done on a machine. Match time and effort (1 to 10), not distance. */
@@ -593,7 +645,7 @@ function swapSessionRS(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm 
   o={sub:'20 min of surges, 15 sec to 2 min',steps:['Warm up 8 min','Surges at 8 out of 10, cruise at 5 out of 10 between','The timer calls each surge','Cool down 5 min'],segs:a}}
  return {key:'rs_'+type+'_'+m,type,mach:m,du:duOf(m),name:RS_NAME[type]+' · '+M.n,...o}}
 const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-let wkIdx=Math.max(0,Math.min(3,Math.floor((t0-START)/(7*DAY))));
+const wkAbs=Math.max(0,Math.floor((t0-START)/(7*DAY)));let wkIdx=wkAbs%4;const blockNo=Math.floor(wkAbs/4)+1,blockStart=new Date(START.getTime()+(blockNo-1)*28*DAY);
 const dow=t0.getDay();
 const todayKey=dow===2?'tue':dow===5?'fri':dow===6?'sat':null;
 let cur=sessions(wkIdx)[todayKey||'sat'];
@@ -628,7 +680,7 @@ function effLine(k,m){const s=sysOf(k),S0=SYS[s],R=rangeOf(s,m||'bike');if(s==='
 /* bout picker: big tappable list above the timer, grouped by Battery / Fire / Power */
 let pTab=null;
 function pickItems(){return [...S('pick').querySelectorAll('option')].map(o=>{const v=o.value,m=ls.get('bpMach','bike');let s,nm,sub,wk=!v.startsWith('rs:');
- if(wk){const x=sessions(wkIdx)[v];s=sysOf(v);nm='Week '+(wkIdx+1)+' · '+x.name;sub=x.sub+' · Echo Bike plan'}else{const t=v.slice(3),x=swapSession(t,m);s=sysOf(x.key);nm=x.name.replace(/ · .*$/,'');sub=x.sub}
+ if(wk){const x=sessions(wkIdx)[v];s=sysOf(x.key);nm='Week '+(wkIdx+1)+' · '+x.name;sub=x.sub+' · Echo Bike plan'}else{const t=v.slice(3),x=swapSession(t,m);s=sysOf(x.key);nm=x.name.replace(/ · .*$/,'');sub=x.sub}
  return {v,s,nm,sub,wk}})}
 function renderPicker(){const m=ls.get('bpMach','bike');document.body.dataset.mach=m;if(S('hrType'))S('hrType').textContent={bike:'Indoor Cycle',berg:'Indoor Cycle',run:'Indoor Run',curve:'Indoor Run',road:'Outdoor Run',row:'Rower',ski:'Other',versa:'Other'}[m]||'the closest workout';S('mPillTxt').textContent=MACH[m]?MACH[m].n:'Echo Bike';if(!pTab)pTab=ls.get('bpPlan',null)?'plan':cur.mach?sysOf(cur.key):'week';
  S('mchips').innerHTML=Object.entries(MACHN).map(([k,n])=>'<button data-m="'+k+'" class="'+(k===m?'on':'')+'">'+n+'</button>').join('');
@@ -688,13 +740,13 @@ function lastLine(k){const l=lastOf(k);if(!l)return '<p class="last">First time 
 function tgtLine(k){if(k!=='sat')return '';const tg=tgtW(),l=lastOf('sat');
  if(spdTarget('bike'))return '';
  return '<span class="tgt">'+(tg?'Target every rep: '+tg+' W (80% of '+peakW()+' W peak)':'Target: 7 out of 10'+(l&&l.maxw!=null?'. Last best '+l.maxw+' W':''))+'</span>'}
-function renderToday(){const s=sessions(wkIdx),k=cur.key,m=cur.mach||ls.get('bpMach','bike'),sy=sysOf(k),isToday=!cur.mach&&k===todayKey;
+function renderToday(){const s=sessions(wkIdx),k=cur.key,m=cur.mach||ls.get('bpMach','bike'),sy=sysOf(k),isToday=!cur.mach&&(k===todayKey||(todayKey==='sat'&&k==='satf'));
  const nm=String(cur.name||'').replace(/ · .*$/,'');
  S('today').innerHTML='<span class="tag">'+(isToday?'Today · Week '+(wkIdx+1):SYS[sy].ic+' '+SYS[sy].nm+' Bout')+'</span><h2 style="margin:4px 0">'+esc(nm)+'</h2><p style="margin:0 0 8px;font-weight:700">'+esc(cur.sub||'')+'</p>'+effLine(k,m)
   +(cur.steps&&cur.steps.length?'<details class="how"><summary>How It Works</summary><ol>'+cur.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>':'')+tgtLine(k)+lastLine(k)
   +'<button class="go startBig" id="goToday">Start Bout</button>';
  S('goToday').onclick=()=>{document.body.classList.add('armed');S('start').click();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),60)};
- setTimeout(renderPicker,0);S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(k===cur.key?' selected':'')+'>'+SYS[sysOf(k)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="Methods">'+JJ_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
+ setTimeout(renderPicker,0);S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(s[k].key===cur.key?' selected':'')+'>'+SYS[sysOf(s[k].key)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="Methods">'+JJ_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
 S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
 S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSession(cur.type,S('mach').value);load()}};
 
@@ -790,7 +842,7 @@ function sinceShow(f){const el=S('sinceL'),put=()=>{el.textContent=sinceList[sin
 S('sinceCard').onclick=()=>{if(sinceList.length>1){sinceI=(sinceI+1)%sinceList.length;sinceShow(true);track('since_tap')}};
 /* finish screen */
 function nextBout(k){const PL=ls.get('bpPlan',null);if(PL&&PL.core&&PL.core.length){const t=k.replace(/^rs_/,'').replace(/_[a-z]+$/,'');let ix=PL.core.findIndex(v=>v.slice(3)===t);const v=PL.core[(ix+1)%PL.core.length];return {v,nm:planName(v)}}
- const ord=['tue','fri','sat'],j=ord.indexOf(k);const v=ord[(j+1)%3];const x=sessions(wkIdx)[v];return x?{v,nm:SYS[sysOf(v)].ic+' '+x.name}:null}
+ const ord=['tue','fri','sat'],j=ord.indexOf(k==='satf'?'sat':k);const v=ord[(j+1)%3];const x=sessions(wkIdx)[v];return x?{v,nm:SYS[sysOf(x.key)].ic+' '+x.name}:null}
 function boom(){const c=S('confetti'),cols=['#E0483B','#111827','#F4B400','#9CA3AF','#E0483B'];c.innerHTML=Array.from({length:44},(_,k)=>'<i style="left:'+Math.round(Math.random()*100)+'%;background:'+cols[k%cols.length]+';animation-delay:'+(Math.random()*.35).toFixed(2)+'s;transform:rotate('+Math.round(Math.random()*180)+'deg)"></i>').join('');if(navigator.vibrate)try{navigator.vibrate([20,40,30])}catch(x){}setTimeout(()=>c.innerHTML='',2400)}
 function openDone(e){const log=ls.get('bpLog',[]),s=sysOf(e.k),md=boutVal(e,s,'w')!=null?'w':'sp',v=boutVal(e,s,md);
  const prev=log.filter(x=>x.id!==e.id&&sysOf(x.k)===s&&(x.m||'bike')===(e.m||'bike')&&boutVal(x,s,md)!=null);const best=prev.length?Math.max(...prev.map(x=>boutVal(x,s,md))):null;
@@ -847,9 +899,19 @@ function renderHero(){const L=S('hLogo');if(L&&!L.firstChild){const sv=document.
 /* Learn tab */
 const FEEL={battery:'3 to 5 out of 10. You could hold a conversation.',fire:'7 to 8 out of 10. Short answers only.',power:'All out, but only for a few seconds. Full easy rest after.'};
 const ENG={battery:'The Battery',fire:'The Campfire',power:'The Rocket'};
-function renderLearn(){S('lEng').innerHTML=['battery','fire','power'].map(s=>{const W=WHY[s];return '<article class="lE lE-'+s+'" id="learn-'+s+'"><div class="lTop"><span class="lIc">'+SYS[s].ic+'</span><div><p class="eyebrow">'+ENG[s]+'</p><h3>'+SYS[s].nm+'</h3></div></div><p class="lDef">'+DEF[s]+'</p><p class="lK">'+W.k+'</p><ul class="lList">'+W.b.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="lFeel"><b>How it should feel</b>'+FEEL[s]+'</div><button class="go lGo" data-go="'+s+'" type="button">See '+SYS[s].nm+' Bouts</button></article>'}).join('')}
+const ART={
+ battery:'<svg class="ani bat" viewBox="0 0 220 120" aria-hidden="true"><rect class="ln" x="30" y="30" width="150" height="62" rx="12"/><rect class="ln fillk" x="180" y="50" width="10" height="22" rx="3"/>'+[0,1,2,3,4].map(i=>'<rect class="cell c'+i+'" x="'+(40+i*27)+'" y="40" width="22" height="42" rx="4"/>').join('')+'<path class="pulse" d="M20 106 H200" /></svg>',
+ fire:'<svg class="ani fire" viewBox="0 0 220 120" aria-hidden="true"><g class="flame"><path class="f1" d="M110 18 C128 42 140 54 136 74 C133 90 122 98 110 98 C98 98 87 90 84 74 C81 56 96 48 110 18 Z"/><path class="f2" d="M110 50 C120 62 124 70 122 80 C120 89 115 93 110 93 C105 93 100 89 98 80 C96 70 102 62 110 50 Z"/></g><rect class="log" x="70" y="96" width="80" height="10" rx="5" transform="rotate(-10 110 101)"/><rect class="log" x="70" y="96" width="80" height="10" rx="5" transform="rotate(10 110 101)"/><rect class="gauge" x="160" y="30" width="12" height="70" rx="6"/><rect class="gfill fuel" x="160" y="30" width="12" height="70" rx="6"/></svg>',
+ power:'<svg class="ani rocket" viewBox="0 0 220 120" aria-hidden="true"><g class="rk"><path class="ln body" d="M110 14 C122 26 126 44 124 66 L96 66 C94 44 98 26 110 14 Z"/><circle class="ln" cx="110" cy="40" r="6"/><path class="ln" d="M96 56 L86 72 L96 68 M124 56 L134 72 L124 68"/><path class="thrust" d="M100 70 L110 96 L120 70 Z"/></g><rect class="gauge" x="160" y="30" width="12" height="70" rx="6"/><rect class="gfill rfuel" x="160" y="30" width="12" height="70" rx="6"/><text class="glab" x="166" y="114" text-anchor="middle">🔋</text></svg>'};
+const LTX={battery:{an:'Runs all day and refills the other two.',feel:'3 to 5 out of 10. You can talk.',len:'20 to 90 min, steady',build:'Your engine and recovery between hard efforts'},
+ fire:{an:'Burns hot, but eats through its wood fast.',feel:'7 to 8 out of 10. Short answers only.',len:'30 sec to 4 min reps, with rest',build:'How long you can push before slowing down'},
+ power:{an:'Blasts for a few seconds, then needs a refill.',feel:'All out, but only for a few seconds.',len:'6 to 15 sec reps, full rest',build:'Speed and punch. First step, jump, shot'}};
+let lSel='battery';
+function renderLearn(){S('lPick').innerHTML=['battery','fire','power'].map(k=>'<button class="lTile'+(k===lSel?' on':'')+'" data-ls="'+k+'" type="button"><span>'+SYS[k].ic+'</span>'+SYS[k].nm+'</button>').join('');
+ const T=LTX[lSel];S('lStage').innerHTML='<div class="lArt big">'+ART[lSel]+'</div><h3 class="lName">'+ENG[lSel]+'</h3><p class="lAn">'+T.an+'</p><div class="lFacts"><div><span>Feels like</span><b>'+T.feel+'</b></div><div><span>How long</span><b>'+T.len+'</b></div><div><span>Builds</span><b>'+T.build+'</b></div></div><button class="go lGo" data-go="'+lSel+'" type="button">See '+SYS[lSel].nm+' Bouts</button>'}
+S('lPick').onclick=e=>{const b=e.target.closest('[data-ls]');if(!b)return;lSel=b.dataset.ls;renderLearn()};
 renderLearn();
-document.addEventListener('click',e=>{const l=e.target.closest('[data-learn]');if(l){setTab('learn');setTimeout(()=>{const el=S('learn-'+l.dataset.learn);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60);try{track('learn_open',l.dataset.learn)}catch(x){}return}
+document.addEventListener('click',e=>{const l=e.target.closest('[data-learn]');if(l){lSel=l.dataset.learn;renderLearn();setTab('learn');try{track('learn_open',l.dataset.learn)}catch(x){}return}
  const g=e.target.closest('[data-go]');if(g){pTab=g.dataset.go;renderPicker();setTab('train');setTimeout(()=>S('pickCard').scrollIntoView({behavior:'smooth',block:'start'}),60)}});
 
 /* sprints: short on-off reps. Watts and averages are unreadable, so the target is top speed.
@@ -857,6 +919,27 @@ document.addEventListener('click',e=>{const l=e.target.closest('[data-learn]');i
 function isSprint(){const w=(cur.segs||[]).filter(x=>x.t==='work');return sysOf(cur.key)==='power'&&w.length>1&&Math.max(...w.map(x=>x.s))<20}
 function topSpd(m){const cut=Date.now()-60*864e5,L=ls.get('bpLog',[]).filter(e=>(e.m||'bike')===m&&e.tops!=null&&new Date(e.d+'T12:00').getTime()>=cut);return L.length?Math.max(...L.map(e=>e.tops)):null}
 function spdTarget(m){if(m!=='bike')return null;const t=topSpd(m);if(!t)return null;const v=t*Math.cbrt(.8),x=units==='mi'?v/1.609344:v,tx=units==='mi'?t/1.609344:t,u=units==='mi'?' mph':' km/h';return {txt:(Math.round(x*2)/2)+u,top:(Math.round(tx*10)/10)+u}}
+
+/* Plan as a calendar: the current 4 week block, tap a day to see the bout */
+let calSel=null;
+function calDays(){const out=[];for(let w=0;w<4;w++){const x=W[w],sx=sessions(w);for(let d=0;d<7;d++){const dt=new Date(blockStart.getTime()+(w*7+d)*DAY),dw=dt.getDay(),k=dw===2?'tue':dw===5?'fri':dw===6?'sat':null;out.push({w,dt,k,x,ses:k?sx[k]:null,min:k==='tue'?x.tue:k==='fri'?x.fri:k==='sat'?satMin(x):0,ic:k==='sat'?satIc(x):k?'🔋':''})}}return out}
+function calHTML(){const days=calDays(),log=ls.get('bpLog',[]),done=new Set(log.map(e=>e.d)),iso=d=>d.toISOString().slice(0,10),tiso=iso(t0);
+ const wkMin=w=>W[w].tue+W[w].fri+satMin(W[w]);const fmtD=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ const hdr=['Tue','Wed','Thu','Fri','Sat','Sun','Mon'];
+ let h='<div class="calTop"><div><p class="eyebrow" style="margin:0">Block '+blockNo+'</p><b>'+fmtD(blockStart)+' to '+fmtD(new Date(blockStart.getTime()+27*DAY))+'</b></div><div class="calLeg"><span>🔋 Long / Recovery</span><span>🚀 Sprints</span><span>🔥 Intervals</span></div></div><div class="cal"><div class="calH">'+hdr.map(x=>'<span>'+x+'</span>').join('')+'</div>';
+ for(let w=0;w<4;w++){const t=wkMin(w),pt=w?wkMin(w-1):0;h+='<div class="calW'+(w===wkIdx?' now':'')+'"><div class="calR">';
+  for(let d=0;d<7;d++){const c=days[w*7+d],id=iso(c.dt),isT=id===tiso,dn=c.k&&done.has(id),past=c.dt<t0;
+   h+='<button class="calD'+(c.k?' b':'')+(isT?' today':'')+(dn?' done':'')+(past&&c.k&&!dn?' miss':'')+(calSel===id?' sel':'')+'" data-d="'+id+'" data-i="'+(w*7+d)+'" type="button"><span class="cn">'+c.dt.getDate()+'</span>'+(c.k?'<span class="ci">'+c.ic+'</span><span class="cm">'+c.min+'′</span>':'')+(dn?'<span class="ck">✓</span>':'')+'</button>'}
+  h+='</div><p class="calS"><b>Week '+(w+1)+'</b>'+(w===3?' · lighter':'')+' · '+t+' min'+(w?' · '+(t>pt?'↑ '+(t-pt):'↓ '+(pt-t))+' min vs week '+w:'')+'</p></div>'}
+ h+='</div><div class="calDet" id="calDet"></div>';return h}
+function calDetail(i){const c=calDays()[i],el=S('calDet');if(!c||!c.k){el.innerHTML='<p class="note" style="margin:0">Rest day. Lift, walk the dog, sleep well.</p>';return}
+ const x=c.x,k=c.k,prev=c.w?W[c.w-1]:null,sx=c.ses;let chg='';
+ if(prev){if(k==='sat'){chg=x.sat.t!==prev.sat.t?(x.sat.t==='fire'?'Switches to longer intervals this week':'Back to short sprints this week'):(x.sat.reps!==prev.sat.reps?(x.sat.reps>prev.sat.reps?'↑ ':'↓ ')+Math.abs(x.sat.reps-prev.sat.reps)+' reps vs last week':'Same as last week')}else{const d=x[k]-prev[k];chg=d?(d>0?'↑ ':'↓ ')+Math.abs(d)+' min vs last week':'Same as last week'}}
+ const feel=k==='tue'?'4 to 5 out of 10. Full sentences the whole way.':k==='fri'?'2 to 3 out of 10. Legs just turning.':x.sat.t==='fire'?'7 to 8 out of 10. Hold the same watts every rep.':'Fast and short. Full easy spin between.';
+ el.innerHTML='<p class="eyebrow" style="margin:0">'+c.dt.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</p><h3>'+c.ic+' '+sx.name+'</h3><p class="cdSub">'+sx.sub+' · '+c.min+' min</p><p class="cdFeel">'+feel+'</p>'+(chg?'<p class="cdChg">'+chg+'</p>':'')+'<button class="go" id="calGo" type="button" style="width:100%">Line It Up</button>';
+ S('calGo').onclick=()=>{cur=sessions(c.w)[k];load();pTab='week';renderPicker();setTab('train');setTimeout(()=>S('today').scrollIntoView({behavior:'smooth',block:'start'}),120)}}
+function calWire(){const cal=S('plan');cal.onclick=e=>{const b=e.target.closest('.calD');if(!b)return;calSel=b.dataset.d;cal.querySelectorAll('.calD').forEach(x=>x.classList.toggle('sel',x===b));calDetail(+b.dataset.i)};
+ const tI=calDays().findIndex(c=>c.dt.getTime()>=t0.getTime()&&c.k);if(tI>=0){calSel=calDays()[tI].dt.toISOString().slice(0,10);const b=cal.querySelector('[data-i="'+tI+'"]');if(b)b.classList.add('sel');calDetail(tI)}}
 function finish(){try{track('finish',cur.key)}catch(e){}document.body.classList.remove('armed');clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();focusOff();qFill();
  if(S('f_time').value==='')S('f_time').value=mss((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>{logOpen(true);S('logCard').scrollIntoView({behavior:'smooth',block:'start'})},700)}
@@ -941,7 +1024,7 @@ function chart(){const s=S('chart');const W2=s.clientWidth,H=s.clientHeight;if(!
  S('trend').textContent=pts.length>1?(lbl+': first '+v[0]+', latest '+v[v.length-1]+' ('+(v[v.length-1]>=v[0]?'+':'')+Math.round((v[v.length-1]-v[0])*10)/10+'). Best '+mx+'.'):(lbl+': '+v[0]+'. One more session to see a trend.')}
 const ro=new ResizeObserver(chart);ro.observe(S('fig'));
 
-function render(){try{renderRanges();renderCps();renderSince();renderRing();renderMyPlan();renderHero()}catch(e){}const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power'};
+function render(){try{renderRanges();renderCps();renderSince();renderRing();renderMyPlan();renderHero()}catch(e){}const log=ls.get('bpLog',[]);const nm={tue:'Long',fri:'Recovery',sat:'Power',satf:'Intervals'};
  S('hist').innerHTML=log.length?log.map((e,k)=>{const bits=[e.time!=null?mss(e.time)+' min':'',e.ql&&e.ql.length?e.ql.map(x=>x.p.replace('Rep ','R')+' '+[x.a,x.b].filter(v=>v!=null).join('/')).join(', '):'',e.dist!=null?e.dist+' '+(e.du||'km'):'',e.spd!=null?e.spd+' km/h':'',e.avgw!=null?e.avgw+' W avg':'',e.maxw!=null?e.maxw+' W max':'',e.cal!=null?e.cal+' cal':'',e.rpm!=null?e.rpm+' '+(e.m==='row'?'spm':e.m==='versa'?'steps/min':'rpm'):'',e.hr!=null?e.hr+' bpm':'',e.reps!=null?e.reps+' reps':''].filter(Boolean).join(' · ');
   return '<li><span><b>'+esc(new Date(e.d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))+'</b> · '+(SYS[sysOf(e.k)]?SYS[sysOf(e.k)].ic+' ':'')+esc(nm[e.k]?(e.w?'Week '+e.w+' ':'')+nm[e.k]:String(e.nm||'Bout').replace(/ · .*$/,''))+'<br><span class="note">'+esc(bits||'no numbers')+(owner&&e.p!=null?' · pain '+esc(e.p):'')+(!owner||e.am==null?'':' · morning '+esc(e.am))+((owner&&e.rp!=null)||e.en?' · '+(owner&&e.rp!=null?'before '+esc(e.rp)+(e.en?', ':''):'')+(e.en?'energy '+['','low','ok','good'][e.en]:''):'')+'</span>'+(e.note?'<br><span class="note"><i>'+esc(e.note)+'</i></span>':'')+'</span><span class="row" style="flex:none;gap:6px">'+(owner&&e.am==null?'<select class="sm" data-am="'+k+'" aria-label="Morning pain"><option value="">AM?</option>'+opts+'</select>':'')+'<button class="sm" data-x="'+k+'" aria-label="Delete">✕</button></span></li>'}).join(''):'<li class="note">Nothing logged yet.</li>';
  const cut=t0-14*DAY,recent=log.filter(e=>new Date(e.d+'T12:00').getTime()>=cut);
@@ -957,15 +1040,8 @@ function render(){try{renderRanges();renderCps();renderSince();renderRing();rend
  S('testExit').onclick=testOff;S('testSave').onclick=()=>{const v=+S('testPeak').value;if(v>0){setPeak(ls.get('bpMach','bike'),v);testOff();render();renderToday()}};
  if(S('peakLater'))S('peakLater').onclick=()=>{ls.set('bpPeakLater',new Date().toISOString().slice(0,10));S('gate').hidden=true};
  askPeak();
- if(S('peakSave'))S('peakSave').onclick=()=>{const v=+S('peakIn').value;if(v>0){ls.set('bpPeak',v);cur=sessions(wkIdx)[cur.key];render();renderToday()}};
- S('plan').innerHTML=(()=>{const tg=tgtW(),mins=x=>x.tue+x.fri+10+x.sat.reps+5,hm=n=>Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m';
-  const ch=(j,k)=>{if(!j)return '';const a=W[j-1],b=W[j];if(k==='sat'){const A=a.sat,B=b.sat;if(B.ph!==A.ph)return '<i class="chg up">↑ New phase: '+B.on+' sec reps</i>';const d=B.reps-A.reps;return d>0?'<i class="chg up">↑ '+d+' reps</i>':d<0?'<i class="chg dn">↓ '+(-d)+' reps</i>':'<i class="chg">Same</i>'}const d=b[k]-a[k],pc=Math.round(Math.abs(d)/a[k]*100);return d>0?'<i class="chg up">↑ '+d+' min (+'+pc+'%)</i>':d<0?'<i class="chg dn">↓ '+(-d)+' min (−'+pc+'%)</i>':'<i class="chg">Same</i>'};
-  const row=(ic,day,nm,sub,eff,c)=>'<div class="wrow"><span class="wic">'+ic+'</span><div class="wtx"><p class="wnm"><b>'+day+'</b> '+nm+'</p><p class="wsub">'+sub+'</p><p class="weff">'+eff+'</p></div>'+c+'</div>';
-  return '<div class="wlegend"><p>🔋 <b>Long Ride</b> makes the bucket bigger. 4 to 5 out of 10, full sentences.</p><p>🔋 <b>Recovery Spin</b> flushes the legs. 2 to 3 out of 10, easier than Tuesday.</p><p>🚀 <b>Power Intervals</b> keep the rocket sharp. Short, hard, full easy spin between.</p></div>'+W.map((x,j)=>{const t=mins(x),pt=j?mins(W[j-1]):0,d=j?Math.round((t-pt)/pt*100):0;
-   return '<details class="wk'+(j===wkIdx?' now':'')+'"'+(j===wkIdx?' open':'')+'><summary><span class="wh">Week '+(j+1)+(j===wkIdx?' <em>This Week</em>':'')+(j===3?' <em class="lt">Lighter</em>':'')+'</span><span class="wtg"></span><span class="wdays"><b>Tue</b> 🔋 <b>Fri</b> 🔋 <b>Sat</b> 🚀</span><span class="wt">3 bouts</span><span class="wdelta"><b>'+t+' min total</b> · '+(j?(t>pt?'↑ '+(t-pt)+' min vs Week '+j+' (+'+d+'%)':t<pt?'↓ '+(pt-t)+' min vs Week '+j+' (−'+Math.abs(d)+'%)':'Same as Week '+j):'Starting point')+'</span></summary>'
-   +row('🔋','Tue','Long Ride',x.tue+' min Zone 2','4 to 5 out of 10. Full sentences the whole way.',ch(j,'tue'))
-   +row('🔋','Fri','Recovery Spin',x.fri+' min very easy','2 to 3 out of 10. Legs just turning.',ch(j,'fri'))
-   +row('🚀','Sat','Power Intervals','Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy',(tg?'Every hard rep at '+tg+' W (80% of peak).':'Hard reps at 7 out of 10.')+' '+(x.sat.reps*x.sat.on)+' sec of total hard work.',ch(j,'sat'))+'</details>'}).join('')})();
+ if(S('peakSave'))S('peakSave').onclick=()=>{const v=+S('peakIn').value;if(v>0){ls.set('bpPeak',v);cur=sessions(wkIdx)[cur.key==='satf'?'sat':cur.key];render();renderToday()}};
+ S('plan').innerHTML=calHTML();calWire();
  chart()}
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
 S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
@@ -1051,7 +1127,7 @@ async function syncNow(){if(!hub||!who||syncing||navigator.onLine===false){syncU
   const merged=[...loc.values()].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   let changed=JSON.stringify(merged)!==JSON.stringify(ls.get('bpLog',[]));if(changed)_set('bpLog',merged);
   if(!ls.get('bpProfDirty',false)){const {data:p}=await sb.from('esd_profile').select('data').eq('email',who.email).maybeSingle();
-   if(p&&p.data){if(p.data.peaks&&Object.keys(p.data.peaks).length&&!Object.keys(ls.get('bpPeakM',{})||{}).length){_set('bpPeakM',p.data.peaks);_set('bpPeakMD',p.data.peakDates||{});changed=true}if(p.data.peak&&p.data.peak!==ls.get('bpPeak',null)){_set('bpPeak',p.data.peak);cur=sessions(wkIdx)[cur.key];changed=true}
+   if(p&&p.data){if(p.data.peaks&&Object.keys(p.data.peaks).length&&!Object.keys(ls.get('bpPeakM',{})||{}).length){_set('bpPeakM',p.data.peaks);_set('bpPeakMD',p.data.peakDates||{});changed=true}if(p.data.peak&&p.data.peak!==ls.get('bpPeak',null)){_set('bpPeak',p.data.peak);cur=sessions(wkIdx)[cur.key==='satf'?'sat':cur.key];changed=true}
     if(p.data.units&&p.data.units!==units){units=p.data.units;_set('bpUnits',units);S('units').value=units;unitLbl()}}}
   if(changed){render();renderToday();fillLast()}
  }catch(e){syncing=false;syncSay('Couldn\'t back up just now. Your rides are safe on this phone and will back up next time.',true);bk('Not backed up yet. Don\'t delete the app until this says backed up.',true);return}
