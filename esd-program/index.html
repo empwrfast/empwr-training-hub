@@ -350,6 +350,7 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
 .rocket .rfuel{animation:rf 4s infinite}@keyframes rf{0%,8%{transform:scaleY(1)}22%{transform:scaleY(.08)}90%,100%{transform:scaleY(1)}}
 .bucket .bkt{transform-box:fill-box;transform-origin:50% 100%;animation:grow 5s ease-in-out infinite}.bucket .water{fill:var(--red);opacity:.85;animation:wat 5s ease-in-out infinite}.bucket .bw{fill:var(--card)}
 @keyframes grow{0%,10%{transform:scale(.78)}60%,100%{transform:scale(1.08)}}@keyframes wat{0%,10%{y:74px}60%,100%{y:52px}}
+.seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.seg .sl{font-size:13px;font-weight:700;opacity:.7;margin-right:2px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.35));background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;width:auto;min-height:0}.seg button.on{background:var(--red,#E0483B);border-color:var(--red,#E0483B);color:#fff}
 </style>
 </head>
 <body>
@@ -480,7 +481,8 @@ body[data-tab=train] .hero .hBar,body[data-tab=train] .hero .hLvl{display:none!i
 <section class="card" id="myPlanCard" data-tab="plan" data-ord="0"></section>
 <section class="card painOnly" data-tab="plan" data-ord="1">
   <h2>Your Calendar</h2>
-  <p class="note" style="margin-top:0">Tuesday long, Friday recovery, Saturday alternates between 🚀 sprints and 🔥 longer intervals. Tap a day to see it.<span class="painOnly"> Move up a week only if the morning after stays at 0 or 1.</span></p>
+  <p class="note" style="margin-top:0">Three rides a week: 🔋 long ride Tuesday, 🔋 recovery ride Friday, and one hard day that alternates: 🔥 long intervals on Saturday, or 🚀 short bursts on your burst day. Tap a day to see it.<span class="painOnly"> Move up a week only if the morning after stays at 0 or 1.</span></p>
+  <div class="seg" id="burstSel" style="margin:4px 0 12px"><span class="sl">Burst day</span><button data-b="wed">Wednesday</button><button data-b="sat">Saturday</button></div>
   <div class="week" id="plan"></div>
 </section>
 
@@ -550,9 +552,11 @@ const W=[
  {tue:60,fri:45,sat:{t:'fire',on:60,off:60,reps:6}}
 ];
 const satMin=x=>Math.round(15+x.sat.reps*(x.sat.on+x.sat.off)/60);
-const satName=x=>x.sat.t==='fire'?'Long Intervals':'Power Intervals';
+const satName=x=>x.sat.t==='fire'?'Long Intervals':'Short Bursts';
 const satSub=x=>x.sat.t==='fire'?x.sat.reps+' x '+(x.sat.on/60)+' min hard / '+(x.sat.off/60)+' min easy':'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy';
 const satIc=x=>x.sat.t==='fire'?'🔥':'🚀';
+const burstDay=()=>ls.get('bpBurst','wed');
+const intDow=x=>x.sat.t==='fire'?6:(burstDay()==='sat'?6:3);
 const peakW=()=>ls.get('bpPeak',null);let prevCur=null;
 const tgtW=()=>{const p=peakW();return p?Math.round(p*.8/5)*5:null};
 const peakFor=m=>{const P=ls.get('bpPeakM',{})||{};return P[m]||(m==='bike'?peakW():null)};
@@ -565,7 +569,7 @@ function sessions(w){const x=W[w];const tg=tgtW();return{
  fri:{key:'fri',name:'Recovery Spin',sub:x.fri+' min very easy',steps:['Easier than Tuesday. Legs just turning','Flush, not training','Your Friday recovery bout'],segs:[{n:'Recovery',s:x.fri*60,t:'easy'}]},
  sat:x.sat.t==='fire'?{key:'satf',name:'Long Intervals',sub:satSub(x),steps:['Warm up 10 min, building to steady','Then '+x.sat.reps+' reps: '+(x.sat.on/60)+' min hard at 7 to 8 out of 10, '+(x.sat.off/60)+' min easy spin','Hold the same watts on every rep. If the last rep drops off, start a little easier next time','Cool down 5 min','Long day (no Brody)? Tick the hour box under Pick Your Modality'],
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});if(i<x.sat.reps)a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
- :{key:'sat',name:'Power Intervals',sub:satSub(x),steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log top speed and reps that hit target','Want 🔥 instead? Pick any Fire bout. Long day (no Brody)? Tick the hour box under Pick Your Modality'],
+ :{key:'sat',name:'Short Bursts',sub:satSub(x),steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log top speed and reps that hit target','Want 🔥 instead? Pick any Fire bout. Long day (no Brody)? Tick the hour box under Pick Your Modality'],
   segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
 }}
 /* Run Swap: Nike Run Club run types done on a machine. Match time and effort (1 to 10), not distance. */
@@ -647,7 +651,7 @@ function swapSessionRS(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm 
 const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 const wkAbs=Math.max(0,Math.floor((t0-START)/(7*DAY)));let wkIdx=wkAbs%4;const blockNo=Math.floor(wkAbs/4)+1,blockStart=new Date(START.getTime()+(blockNo-1)*28*DAY);
 const dow=t0.getDay();
-const todayKey=dow===2?'tue':dow===5?'fri':dow===6?'sat':null;
+const todayKey=dow===2?'tue':dow===5?'fri':dow===intDow(W[wkIdx])?'sat':null;
 let cur=sessions(wkIdx)[todayKey||'sat'];
 
 const lastOf=k=>ls.get('bpLog',[]).find(e=>e.k===k)||null;
@@ -922,11 +926,11 @@ function spdTarget(m){if(m!=='bike')return null;const t=topSpd(m);if(!t)return n
 
 /* Plan as a calendar: the current 4 week block, tap a day to see the bout */
 let calSel=null;
-function calDays(){const out=[];for(let w=0;w<4;w++){const x=W[w],sx=sessions(w);for(let d=0;d<7;d++){const dt=new Date(blockStart.getTime()+(w*7+d)*DAY),dw=dt.getDay(),k=dw===2?'tue':dw===5?'fri':dw===6?'sat':null;out.push({w,dt,k,x,ses:k?sx[k]:null,min:k==='tue'?x.tue:k==='fri'?x.fri:k==='sat'?satMin(x):0,ic:k==='sat'?satIc(x):k?'🔋':''})}}return out}
+function calDays(){const out=[];for(let w=0;w<4;w++){const x=W[w],sx=sessions(w);for(let d=0;d<7;d++){const dt=new Date(blockStart.getTime()+(w*7+d)*DAY),dw=dt.getDay(),k=dw===2?'tue':dw===5?'fri':dw===intDow(x)?'sat':null;out.push({w,dt,k,x,ses:k?sx[k]:null,min:k==='tue'?x.tue:k==='fri'?x.fri:k==='sat'?satMin(x):0,ic:k==='sat'?satIc(x):k?'🔋':''})}}return out}
 function calHTML(){const days=calDays(),log=ls.get('bpLog',[]),done=new Set(log.map(e=>e.d)),iso=d=>d.toISOString().slice(0,10),tiso=iso(t0);
  const wkMin=w=>W[w].tue+W[w].fri+satMin(W[w]);const fmtD=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
  const hdr=['Tue','Wed','Thu','Fri','Sat','Sun','Mon'];
- let h='<div class="calTop"><div><p class="eyebrow" style="margin:0">Block '+blockNo+'</p><b>'+fmtD(blockStart)+' to '+fmtD(new Date(blockStart.getTime()+27*DAY))+'</b></div><div class="calLeg"><span>🔋 Long / Recovery</span><span>🚀 Sprints</span><span>🔥 Intervals</span></div></div><div class="cal"><div class="calH">'+hdr.map(x=>'<span>'+x+'</span>').join('')+'</div>';
+ let h='<div class="calTop"><div><p class="eyebrow" style="margin:0">Block '+blockNo+'</p><b>'+fmtD(blockStart)+' to '+fmtD(new Date(blockStart.getTime()+27*DAY))+'</b></div><div class="calLeg"><span>🔋 Long / Recovery</span><span>🚀 Bursts</span><span>🔥 Intervals</span></div></div><div class="cal"><div class="calH">'+hdr.map(x=>'<span>'+x+'</span>').join('')+'</div>';
  for(let w=0;w<4;w++){const t=wkMin(w),pt=w?wkMin(w-1):0;h+='<div class="calW'+(w===wkIdx?' now':'')+'"><div class="calR">';
   for(let d=0;d<7;d++){const c=days[w*7+d],id=iso(c.dt),isT=id===tiso,dn=c.k&&done.has(id),past=c.dt<t0;
    h+='<button class="calD'+(c.k?' b':'')+(isT?' today':'')+(dn?' done':'')+(past&&c.k&&!dn?' miss':'')+(calSel===id?' sel':'')+'" data-d="'+id+'" data-i="'+(w*7+d)+'" type="button"><span class="cn">'+c.dt.getDate()+'</span>'+(c.k?'<span class="ci">'+c.ic+'</span><span class="cm">'+c.min+'′</span>':'')+(dn?'<span class="ck">✓</span>':'')+'</button>'}
@@ -1041,7 +1045,7 @@ function render(){try{renderRanges();renderCps();renderSince();renderRing();rend
  if(S('peakLater'))S('peakLater').onclick=()=>{ls.set('bpPeakLater',new Date().toISOString().slice(0,10));S('gate').hidden=true};
  askPeak();
  if(S('peakSave'))S('peakSave').onclick=()=>{const v=+S('peakIn').value;if(v>0){ls.set('bpPeak',v);cur=sessions(wkIdx)[cur.key==='satf'?'sat':cur.key];render();renderToday()}};
- S('plan').innerHTML=calHTML();calWire();
+ S('plan').innerHTML=calHTML();calWire();S('burstSel').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.b===burstDay());b.onclick=()=>{ls.set('bpBurst',b.dataset.b);location.reload()}});
  chart()}
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
 S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
