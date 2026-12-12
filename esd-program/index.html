@@ -251,7 +251,7 @@ body.focus .ffRow{display:grid}
 body.focus #skipWu{display:none!important}
 
 #knob{display:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));transition:r .15s}
-body.focus .ring{touch-action:none;cursor:grab}.ring.drag #knob{r:9}.ring.drag{cursor:grabbing}
+.ring.drag #knob{r:9}.ring.drag{cursor:grabbing}
 #fEnd{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
 .fTot small{font-size:16px;color:var(--mute);letter-spacing:.3px}
 
@@ -379,6 +379,13 @@ body:not([data-tab=train]) .mvGo{display:none}
 .mvRegen{display:grid;gap:10px}.mvRegen div{display:flex;gap:10px;align-items:flex-start}.mvRegen span{font-size:20px}.mvRegen p{margin:0;font-size:13px;line-height:1.4}.mvRegen b{display:block;font-size:14px}
 .mvCT{padding:10px 0;border-top:1px solid var(--line)}.mvCT>b{display:block;margin-bottom:4px}.mvCT .mvBy{display:block;margin:0 0 4px}
 #mvCoachBox input,#mvEm{width:100%}
+
+body.focus .ring{width:min(90vw,56vh)!important}
+body.focus .big{font-size:clamp(84px,25vw,124px)}
+.big.last{color:var(--red)}
+.big.pls{animation:pls .9s ease-out}
+@keyframes pls{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.big.pls{animation:none}}
 </style>
 </head>
 <body>
@@ -837,8 +844,8 @@ function cueTick(){const sg=segs[i];if(!sg)return;const nxt=segs[i+1];
  else if(sg.t!=='work'&&nxt&&nxt.t==='work'&&[30,10].includes(left)&&sg.s>left){flash(fmt(left),left===10?'Get Ready':'Rest Left','Next: '+nxt.n.replace('/10',' out of 10')+' for '+dt(nxt.s),false,left<=10?0:left-2);say(left===10?'10 seconds. Get ready.':'30 seconds of rest left. Next, '+dt(nxt.s)+', '+spokenLbl(nxt.n))}}
 function flashDraw(){if(!fl)return;if(fl.seg!==i||left<=fl.until&&fl.until>0){flashOff();return}if(fl.until===0)S('fN').textContent=left<=10?String(left):fmt(left)}
 S('flash').onclick=flashOff;
-function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&left>5&&i<segs.length-1);if(sg){S('skipWu').textContent=sg.n==='Warm Up'?'Skip Warm Up':'Skip To Next Part';S('aim').textContent=aimText()}else S('aim').textContent='';if(!sg){S('clock').textContent='Done';S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
- S('clock').textContent=fmt(left);S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
+function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&left>5&&i<segs.length-1);if(sg){S('skipWu').textContent=sg.n==='Warm Up'?'Skip Warm Up':'Skip To Next Part';S('aim').textContent=aimText()}else S('aim').textContent='';if(!sg){S('clock').textContent='Done';S('clock').classList.remove('last','pls');S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
+ S('clock').textContent=fmt(left);{const ck=S('clock'),on=!!(tick&&left>0&&left<=10);ck.classList.toggle('last',on);if(on){ck.classList.remove('pls');void ck.offsetWidth;ck.classList.add('pls')}}S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
  S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s);flashDraw();try{focusDraw()}catch(e){}}
 /* screen stays awake while the timer runs */
 let wl=null;
@@ -936,10 +943,10 @@ S('fReps').onclick=e=>{const d=e.target.closest('i');if(!d)return;const k=[...S(
 const segTot=()=>segs.reduce((a,b)=>a+b.s,0);
 function elapsedNow(){let t=0;for(let k=0;k<i&&k<segs.length;k++)t+=segs[k].s;return t+(segs[i]?segs[i].s-left:0)}
 function setElapsed(t){const T=segTot();t=Math.max(0,Math.min(T-1,Math.round(t)));let k=0;while(k<segs.length-1&&t>=segs[k].s){t-=segs[k].s;k++}const ch=k!==i;i=k;left=segs[k].s-t;if(ch)beep(segs[k].t==='work'?1000:500,.12);draw()}
-function knobDraw(){const kb=S('knob');if(!kb)return;const show=document.body.classList.contains('focus');kb.style.display=show?'inline':'none';if(!show)return;const T=segTot()||1,f=elapsedNow()/T,a=f*2*Math.PI;kb.setAttribute('cx',(60+54*Math.cos(a)).toFixed(2));kb.setAttribute('cy',(60+54*Math.sin(a)).toFixed(2))}
+function knobDraw(){const kb=S('knob');if(!kb)return;const show=false;kb.style.display=show?'inline':'none';if(!show)return;const T=segTot()||1,f=elapsedNow()/T,a=f*2*Math.PI;kb.setAttribute('cx',(60+54*Math.cos(a)).toFixed(2));kb.setAttribute('cy',(60+54*Math.sin(a)).toFixed(2))}
 {let drag=false,lastF=0;const ring=document.querySelector('.ring');
  const fr=e=>{const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);let a=Math.atan2(dx,-dy);if(a<0)a+=2*Math.PI;return a/(2*Math.PI)};
- ring.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('focus'))return;const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d<r.width*0.32)return;drag=true;lastF=elapsedNow()/(segTot()||1);ring.setPointerCapture(e.pointerId);ring.classList.add('drag');e.preventDefault()});
+ ring.addEventListener('pointerdown',e=>{return;const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d<r.width*0.32)return;drag=true;lastF=elapsedNow()/(segTot()||1);ring.setPointerCapture(e.pointerId);ring.classList.add('drag');e.preventDefault()});
  ring.addEventListener('pointermove',e=>{if(!drag)return;let f=fr(e);if(Math.abs(f-lastF)>.5)f=lastF>.5?.999:0;lastF=f;setElapsed(f*segTot());if(navigator.vibrate)try{navigator.vibrate(3)}catch(x){}});
  const end=e=>{if(!drag)return;drag=false;ring.classList.remove('drag');try{cueStart();track('drag_ring',elapsedNow())}catch(x){}};
  ring.addEventListener('pointerup',end);ring.addEventListener('pointercancel',end)}
