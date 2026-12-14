@@ -612,7 +612,7 @@ const lcHtml = (it, lastTool) => { const n = String((it && it.exercise) || ''), 
     return hd('COUNTER WEIGHT') + g2('cw', ['No Counter Weight', '1 x 10 lb Plate', '2 x 10 lb Plates (1 Each Hand)', '2 x 5 lb Plates (1 Each Hand)', '1 x 20 lb DB'])
       + (/SKATER\s*SQUAT/i.test(n) ? '<div class="skOnly">' + (/COUNTER/i.test(n) ? '' : hd('SKATER SQUAT SETUP') + g2('assist', ['Assisted', 'Not Assisted'])) + hd('BOX (1 BOX = 2 PADS)') + g2('box', ['No Box', 'Box']) + hd('PADS') + g2('pads', ['No Pads', '1 Pad', '2 Pads', '3 Pads', '4 Pads', '5 Pads', '6 Pads']) + '</div>' : ''); }
   if (!/(LEG|HAM(STRING)?)\s*CURL/i.test(n)) return '';
-  const side = /\b1\s*-?\s*LEG\b[\s\S]*\b2\s*-?\s*LEG/i.test(n) ? '1 Leg Out, 2 Legs Back' : /\b1\s*-?\s*L(EG)?\b|SINGLE/i.test(n) ? 'Unilateral' : 'Bilateral', plat = /ROW/i.test(n) ? 'Rowing Machine' : /SLIDE/i.test(n) ? 'Slideboard' : /BALL/i.test(n) ? 'Stability Ball' : /GLIDER/i.test(n) ? 'Gliders On Turf' : '';
+  const side = /\b1\s*-?\s*LEG\s*OUT|\b2\s*-?\s*LEGS?\s*BACK/i.test(n) ? '1 Leg Out, 2 Legs Back' : /\b1\s*-?\s*L(EG)?\b|SINGLE/i.test(n) ? 'Unilateral' : 'Bilateral', plat = /ROW/i.test(n) ? 'Rowing Machine' : /SLIDE/i.test(n) ? 'Slideboard' : /BALL/i.test(n) ? 'Stability Ball' : /GLIDER/i.test(n) ? 'Gliders On Turf' : '';
   const g = (k, vs, on) => `<div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}" class="${v === on ? 'on' : ''}">${v}</button>`).join('')}</div>`;
   return g('side', ['Bilateral', 'Unilateral', '1 Leg Out, 2 Legs Back'], side) + g('plat', LC_PLAT, plat); };
 document.addEventListener('click', e => { const b = e.target.closest('.lcs button'); if (!b) return; const on = !b.classList.contains('on'); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', on && x === b)); });   // tap again to unselect (Rich, Dec 9)
@@ -1207,5 +1207,11 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
   document.addEventListener('click', e => { const el = e.target.closest && e.target.closest(SEL); if (!el || !el.dataset.chip || el.dataset.typing) return; e.preventDefault(); el.blur(); open(el); }, true);
   document.addEventListener('focusin', e => { const el = e.target; if (el.matches && el.matches(SEL) && el.dataset.chip && !el.dataset.typing) el.blur(); });
 })();
+</script>
+<script>
+// leg curl pick ('1 Leg ... / 2 Leg ...'): the Legs setup follows the option tapped (Rich, Dec 14)
+document.addEventListener('click', e => { const b = e.target.closest('.opt button[data-o]'); if (!b) return; const h = b.closest('.mrow'); if (!h) return;
+  const t = b.textContent, want = /\b2\s*-?\s*LEG/i.test(t) ? 'Bilateral' : /\b1\s*-?\s*LEG\b|SINGLE/i.test(t) ? 'Unilateral' : null; if (!want) return;
+  setTimeout(() => h.querySelectorAll('[data-g="side"] button').forEach(x => x.classList.toggle('on', x.getAttribute('data-lc') === want)), 30); }, true);
 </script>
 </body></html>
