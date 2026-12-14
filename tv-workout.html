@@ -591,9 +591,13 @@ async function loadLast(){ try {
     const inHour = r => { const t = new Date(r.added_at); return t >= st - 30 * 60000 && t < st.getTime() + 60 * 60000; };
     ro = [...(ro || []), ...(all || []).filter(r => SLOTS.length && !SLOTS.includes(r.slot) && r.added_at && inHour(r))]; }
   // anyone who already logged this session counts too, even if they're not on the class list (Rich, Dec 14)
-  let lg = []; try { const [h, m] = String(curSlot || '0:0').split(':').map(Number), st = new Date(d); st.setHours(h || 0, m || 0, 0, 0);
-    const { data } = await sb.from('workout_logs').select('member_id,created_at').in('log_date', days).gte('created_at', new Date(st - 30 * 60000).toISOString()).lt('created_at', new Date(st.getTime() + 90 * 60000).toISOString()); lg = data || []; } catch (e) {}
-  const ids = [...new Set([...(ro || []), ...(ck || []), ...lg].map(c => c.member_id))];
+  let lg = [], other = new Set(); try { const [h, m] = String(curSlot || '0:0').split(':').map(Number), st = new Date(d); st.setHours(h || 0, m || 0, 0, 0);
+    // matched by the session they were logged under (7AM people logged late still belong to 7AM, not 8AM) (Rich, Dec 14)
+    const { data } = await sb.from('workout_logs').select('member_id,session_id,created_at').in('log_date', days); const L0 = data || [];
+    const sids = [...new Set(L0.map(x => x.session_id).filter(Boolean))], { data: ps } = sids.length ? await sb.from('program_sessions').select('id,slot').in('id', sids) : { data: [] }, slotOf = Object.fromEntries((ps || []).map(x => [x.id, x.slot]));
+    lg = L0.filter(x => x.session_id && slotOf[x.session_id] ? String(slotOf[x.session_id]).slice(0, 5) === String(curSlot || '').slice(0, 5) : (new Date(x.created_at) >= st - 15 * 60000 && new Date(x.created_at) < st.getTime() + 60 * 60000));
+    L0.forEach(x => { if (x.session_id && slotOf[x.session_id] && String(slotOf[x.session_id]).slice(0, 5) !== String(curSlot || '').slice(0, 5)) other.add(x.member_id); }); } catch (e) {}
+  const ids = [...new Set([...(ro || []), ...(ck || []).filter(c => !other.has(c.member_id)), ...lg].map(c => c.member_id))];   // a check-in from someone who trained at another session today stays off this board
   let rows = [];
   if (ids.length) {
     const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
