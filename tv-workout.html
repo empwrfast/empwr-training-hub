@@ -225,20 +225,19 @@ const sb = EMPWR.sb; // shared signed-in client (auth.js)
 // Class time slots: shows the class on now (from 20 min before it starts); tap the time to switch classes
 const fmtSlot = s => { if (!s) return ''; const [h, m] = s.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
 function pickedSlot(){ try { const v = JSON.parse(localStorage.getItem('empwrSlot') || 'null'); if (v && v.until > Date.now()) return v.slot; } catch (e) {} return null; }
-function pickSlot(s){ try { localStorage.setItem('empwrSlot', JSON.stringify({ slot: s, until: Date.now() + 75 * 60000 })); } catch (e) {} }
+// the TV stays on the session that was picked (or the first one it showed today) until Rich switches it; it never moves on its own (Rich, Dec 14)
+function pickSlot(s){ try { const e = new Date(); e.setHours(23, 59, 59, 0); localStorage.setItem('empwrSlot', JSON.stringify({ slot: s, until: e.getTime() })); } catch (e) {} }
 let SLOTS = [];
 async function baseRows(cols){
   const { data: all } = await sb.from('day_sessions').select('slot');
   SLOTS = [...new Set((all || []).map(r => r.slot))].sort();
   const p = pickedSlot();
   if (p && SLOTS.includes(p)) return sb.from('day_sessions').select(cols || '*').eq('slot', p).order('item_order');
+  // first load of the day: the session that has started (not the next one), then pin it: no switching by the clock
+  const mn = x => { const [h, m] = String(x || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); }, now = new Date(), started = SLOTS.filter(x => mn(x) <= now.getHours() * 60 + now.getMinutes()).pop();
+  if (started) { pickSlot(started); return sb.from('day_sessions').select(cols || '*').eq('slot', started).order('item_order'); }
   const res = await sb.from('todays_session').select(cols || '*').order('item_order');
-  // stay on the session that's still running until the next one starts, unless people are already on the next one's list (Rich, Dec 14)
-  try { const v = res.data && res.data[0] && String(res.data[0].slot || '').slice(0, 5), mn = x => { const [h, m] = String(x || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); };
-    const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), prev = SLOTS.filter(x => mn(x) <= nm).pop();
-    if (v && prev && prev.slice(0, 5) !== v && mn(v) > nm && nm - mn(prev) < 75) {
-      const { count } = await sb.from('class_roster').select('member_id', { count: 'exact', head: true }).eq('day', now.toLocaleDateString('en-CA')).eq('slot', v);
-      if (!count) return sb.from('day_sessions').select(cols || '*').eq('slot', prev).order('item_order'); } } catch (e) {}
+  try { const v = res.data && res.data[0] && res.data[0].slot; if (v) pickSlot(v); } catch (e) {}
   return res;
 }
 // ===== PROGRAM WEEK: defaults to this week; pick another week of the same block (kept on this device for today)
