@@ -570,9 +570,14 @@ async function loadLast(){ try {
   // every lift page, Reactive and Run too (Rich, Dec 10). Not the warm-up, the force plate intro or cardio.
   const LP = p => !p.last && !/^(RELEASE|RESILIENCY)/i.test(p.nm) && !(p.nm === 'REACTIVE' && /intro/i.test(p.q));
   const lp = pages.filter(LP); if (!lp.length) return; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const seen = new Set(), lifts = lp.flatMap(p => p.items).filter(r => r.sets).flatMap(r => String(r.exercise || '').split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean).map(x => ({ ...r, exercise: x }))).filter(r => !seen.has(r.exercise) && seen.add(r.exercise));   // 'A / B' choices: history for each option
-  const { data: ex } = await sb.from('exercises').select('id,name').in('name', lifts.map(l => l.exercise));
-  const idBy = Object.fromEntries((ex || []).map(e => [e.name, e.id]));
+  const seen = new Set(), lifts = lp.flatMap(p => p.items).filter(r => r.sets).flatMap(r => String(r.exercise || '').split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean).map(x => ({ ...r, exercise: x, combo: String(r.exercise || '').trim() }))).filter(r => !seen.has(r.exercise) && seen.add(r.exercise));   // 'A / B' choices: history for each option
+  // split choices ('CHINUP / LAT PULLDOWN SAME REPS...'): match the logged exercise by name prefix, and count logs saved under the combo too (Rich, Dec 14)
+  const pre = n => { const w = n.split(/\s+/); return w.map((_, i) => w.slice(0, i + 1).join(' ')).filter(x => x.split(' ').length >= 2 || w.length === 1); };
+  const { data: ex } = await sb.from('exercises').select('id,name').in('name', [...new Set(lifts.flatMap(l => [l.exercise, l.combo, ...pre(l.exercise)]).filter(Boolean))]);
+  const exN = Object.fromEntries((ex || []).map(e => [e.name, e.id]));
+  const idBy = {}; lifts.forEach(l => { const hit = [l.exercise, ...pre(l.exercise).reverse()].find(n => exN[n]); if (hit) idBy[l.exercise] = exN[hit]; });
+  const comboId = l => l.combo && l.combo !== l.exercise ? exN[l.combo] : null;
+  const PULLD = /PULL\s*-?\s*DOWN|PULLDOWN/i;
   const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
   const { data: ck } = await sb.from('readiness_checkins').select('member_id').in('checkin_date', days);
   let { data: ro } = await sb.from('class_roster').select('member_id').eq('day', d.toLocaleDateString('en-CA')).eq('slot', curSlot || '');   // the class list from the Coach Board
@@ -586,16 +591,20 @@ async function loadLast(){ try {
   let rows = [];
   if (ids.length) {
     const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
-    const exIds = lifts.map(l => idBy[l.exercise]).filter(Boolean);
+    const exIds = [...new Set(lifts.flatMap(l => [idBy[l.exercise], comboId(l)]).filter(Boolean))];
     let h = [];
     if (exIds.length) { const r = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,workout_log_id,created_at').in('member_id', ids).in('exercise_id', exIds).order('created_at', { ascending: false }).limit(3000); h = r.data || []; }
     const best = {}, wl = {}, nmBy = Object.fromEntries(Object.entries(idBy).map(([n, i]) => [i, n]));
+    // pick for a split option: its own log, or a combo log that fits it (pulldown = stack weight 60+, chin-up = BW or added load), newest wins
+    const bestFor = (mid, l) => { const a = best[mid + '|' + idBy[l.exercise]], ci = comboId(l), c = ci && best[mid + '|' + ci];
+      const fit = c && (PULLD.test(l.exercise) ? +c.weight >= 60 : /CHIN|PULL\s*-?\s*UP/i.test(l.exercise) ? +c.weight < 60 : false);
+      return [a, fit ? c : null].filter(Boolean).sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0]; };
     h.forEach(r => { if (new Date(r.created_at) >= t0) return; const k = r.member_id + '|' + r.exercise_id;
       if (!(k in wl)) wl[k] = r.workout_log_id; if (wl[k] !== r.workout_log_id) return;
       const mt = (MEAS(nmBy[r.exercise_id]) || {}).k === 'time'; if (!best[k] || (mt ? +r.weight < +best[k].weight : +r.weight > +best[k].weight)) best[k] = r; });
     try { await loadTools(sb, Object.values(best).map(b => b.workout_log_id)); } catch (e) {}
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
-      vals: lifts.map(l => { const b = best[m.id + '|' + idBy[l.exercise]]; return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) + (toolOf(b.workout_log_id, b.exercise_id) ? ` <small class="tl">${toolOf(b.workout_log_id, b.exercise_id)}</small>` : '') : '<span class="ltnew">New</span>'; }) }));
+      vals: lifts.map(l => { const b = bestFor(m.id, l); return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) + (toolOf(b.workout_log_id, b.exercise_id) ? ` <small class="tl">${toolOf(b.workout_log_id, b.exercise_id)}</small>` : '') : '<span class="ltnew">New</span>'; }) }));
   }
   // under each lift on the TV: first name + last number, for everyone in this class (Rich, Dec 7)
   // initials only, so there's room for the top set (Rich, Dec 7); two people with the same initials get one more letter
