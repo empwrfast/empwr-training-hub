@@ -1177,13 +1177,16 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
         !kg && hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
       box.querySelector('.g').innerHTML = g; };
     const box = document.createElement('div'); box.id = 'wchips';
-    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (${kg ? 'kg' : 'lb'})</b><span><button data-type="1" style="color:#fff">⌨ Type It</button><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
+    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (${kg ? 'kg' : 'lb'})</b><span><button data-type="1" style="color:#fff">⌨ Type It</button>${el.closest('.st') ? '<button data-all="1" style="color:#fff">Apply To All</button>' : ''}<button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
     box.addEventListener('click', e => { const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.x)) return box.remove();
       if (!b) return;
       if (b.dataset.type) { box.remove(); return typeIn(el, ''); }
       if (b.dataset.more) { hi = Math.min(300, hi + 100); return draw(); }
       if (b.dataset.clr) { set(el, ''); return box.remove(); }
+      // Apply To All: this set's weight AND reps go to every set after it (and any empty one before) (Rich, Dec 14)
+      if (b.dataset.all) { const row = el.closest('.st'); if (row) { const Q = ['[data-w]', '[data-r]', '[data-r2]'], src = Q.map(q => (row.querySelector(q) || {}).value); let after = false;
+        [...row.parentElement.querySelectorAll(':scope > .st')].forEach(x => { if (x === row) { after = true; return; } Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || f.type === 'hidden' || src[i] == null || src[i] === '') return; if (after || f.value === '') set(f, src[i]); }); }); } return box.remove(); }
       if (b.dataset.v != null) { set(el, b.dataset.v); box.remove(); } });
     document.getElementById('wchips')?.remove(); document.body.appendChild(box); draw();
     // start typing a number while the chips are open: switch to typing

@@ -936,6 +936,8 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww], input[data-w][title="Band Size"], input[data-w][placeholder="Band"], input[data-r], input[data-r2]';
   const isReps = el => el.hasAttribute('data-r') || el.hasAttribute('data-r2');
   const isBand = el => el.title === 'Band Size' || el.placeholder === 'Band';
+  const copyRow = (row, rows, set) => { if (!row) return; const Q = ['[data-w]', '[data-r]', '[data-r2]'], src = Q.map(q => (row.querySelector(q) || {}).value);
+    let after = false; rows.forEach(x => { if (x === row) { after = true; return; } Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || src[i] == null || src[i] === '' || f.type === 'hidden') return; if (after || f.value === '') set(f, src[i]); }); }); };
   const kind = el => el.hasAttribute('data-r2') ? 'r2' : el.hasAttribute('data-r') ? 'r' : 'w';
   const css = document.createElement('style');
   css.textContent = `
@@ -1007,7 +1009,8 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
       // Next goes to the next set's weight (or next set's reps), not across the row (Rich, Dec 11)
       if (b.dataset.next) { box.remove(); const F = fields().filter(x => kind(x) === kind(el)), i = F.indexOf(el), nx = F[i + 1]; if (nx) { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => open(nx), 120); } }
       // Apply To All: same number in every set of this exercise (Rich, Dec 11)
-      if (b.dataset.all) { const card = el.closest('.card'); fields().filter(x => kind(x) === kind(el) && x.closest('.card') === card).forEach(x => set(x, v)); box.remove(); } });
+      // Apply To All: this set's weight AND reps go to every set after it (and any empty one before) (Rich, Dec 14)
+      if (b.dataset.all) { copyRow(el.closest('.set'), [...(el.closest('.card') || document).querySelectorAll('.set')], set); box.remove(); } });
     document.getElementById('wchips')?.remove(); document.body.appendChild(box); box.querySelector('.disp').innerHTML = (v === '' ? '<span style="color:#5E6778">0</span>' : v) + `<small>${iso ? 'sec' : reps ? 'reps' : kg ? 'kg' : 'lb'}</small>`;
     // a hardware keyboard still works while the pad is open
     const kd = e => { if (!document.body.contains(box)) return document.removeEventListener('keydown', kd, true);
