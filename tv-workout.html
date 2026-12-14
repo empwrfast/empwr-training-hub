@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-main-tv.png"><link rel="icon" type="image/png" href="icon-main-tv.png"><meta name="apple-mobile-web-app-title" content="Main TV">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=sk2"></script>
+<script src="fw.js?v=gr1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -165,7 +165,7 @@ aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#fe
 /* clearer sets x reps (Rich, Dec 9) */
 .lift .scheme .sx{display:block;font-family:'Bebas Neue';font-weight:400;color:var(--red);font-size:1.25em;line-height:1;letter-spacing:.03em}
 .lift .scheme .sn2{display:block;font-family:Montserrat,sans-serif;font-weight:800;font-size:.6em;line-height:1.15;color:#3A4150;white-space:normal;max-width:22vw;margin-top:.3vh}
-.lift .scheme{text-align:right}.pathrow .lift .scheme{text-align:left;font-size:4.4vh}.pathrow .lift .scheme .sn2{max-width:none}
+.lift .scheme .sn2.tmp{display:inline-block;background:#EB5345;color:#fff;font-size:.62em;padding:.5vh .9vw;border-radius:.8vh;margin-top:.6vh;max-width:none;white-space:nowrap}.lastln span{display:inline-block;vertical-align:top}.lastln .tl{display:block;margin-left:0;font-size:1.6vh;margin-top:.2vh}.lt td .tl{display:block;font-family:Montserrat,sans-serif;font-weight:800;font-size:.42em;color:#EB5345;letter-spacing:.02em;margin-top:.2vh}.lift .scheme{text-align:right}.pathrow .lift .scheme{text-align:left;font-size:4.4vh}.pathrow .lift .scheme .sn2{max-width:none}
 .lift .lv{grid-column:4;grid-row:1 / span 3;height:15vh;aspect-ratio:9/16;object-fit:cover;border-radius:1vh;margin-left:1.2vw;background:#000;align-self:center}.pathrow .lift .lv{grid-column:3;height:13vh}#lifts.many .lift .lv{height:10vh}
 </style></head>
 <body>
@@ -320,7 +320,9 @@ const scheme = r => { const reps = String(r.reps||'').split('|').pop().trim();
   // sets x reps big, the (coaching note) smaller on its own line so it reads from across the room (Rich, Dec 9)
   const m = reps.match(/^([^(]*)(\(.*\))?\s*$/) || [, reps, ''], main = (m[1] || '').trim(), note = (m[2] || '').replace(/^\(|\)$/g, '').trim();
   const big = r.sets ? (main ? `${r.sets} × ${main}` : `${r.sets} Set${r.sets > 1 ? 's' : ''}`) : main;
-  return `<b class="sx">${big}</b>${note ? `<small class="sn2">${note}</small>` : ''}`; };
+  const tmp = TEMPO_RX.test(note);   // tempo this week: red badge so it reads across the room (Rich, Dec 14)
+  return `<b class="sx">${big}</b>${note ? `<small class="sn2${tmp ? ' tmp' : ''}">${tmp ? '⏱ ' : ''}${note}</small>` : ''}`; };
+const TEMPO_RX = /\b\d+\s*s(ec)?\b.*\b(hold|down|up|pause|bottom|top|lower)|\btempo\b|\b(hold|pause)\s*@/i;
 let pages = [], pageIdx = 0, sessionId = null, curSlot = null; let curWeek = null;
 
 function setHeader(s){

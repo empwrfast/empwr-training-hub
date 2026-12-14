@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-log-lifts.png"><link rel="icon" type="image/png" href="icon-log-lifts.png"><meta name="apple-mobile-web-app-title" content="Workout Tracker"><meta name="application-name" content="Workout Tracker">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=sk2"></script>
+<script src="fw.js?v=gr1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -125,7 +125,7 @@ body{max-width:900px}
 #ppl .swh{font:600 12px Montserrat,sans-serif;color:var(--mute);margin-left:auto}
 #stepSession.slL{animation:slL .22s ease-out}#stepSession.slR{animation:slR .22s ease-out}
 @keyframes slL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}@keyframes slR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
-.exvid{display:block;height:160px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000;margin:8px 0}
+.tmpb{display:inline-block;background:#EB5345;color:#fff;border-radius:6px;padding:1px 7px;margin-left:4px;font-size:.95em}.exvid{display:block;height:160px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000;margin:8px 0}
 </style></head>
 <body>
 <header>
@@ -704,7 +704,7 @@ async function loadSession(){
       ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw && CHIN.test(o.name)) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise) : ''}${lift && KBX.test(it.exercise || '') ? kgTog() : ''}
       <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${isoN ? 's' : ''}`).join(' · ')}${toolSfx(L.wl, L.sets[0] && L.sets[0].exercise_id)}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
         ${p.heaviest?`<br>PRs: heaviest ${p.heaviest} | est. 5RM ${p.est_5rm||'-'} | best volume ${p.session_volume||'-'}`:''}</div>
-      ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) ${L || (mr && w1) ? '<button class="fill" data-c="last">Same As Last</button>' : ''}<button class="fill" data-c="w">Autofill ↓</button></span><span>${isoN ? 'Seconds' : 'Reps'}${repsOf(it) ? ` · Target <b>${repsOf(it)}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
+      ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) ${L || (mr && w1) ? '<button class="fill" data-c="last">Same As Last</button>' : ''}<button class="fill" data-c="w">Autofill ↓</button></span><span>${isoN ? 'Seconds' : 'Reps'}${repsOf(it) ? ` · Target <b>${repsOf(it).replace(/\(([^)]*\b\d+\s*s\b[^)]*)\)/i, '<span class="tmpb">⏱ $1</span>')}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
         <input type="number" inputmode="decimal" placeholder="${lastW(s) || (md.bw ? 'BW' : 'lb')}" value="" data-w>
         <div class="rbox"><div class="rstep"><span class="sl">L</span><button class="rm" aria-label="One less rep">−</button><input type="number" inputmode="numeric" placeholder="${mr && s === nSets-1 ? (it.max_30 ? 'max 30s' : `max ${rg[0]}-${rg[1]}`) : (isoN ? 'sec' : 'reps')}" value="${rFor(s)}" data-r><button class="rp" aria-label="One more rep">+</button></div>
         <div class="rstep r2"><span class="sl">R</span><button class="rm" aria-label="One less rep">−</button><input type="number" inputmode="numeric" placeholder="${mr && s === nSets-1 ? (it.max_30 ? 'max 30s' : `max ${rg[0]}-${rg[1]}`) : (isoN ? 'sec' : 'reps')}" value="${rFor(s)}" data-r2><button class="rp" aria-label="One more rep">+</button></div></div></div>`).join('')}

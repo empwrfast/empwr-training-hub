@@ -136,7 +136,9 @@ async function putSets(wlId, mid, rows) {
 
 // which machine they used last time (Ancore X, Ancore Pro, Cable), read from that workout's saved setup buttons, swap tool or setup note (Rich, Dec 10)
 let TOOLMAP = {};
-const toolTag = t => /ANCORE\s*X/i.test(t || '') ? 'Ancore X' : /ANCORE\s*PRO/i.test(t || '') ? 'Ancore Pro' : /CABLE/i.test(t || '') ? 'Cable' : '';
+const toolTag = t => { t = String(t || '').replace(/\b[12]\s*Cables?\b/gi, ''); return /ANCORE\s*X/i.test(t) ? 'Ancore X' : /ANCORE\s*PRO/i.test(t) ? 'Ancore Pro' : /CABLE/i.test(t) ? 'Cable' : ''; };
+// lat pulldown / pull attachments in history: straight bar, 2 handles, 2:1 or 1 cable (Rich, Dec 14)
+const gripTag = t => { t = String(t || ''); const p = []; if (/Straight\s*Bar/i.test(t)) p.push('Straight Bar'); if (/\b2\s*Handles?/i.test(t)) p.push('2 Handles'); if (/V[\s-]*(Bar|Handle)/i.test(t)) p.push('V Handle'); if (/2\s*:\s*1/.test(t)) p.push('2:1'); else if (/\b1\s*Cable/i.test(t)) p.push('1 Cable'); return p.join(' · '); };
 // skater / 1 leg squat setup in history: counter weight, box, pads (Rich, Dec 11)
 const skTag = t => { t = String(t || ''); const p = [], cw = t.match(/(\d)\s*x\s*(\d+)\s*lb\s*(Plate|DB)/i);
   if (/No Counter Weight/i.test(t)) p.push('No Counter Wt'); else if (cw) p.push(`${cw[1]} x ${cw[2]} lb${/DB/i.test(cw[3]) ? ' DB' : ''}`);
@@ -148,7 +150,7 @@ const toolSfx = (wl, ex) => { const t = toolOf(wl, ex); return t ? ` (${t})` : '
 async function loadTools(db, wlIds){ wlIds = [...new Set((wlIds || []).filter(Boolean))].filter(id => !TOOLMAP['w' + id]);
   for (let i = 0; i < wlIds.length; i += 100) { const { data } = await db.from('workout_logs').select('id,notes').in('id', wlIds.slice(i, i + 100));
     (data || []).forEach(w => { TOOLMAP['w' + w.id] = 1; let x; try { x = JSON.parse(w.notes || '{}'); } catch (e) { return; } if (!x) return;
-      const put = (ex, t) => { const l = [toolTag(t), skTag(t)].filter(Boolean).join(', '); if (ex && l && !TOOLMAP[w.id + '|' + ex]) TOOLMAP[w.id + '|' + ex] = l; };
+      const put = (ex, t) => { const l = [toolTag(t), gripTag(t), skTag(t)].filter(Boolean).join(', '); if (ex && l && !TOOLMAP[w.id + '|' + ex]) TOOLMAP[w.id + '|' + ex] = l; };
       (x.setup || []).forEach(s => put(s.exercise_id, (s.setup || []).join(' ')));
       (x.mods || []).forEach(m => put(m.swapped_to_id || m.exercise_id, m.tool));
       (x.notes || []).forEach(n => put(n.exercise_id, n.note)); }); } }
