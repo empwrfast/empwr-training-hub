@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-coach-log.png"><link rel="icon" type="image/png" href="icon-coach-log.png"><meta name="apple-mobile-web-app-title" content="Coach Log">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=gr2"></script>
+<script src="fw.js?v=gr3"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -595,7 +595,7 @@ const LC_PLAT = ['Rowing Machine', 'Slideboard', 'Gliders On Turf', 'Stability B
     const on = host.querySelector('.optp:not(.sqs) button.on, .opt button.on'); el.style.display = on && !/SKATER/i.test(on.textContent) ? 'none' : ''; });
   let q = 0; new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); })();
 const mchOf = t => /ANCORE\s*X/i.test(t || '') ? 'Ancore X' : /ANCORE\s*PRO/i.test(t || '') ? 'Ancore Pro' : /CABLE/i.test(t || '') ? 'Cable Machine' : '';
-const mchLoad = t => /SSB/i.test(t || '') ? 'SSB (Holding Rack)' : /\bDB\b/i.test(t || '') ? 'DB Load' : '';
+const mchLoad = t => /SSB/i.test(t || '') ? 'SSB (Holding Rack)' : /\bDB\b/i.test(t || '') ? 'DB (Holding Rack)' : '';
 const lcHtml = (it, lastTool) => { const n = String((it && it.exercise) || ''), lm = mchOf(lastTool);
   // anything on a cable, plus chops and lifts: Ancore X, Ancore Pro or the cable machine (saved with the sets) (Rich, Dec 9)
   if (/CABLE|ANCORE|\bCHOP|\bLIFT\b/i.test(n) && !/LIFT\s*-\s*OFF|HIP\s*LIFT|LAT\s*PULL|\bMB\b|MED\s*BALL|TOSS|THROW|FAKE/i.test(n)) return `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">MACHINE${lm ? ` · <span style="color:var(--red);opacity:1">LAST TIME: ${lm.toUpperCase()}</span>` : ''}</div><div class="pills lcs" data-g="tool">${['Ancore X', 'Ancore Pro', 'Cable Machine'].map(v => `<button data-lc="${v}"${v === lm ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`;
@@ -605,7 +605,7 @@ const lcHtml = (it, lastTool) => { const n = String((it && it.exercise) || ''), 
   // TRX row: feet, body angle, legs, added weight (Rich, Dec 4)
   // lat pulldown: attachment and cable setup (Rich, Dec 7)
   // glider reverse lunge: how it was loaded (Rich, Dec 14)
-  if (/REVERSE\s*LUNGE[\s\S]*GLIDER|GLIDER[\s\S]*REVERSE\s*LUNGE/i.test(n)) return `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">LOAD</div><div class="pills lcs" data-g="load">${['DB Load', 'SSB (Holding Rack)'].map(v => `<button data-lc="${v}"${mchLoad(lastTool) === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`;
+  if (/REVERSE\s*LUNGE[\s\S]*GLIDER|GLIDER[\s\S]*REVERSE\s*LUNGE/i.test(n)) return `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">LOAD</div><div class="pills lcs" data-g="load">${['DB (Holding Rack)', 'SSB (Holding Rack)'].map(v => `<button data-lc="${v}"${mchLoad(lastTool) === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`;
   if (/LAT\s*PULL\s*-?\s*DOWN/i.test(n)) return [['lpbar', 'Lat Pulldown: Attachment', ['Straight Bar', '2 Handles']], ['lpcab', 'Lat Pulldown: Cable', ['2:1 Attachment', '1 Cable']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');
   // pushups: chains for added weight, 1 chain = 25 lb (Rich, Dec 4)
   if (/PUSH\s*-?\s*UP/i.test(n) && !/BAND[\s-]*RESISTED/i.test(n)) return [['puw', 'Added Weight (1 Chain = 25 lb, Fills The Weight Box)', ['No Added Weight', '1 Chain', '2 Chains', '3 Chains', '4 Chains', 'Other Weight']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');

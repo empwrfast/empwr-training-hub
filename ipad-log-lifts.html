@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-log-lifts.png"><link rel="icon" type="image/png" href="icon-log-lifts.png"><meta name="apple-mobile-web-app-title" content="Workout Tracker"><meta name="application-name" content="Workout Tracker">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=gr2"></script>
+<script src="fw.js?v=gr3"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -356,7 +356,7 @@ const sqSetup = (n, lastTool) => { n = String(n || ''); const g = (k, t, vs, on)
   // leg curls: legs and platform, same as Coach Log (Rich, Dec 10)
   if (/(LEG|HAM(STRING)?)\s*CURL/i.test(n)) return g('side', 'Leg Curl: Legs', ['Bilateral', 'Unilateral', '1 Leg Out, 2 Legs Back'], /\b1\s*-?\s*LEG\s*OUT|\b2\s*-?\s*LEGS?\s*BACK/i.test(n) ? '1 Leg Out, 2 Legs Back' : /\b1\s*-?\s*L(EG)?\b|SINGLE/i.test(n) ? 'Unilateral' : 'Bilateral') + g('plat', 'Leg Curl: Platform', ['Rowing Machine', 'Slideboard', 'Gliders On Turf', 'Stability Ball'], /ROW/i.test(n) ? 'Rowing Machine' : /SLIDE/i.test(n) ? 'Slideboard' : /BALL/i.test(n) ? 'Stability Ball' : /GLIDER/i.test(n) ? 'Gliders On Turf' : '');
   if (/LONG\s*LEVER[\s\S]*HIP\s*LIFT/i.test(n)) return [['hres', 'Resistance (Weight Box = Added lb, Blank = BW)', ['No Resistance', 'Band', 'Weight']], ['hband', 'Band Size', ['1/4 in Red', '3/4 in Black', '1 in Purple', '1 1/4 in Green']]].map(([k, t, vs]) => g(k, t, vs)).join('');   // long lever hip lift: band or weight (Rich, Dec 4)
-  if (/REVERSE\s*LUNGE[\s\S]*GLIDER|GLIDER[\s\S]*REVERSE\s*LUNGE/i.test(n)) { const t = String(lastTool || ''), lo = /SSB/i.test(t) ? 'SSB (Holding Rack)' : /\bDB\b/i.test(t) ? 'DB Load' : ''; return g('load', lo ? `Load · Last Time: ${lo}` : 'Load', ['DB Load', 'SSB (Holding Rack)'], lo); }   // glider reverse lunge: DB or SSB (Rich, Dec 14)
+  if (/REVERSE\s*LUNGE[\s\S]*GLIDER|GLIDER[\s\S]*REVERSE\s*LUNGE/i.test(n)) { const t = String(lastTool || ''), lo = /SSB/i.test(t) ? 'SSB (Holding Rack)' : /\bDB\b/i.test(t) ? 'DB (Holding Rack)' : ''; return g('load', lo ? `Load · Last Time: ${lo}` : 'Load', ['DB (Holding Rack)', 'SSB (Holding Rack)'], lo); }   // glider reverse lunge: DB or SSB (Rich, Dec 14)
   if (/LAT\s*PULL\s*-?\s*DOWN/i.test(n)) return [['lpbar', 'Lat Pulldown: Attachment', ['Straight Bar', '2 Handles']], ['lpcab', 'Lat Pulldown: Cable', ['2:1 Attachment', '1 Cable']]].map(([k, t, vs]) => g(k, t, vs)).join('');   // lat pulldown setup (Rich, Dec 7)
   if (/CABLE|ANCORE|\bCHOP|\bLIFT\b/i.test(n) && !/LIFT\s*-\s*OFF|HIP\s*LIFT|LAT\s*PULL|\bMB\b|MED\s*BALL|TOSS|THROW|FAKE/i.test(n)) { const lm = mchOf(lastTool); return g('tool', lm ? `Machine · Last Time You Used: ${lm}` : 'Machine', ['Ancore X', 'Ancore Pro', 'Cable Machine'], lm); }   // cables, chops and lifts: which machine; last one picked + named (Rich, Dec 9 / Dec 14)
   if (/PUSH\s*-?\s*UP/i.test(n) && !/BAND[\s-]*RESISTED/i.test(n)) return [['puw', 'Added Weight (1 Chain = 25 lb, Fills The Weight Box)', ['No Added Weight', '1 Chain', '2 Chains', '3 Chains', '4 Chains', 'Other Weight']]].map(([k, t, vs]) => g(k, t, vs)).join('');   // pushups: chains, 1 chain = 25 lb (Rich, Dec 4)
