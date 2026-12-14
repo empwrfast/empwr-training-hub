@@ -150,7 +150,7 @@ const toolSfx = (wl, ex) => { const t = toolOf(wl, ex); return t ? ` (${t})` : '
 async function loadTools(db, wlIds){ wlIds = [...new Set((wlIds || []).filter(Boolean))].filter(id => !TOOLMAP['w' + id]);
   for (let i = 0; i < wlIds.length; i += 100) { const { data } = await db.from('workout_logs').select('id,notes').in('id', wlIds.slice(i, i + 100));
     (data || []).forEach(w => { TOOLMAP['w' + w.id] = 1; let x; try { x = JSON.parse(w.notes || '{}'); } catch (e) { return; } if (!x) return;
-      const put = (ex, t) => { const l = [toolTag(t), gripTag(t), skTag(t)].filter(Boolean).join(', '); if (ex && l && !TOOLMAP[w.id + '|' + ex]) TOOLMAP[w.id + '|' + ex] = l; };
+      const put = (ex, t) => { const l = [toolTag(t), gripTag(t), skTag(t), /SSB/i.test(t) ? 'SSB' : /DB\s*Load/i.test(t) ? 'DB' : ''].filter(Boolean).join(', '); if (ex && l && !TOOLMAP[w.id + '|' + ex]) TOOLMAP[w.id + '|' + ex] = l; };
       (x.setup || []).forEach(s => put(s.exercise_id, (s.setup || []).join(' ')));
       (x.mods || []).forEach(m => put(m.swapped_to_id || m.exercise_id, m.tool));
       (x.notes || []).forEach(n => put(n.exercise_id, n.note)); }); } }
