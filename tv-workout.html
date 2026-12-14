@@ -169,7 +169,17 @@ aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#fe
 .lift .lv{grid-column:4;grid-row:1 / span 3;height:15vh;aspect-ratio:9/16;object-fit:cover;border-radius:1vh;margin-left:1.2vw;background:#000;align-self:center}.pathrow .lift .lv{grid-column:3;height:13vh}#lifts.many .lift .lv{height:10vh}
 
 /* bigger exercise names and Heavy / Fast cues (Rich, Dec 14) */
-#lifts .lift .cue{font-size:2.1em}#lifts .stc{font-size:12vh}
+
+/* Heavy / Fast in their own column on the right, centered top to bottom, big; names fill the rest (Rich, Dec 14) */
+#lifts .lift:not(.stk){grid-template-columns:4.2vw 1fr auto auto}
+#lifts .lift .cin{display:none}
+#lifts .pathrow .lift .cin{display:inline}
+#lifts .pathrow .lift .stc{display:none}
+#lifts .lift .stc{grid-row:1 / span 2;font-size:13vh;line-height:.9;justify-content:center;padding:0 1.6vw;margin-left:1vw}
+#lifts .lift:not(.stk) .lastln{grid-column:1 / 3}
+#lifts .lift.stk .lastln{grid-column:1 / 2}
+#lifts .lift.hasvid:not(.stk) .lv{grid-column:5}
+#lifts.many .lift .stc{font-size:7vh}
 </style></head>
 <body>
 <header>
@@ -351,7 +361,7 @@ function fitAim(){
 }
 function fitNames(){
   document.querySelectorAll('.lift .ex').forEach(e=>{
-    const many = document.getElementById('lifts').classList.contains('many'); let f = innerHeight*(many?0.04:0.062); e.style.fontSize = f+'px';   // bigger names (Rich, Dec 14)
+    const many = document.getElementById('lifts').classList.contains('many'); let f = innerHeight*(many?0.045:0.085); e.style.fontSize = f+'px';   // lift names as big as they fit (Rich, Dec 14)
     while (!many && e.scrollWidth > e.clientWidth && f > 14){ f--; e.style.fontSize = f+'px'; }
   });
 }
@@ -432,8 +442,8 @@ function draw(){
     (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}">
       <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
       <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>` : `<div class="lift${gap?' gap':''}${vidOf(r)?' hasvid':''}"><div class="n">${r.tempo||''}</div>
-      <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
-      <div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>`))+
+      <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue cin">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>`))+
     `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
   el.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{ pageIdx = +d.dataset.j; draw(); });
   el.querySelectorAll('.nb').forEach(b=>b.onclick=()=>go(+b.dataset.d));
@@ -449,7 +459,7 @@ function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.que
   set(1); let z = 1;
   while (L.scrollHeight <= L.clientHeight + 1 && z < 1.6) { z += 0.04; set(z.toFixed(2)); }   // short pages (e.g. Wed / Thu): grow to fill the screen (Rich, Dec 9)
   while (L.scrollHeight > L.clientHeight + 1 && z > 0.5) { z -= 0.03; set(z.toFixed(2)); } }
-if (document.fonts) document.fonts.ready.then(() => fitLifts());
+if (document.fonts) document.fonts.ready.then(() => { fitNames(); fitLifts(); });
 function go(dir){ if(!pages.length) return; pageIdx = (pageIdx + dir + pages.length) % pages.length; draw(); }
 document.addEventListener('change', e=>{ const sel = e.target.closest('.blockSel'); if (!sel) return; pickBlock(+sel.value); pageIdx = 0; loadSession(); });
 document.addEventListener('change', e=>{ const sel = e.target.closest('.daySel'); if (!sel) return; pickDay(+sel.value); pageIdx = 0; loadSession(); });
