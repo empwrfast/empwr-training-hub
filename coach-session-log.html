@@ -1192,8 +1192,10 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
       if (b.dataset.more) { hi = Math.min(300, hi + 100); return draw(); }
       if (b.dataset.clr) { set(el, ''); return box.remove(); }
       // Apply To All: this set's weight AND reps go to every set after it (and any empty one before) (Rich, Dec 14)
-      if (b.dataset.all) { const row = el.closest('.st'); if (row) { const Q = ['[data-w]', '[data-r]', '[data-r2]'], src = Q.map(q => (row.querySelector(q) || {}).value); let after = false;
-        [...row.parentElement.querySelectorAll(':scope > .st')].forEach(x => { if (x === row) { after = true; return; } Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || f.type === 'hidden' || src[i] == null || src[i] === '') return; if (after || f.value === '') set(f, src[i]); }); }); } return box.remove(); }
+      // Apply To All: the most recent set with numbers in it (weight and reps) fills every empty box; nothing already typed gets changed (Rich, Dec 15)
+      if (b.dataset.all) { const row = el.closest('.st'); if (row) { const Q = ['[data-w]', '[data-r]', '[data-r2]'], rows = [...row.parentElement.querySelectorAll(':scope > .st')], val = (x, q) => ((x.querySelector(q) || {}).value || '').trim();
+        const src = Q.map(q => { const hit = rows.filter(x => val(x, q) !== '').pop(); return hit ? val(hit, q) : ''; });
+        rows.forEach(x => Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || f.type === 'hidden' || src[i] === '' || (f.value || '').trim() !== '') return; set(f, src[i]); })); } return box.remove(); }
       if (b.dataset.v != null) { set(el, b.dataset.v); box.remove(); } });
     document.getElementById('wchips')?.remove(); document.body.appendChild(box); draw();
     // start typing a number while the chips are open: switch to typing

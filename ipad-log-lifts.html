@@ -941,8 +941,10 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   const SEL = 'input[data-w]:not([step="any"]):not(.fwi), input[data-ww], input[data-w][title="Band Size"], input[data-w][placeholder="Band"], input[data-r], input[data-r2]';
   const isReps = el => el.hasAttribute('data-r') || el.hasAttribute('data-r2');
   const isBand = el => el.title === 'Band Size' || el.placeholder === 'Band';
-  const copyRow = (row, rows, set) => { if (!row) return; const Q = ['[data-w]', '[data-r]', '[data-r2]'], src = Q.map(q => (row.querySelector(q) || {}).value);
-    let after = false; rows.forEach(x => { if (x === row) { after = true; return; } Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || src[i] == null || src[i] === '' || f.type === 'hidden') return; if (after || f.value === '') set(f, src[i]); }); }); };
+  // Apply To All: the most recent set with numbers in it (weight and reps) fills every empty box; nothing already typed gets changed (Rich, Dec 15)
+  const copyRow = (row, rows, set) => { const Q = ['[data-w]', '[data-r]', '[data-r2]'], val = (x, q) => ((x.querySelector(q) || {}).value || '').trim();
+    const src = Q.map(q => { const hit = rows.filter(x => val(x, q) !== '').pop(); return hit ? val(hit, q) : ''; });
+    rows.forEach(x => Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || f.type === 'hidden' || src[i] === '' || (f.value || '').trim() !== '') return; set(f, src[i]); })); };
   const kind = el => el.hasAttribute('data-r2') ? 'r2' : el.hasAttribute('data-r') ? 'r' : 'w';
   const css = document.createElement('style');
   css.textContent = `
