@@ -1541,6 +1541,11 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
   const log=ls.get('bpLog',[]);log.push(e);log.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);ls.set('bpLog',log);s.hidden=true;render();try{track('past',e.k)}catch(x){}}}
 S('pastAdd').onclick=pastOpen;
 
+/* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
+const APPV='2026-12-15a';
+async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
+setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
+
 }
 </script>
 </body>
