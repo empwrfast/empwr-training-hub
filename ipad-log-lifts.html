@@ -125,7 +125,7 @@ body{max-width:900px}
 #ppl .swh{font:600 12px Montserrat,sans-serif;color:var(--mute);margin-left:auto}
 #stepSession.slL{animation:slL .22s ease-out}#stepSession.slR{animation:slR .22s ease-out}
 @keyframes slL{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}@keyframes slR{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
-.tmpb{display:inline-block;background:#EB5345;color:#fff;border-radius:6px;padding:1px 7px;margin-left:4px;font-size:.95em}.exvid{display:block;height:160px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000;margin:8px 0}
+.tmpb{display:inline-block;background:#EB5345;color:#fff;border-radius:6px;padding:1px 7px;margin-left:4px;font-size:.95em}.exvids{display:flex;gap:8px}.exv{position:relative}.exv b{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font:800 13px Montserrat,sans-serif;text-shadow:0 0 4px #000}.exvid{display:block;height:160px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000;margin:8px 0}
 </style></head>
 <body>
 <header>
@@ -679,7 +679,7 @@ async function loadSession(){
       return head + `<div class="card ex" data-idx="${idx}"><div class="exhead"><h3>${it.exercise.replace(/\bx\d+( each side)?/gi, m=>`<span style="color:var(--red)">${m}</span>`)}</h3><b>${schemeOf(it)}</b></div></div>`;
     }
     const head = `<div class="exhead"><h3><span class="lbl">${it.tempo||''}</span>${it.exercise}${it.cue ? `<span class="cue">${it.cue}</span>` : ''}</h3><b>${schemeOf(it)}</b></div>
-      ${/\.mp4($|\?)/i.test(it.video_url||'') ? `<video class="exvid" src="${it.video_url}" muted autoplay loop playsinline preload="metadata"></video>` : it.video_url?`<div class="meta"><a href="${it.video_url}" target="_blank">Video</a></div>`:''}`;
+      ${/\.mp4($|[?#|])/i.test(it.video_url||'') ? `<div class="exvids">${String(it.video_url).split('|').filter(u => /\.mp4/i.test(u)).map(u => `<div class="exv"><video class="exvid" src="${u.split('#')[0]}" muted autoplay loop playsinline preload="metadata"></video>${u.includes('#') ? `<b>${decodeURIComponent(u.split('#')[1])}</b>` : ''}</div>`).join('')}</div>` : it.video_url?`<div class="meta"><a href="${it.video_url}" target="_blank">Video</a></div>`:''}`;
     if (isCardio(it)) return `<div class="card ex cardioex${gapSet.has(idx)?' gap':''}" data-idx="${idx}">${head}${cardioHtml(it)}</div>`;
     const lift = it.sets && !/^(REACTIVE|RUN)/i.test(it.intensity||'');
     const ms = MEAS(it.exercise);

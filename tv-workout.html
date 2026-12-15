@@ -195,6 +195,7 @@ aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#fe
 #lifts .pathrow > .lift:not(.stk) > div:nth-child(2){grid-row:auto}
 #lifts .pathrow > .lift:not(.stk) .lastln{grid-column:1 / -1}
 #lifts .pathrow > .lift.hasvid:not(.stk){grid-template-columns:3.6vw minmax(0,1fr) auto}#lifts .pathrow > .lift.hasvid:not(.stk) .lv{grid-column:3}
+.lift .lv.lvd{aspect-ratio:auto;display:flex;gap:.6vw;background:none;width:auto}.lift .lv.lvd .lvi{position:relative;height:100%}.lift .lv.lvd video{height:100%;aspect-ratio:9/16;object-fit:cover;border-radius:1vh;background:#000;display:block}.lift .lv.lvd b{position:absolute;left:0;right:0;bottom:.4vh;text-align:center;font:800 1.5vh Montserrat,sans-serif;color:#fff;text-shadow:0 0 .6vh #000}
 </style></head>
 <body>
 <header>
@@ -472,7 +473,10 @@ function draw(){
 }
 // Pages with lots of lifts or "Choose 1" boxes: shrink the blocks just enough that the whole workout fits on screen
 // demo clip beside the lift, looping, no sound (Rich, Dec 11). Only our own short clips (videos/*.mp4), not YouTube links.
-const vidOf = r => /\.mp4($|\?)/i.test(r && r.video_url || '') ? `<video class="lv" src="${r.video_url}" muted autoplay loop playsinline preload="auto"></video>` : '';
+// one clip, or two side by side ('a.mp4#SSB|b.mp4#DB'), each with its label (Rich, Dec 15)
+const vids = r => String(r && r.video_url || '').split('|').filter(u => /\.mp4($|[?#])/i.test(u));
+const vidOf = r => { const v = vids(r); if (!v.length) return ''; if (v.length === 1) return `<video class="lv" src="${v[0].split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>`;
+  return `<div class="lv lvd">${v.map(u => `<div class="lvi"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>${u.includes('#') ? `<b>${decodeURIComponent(u.split('#')[1])}</b>` : ''}</div>`).join('')}</div>`; };
 function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
   if (L.querySelector('.hkw, .res, .ltwrap')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
   const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
