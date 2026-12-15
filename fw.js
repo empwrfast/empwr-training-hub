@@ -19,13 +19,14 @@ const kgTog = () => '<div class="kgu"><button type="button" data-u="lb" class="o
     b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     host.querySelectorAll('[data-w]').forEach(i => { if (/^(lb|kg)?$/.test(i.placeholder || '')) i.placeholder = kg ? 'kg' : 'lb'; }); }, true); })();
 // lifts measured by power or time, not lb x reps. Saved in the weight column with reps 1; never counted in lb, 5RM or volume.
-const MEAS = n => /ECHO\s*BIKE\s*SPRINT/i.test(n || '') ? { k: 'watts', u: 'W', ph: 'Max W', lbl: 'Max Watts' }
+const MEAS = n => /^CHIN-UP P[0-2]:/i.test(n || '') ? { k: 'hold', u: 's', ph: 'Sec', lbl: 'Hold (sec)' }   // chin-up progression holds (Rich, Dec 15)
+  : /ECHO\s*BIKE\s*SPRINT/i.test(n || '') ? { k: 'watts', u: 'W', ph: 'Max W', lbl: 'Max Watts' }
   : /^\s*SKI\s*ERG\s*$/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec', lbl: 'Time' }
   : /ROWER[\s\S]*PULL\s*BUM/i.test(n || '') ? { k: 'time', u: 's', ph: 'Sec for 50m', lbl: 'About How Many Seconds For 50m?' }   // 50m row: about how long it took (Rich, Dec 4)
   : /SLED/i.test(n || '') && /SPRINT|ACCEL|PUSH/i.test(n || '') ? { k: 'plates', u: 'plates', ph: 'Plates', lbl: 'Plates On Sled' }
   : /BAND[\s-]*RESISTED/i.test(n || '') ? { k: 'band', u: 'in', ph: 'Band', lbl: 'Band Size' } : null;   // band jumps: band thickness, not lb   // sled sprints: how many plates, not lb
 const bandTxt = v => ({ 0.125: '1/8"', 0.25: '1/4" Red', 0.5: '1/2"', 0.75: '3/4" Black', 1: '1" Purple', 1.25: '1 1/4" Green' })[+v] || `${+v}"`;   // EMPWR bands (Rich, Dec 4): 1/4 red, 3/4 black, 1 purple, 1 1/4 green
-const measTxt = (m, v) => m.k === 'band' ? `${bandTxt(v)} band` : m.k === 'time' ? `${+(+v).toFixed(1)}s` : m.k === 'plates' ? `${+(+v).toFixed(1)} plate${+v === 1 ? '' : 's'}` : `${Math.round(+v)}W`;
+const measTxt = (m, v) => m.k === 'band' ? `${bandTxt(v)} band` : (m.k === 'time' || m.k === 'hold') ? `${+(+v).toFixed(1)}s` : m.k === 'plates' ? `${+(+v).toFixed(1)} plate${+v === 1 ? '' : 's'}` : `${Math.round(+v)}W`;
 const measBest = (m, a, b) => a == null ? b : m.k === 'time' ? Math.min(a, b) : Math.max(a, b);
 const setTxt = (name, w, r) => { const m = MEAS(name); return m ? measTxt(m, w) : `${+w ? fmtW(w) : 'BW'} × ${r}`; };
 // PRs: watts lifts show only Max Watts; time lifts are tracked as best time on the lift itself (the DB "heaviest" would be the slowest)
@@ -154,3 +155,51 @@ async function loadTools(db, wlIds){ wlIds = [...new Set((wlIds || []).filter(Bo
       (x.setup || []).forEach(s => put(s.exercise_id, (s.setup || []).join(' ')));
       (x.mods || []).forEach(m => put(m.swapped_to_id || m.exercise_id, m.tool));
       (x.notes || []).forEach(n => put(n.exercise_id, n.note)); }); } }
+
+// ===== 0 TO 3 CHIN-UP PROGRESSION (Rich, Dec 15) =====
+// Tick it on any chin-up exercise, pick the phase, log what that phase asks for. Same block in the member app and Coach Log.
+// P0 hang hold / P1 chin above bar hold / P2 90 degree hold: hold seconds + 3 to 4 really heavy lat pulldowns. Hold ladder: Wk1 10s, Wk2 15s, Wk3 20s, Wk4 25-30s.
+// P3 cluster chin-ups: 1 or 2 per set, never 5+. Goal: one more rep across the whole workout than last time.
+const CP = { ids: { 0: 4310, 1: 4311, 2: 4312, 3: 4313, pd: 31 },
+  PH: ['P0 · Hang', 'P1 · Chin Over Bar', 'P2 · 90° Eyes At Bar', 'P3 · Clusters'],
+  TIP: ['Hang from the bar. Add 5s a week: 10s, 15s, 20s, 25-30s. Then 3-4 really heavy lat pulldowns.',
+        'Hold your chin above the bar. Add 5s a week: 10s, 15s, 20s, 25-30s. Then 3-4 really heavy lat pulldowns.',
+        'Hold at 90°, eyes in line with the bar. Add 5s a week: 10s, 15s, 20s, 25-30s. Then 3-4 really heavy lat pulldowns.',
+        'Cluster chin-ups: 1 or 2 per set, never 5+. Goal: 1 more rep across the whole workout than last time.'],
+  ph(m) { try { const v = JSON.parse(localStorage.getItem('cpPh') || '{}')[m]; return v == null ? null : +v; } catch (e) { return null; } },
+  setPh(m, k) { try { const o = JSON.parse(localStorage.getItem('cpPh') || '{}'); if (k == null) delete o[m]; else o[m] = k; localStorage.setItem('cpPh', JSON.stringify(o)); } catch (e) {} },
+  html(m, n) { const k = CP.ph(m); return `<div class="cprog${k != null ? ' on' : ''}" data-cpm="${m}" data-cpn="${n || 3}"><button class="cpt" type="button">${k != null ? '☑' : '☐'} 0-3 Chin-Up Progression</button><div class="cpb">${k != null ? CP.body(k, n || 3, m) : ''}</div></div>`; },
+  body(k, n, m) { const pills = CP.PH.map((t, i) => `<button type="button" data-cpk="${i}" class="${i === k ? 'on' : ''}">${t}</button>`).join('');
+    const rows = Array.from({ length: n }, (_, s) => k < 3
+      ? `<div class="cpr"><span>${s + 1}</span><input type="number" inputmode="numeric" placeholder="hold sec" data-cph><input type="number" inputmode="decimal" placeholder="pulldown lb" data-cpw><i>×</i><input type="number" inputmode="numeric" placeholder="reps" data-cpr></div>`
+      : `<div class="cpr"><span>${s + 1}</span><input type="number" inputmode="decimal" placeholder="BW / +lb" data-cpw><i>×</i><input type="number" inputmode="numeric" placeholder="reps" data-cpr></div>`).join('');
+    setTimeout(() => CP.hint(m, k), 0);
+    return `<div class="cpp">${pills}</div><div class="cptip">${CP.TIP[k]}</div><div class="cplast" data-cpl="${m}|${k}"></div>${rows}<button type="button" class="cpadd">+ Set</button>${k === 3 ? '<div class="cptot">Total reps: <b>0</b></div>' : ''}`; },
+  async hint(m, k) { const sb = window.sb; if (!sb || !m) return; const ids = k < 3 ? [CP.ids[k], CP.ids.pd] : [CP.ids[3]];
+    try { const { data } = await sb.from('set_logs').select('exercise_id,weight,reps,created_at,workout_log_id').eq('member_id', m).in('exercise_id', ids).order('created_at', { ascending: false }).limit(40);
+      const el = document.querySelector(`[data-cpl="${m}|${k}"]`); if (!el || !data || !data.length) return;
+      const wl = (data.find(x => x.exercise_id === CP.ids[k]) || data[0]).workout_log_id, d = data.filter(x => x.workout_log_id === wl), day = new Date(d[0].created_at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+      if (k < 3) { const h = d.filter(x => x.exercise_id === CP.ids[k]).map(x => +x.weight), p = d.filter(x => x.exercise_id === CP.ids.pd);
+        el.innerHTML = `Last time (${day}): ${h.length ? 'hold ' + h.map(x => x + 's').join(', ') : ''}${p.length ? ' · pulldown ' + p.map(x => `${+x.weight} × ${x.reps}`).join(', ') : ''}${h.length ? ` → aim <b>${Math.max(...h) + 5}s</b>` : ''}`; }
+      else { const t = d.reduce((a, x) => a + (+x.reps || 0), 0); el.innerHTML = `Last time (${day}): ${t} total reps → goal <b>${t + 1}</b>`; } } catch (e) {} },
+  // rows to save for this person on this exercise, or null when the box is not ticked
+  collect(host) { const c = host && host.querySelector('.cprog.on'); if (!c) return null; const k = +((c.querySelector('[data-cpk].on') || {}).dataset || {}).cpk;
+    if (isNaN(k)) return null; const out = []; let nh = 0, np = 0;
+    c.querySelectorAll('.cpr').forEach(r => { const h = parseFloat((r.querySelector('[data-cph]') || {}).value), w = parseFloat((r.querySelector('[data-cpw]') || {}).value) || 0, rp = parseInt((r.querySelector('[data-cpr]') || {}).value) || 0;
+      if (k < 3) { if (h > 0) out.push({ exercise_id: CP.ids[k], set_number: ++nh, weight: h, reps: 1, el: r.querySelector('[data-cph]') });
+        if (rp && w) out.push({ exercise_id: CP.ids.pd, set_number: ++np, weight: w, reps: rp, el: r.querySelector('[data-cpw]') }); }
+      else if (rp) out.push({ exercise_id: CP.ids[3], set_number: ++nh, weight: w, reps: rp, el: r.querySelector('[data-cpr]') }); });
+    return { phase: k, label: CP.PH[k], rows: out }; } };
+document.addEventListener('click', e => { const t = e.target.closest('.cprog .cpt, .cprog [data-cpk], .cprog .cpadd'); if (!t) return; e.preventDefault(); const c = t.closest('.cprog'), m = c.dataset.cpm, n = +c.dataset.cpn || 3;
+  if (t.classList.contains('cpt')) { const on = !c.classList.contains('on'); c.classList.toggle('on', on); t.textContent = (on ? '☑' : '☐') + ' 0-3 Chin-Up Progression';
+    const k = on ? (CP.ph(m) != null ? CP.ph(m) : 0) : null; CP.setPh(m, k); c.querySelector('.cpb').innerHTML = on ? CP.body(k, n, m) : ''; return; }
+  if (t.dataset.cpk != null) { const k = +t.dataset.cpk; CP.setPh(m, k); c.querySelector('.cpb').innerHTML = CP.body(k, Math.max(n, c.querySelectorAll('.cpr').length), m); return; }
+  if (t.classList.contains('cpadd')) { const last = [...c.querySelectorAll('.cpr')].pop(); if (!last) return; const x = last.cloneNode(true); x.querySelector('span').textContent = c.querySelectorAll('.cpr').length + 1; x.querySelectorAll('input').forEach(i => i.value = ''); last.after(x); } });
+document.addEventListener('input', e => { const c = e.target.closest('.cprog'); if (!c) return; const tot = c.querySelector('.cptot b'); if (tot) tot.textContent = [...c.querySelectorAll('[data-cpr]')].reduce((a, i) => a + (parseInt(i.value) || 0), 0); });
+(function () { const s = document.createElement('style'); s.textContent = `.cprog{margin:8px 0;border:2px solid #14161A;border-radius:10px;padding:8px}.cprog .cpt{font:800 14px Montserrat,sans-serif;background:none;border:0;padding:4px 0;cursor:pointer;color:inherit}.cprog.on .cpt{color:#EB5345}
+.cprog .cpp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cprog .cpp button{font:700 13px Montserrat,sans-serif;padding:7px 10px;border:2px solid #14161A;border-radius:8px;background:#fff;color:#14161A}.cprog .cpp button.on{background:#EB5345;border-color:#EB5345;color:#fff}
+.cprog .cptip{font:600 12px Montserrat,sans-serif;opacity:.8;margin:2px 0 6px}.cprog .cplast{font:700 12px Montserrat,sans-serif;color:#EB5345;margin-bottom:6px}.cprog .cpr{display:flex;align-items:center;gap:6px;margin:4px 0}.cprog .cpr span{font:800 13px Montserrat,sans-serif;width:18px}
+.cprog .cpr input{flex:1;min-width:0;font:700 16px Montserrat,sans-serif;padding:8px;border:2px solid #D6D9DE;border-radius:8px}.cprog .cpr i{font-style:normal;font-weight:800}.cprog .cpadd{font:700 13px Montserrat,sans-serif;margin-top:4px;padding:6px 10px;border:2px dashed #14161A;border-radius:8px;background:none}.cprog .cptot{font:800 14px Montserrat,sans-serif;margin-top:6px}
+.cp-hide .set,.cp-hide .sethdr,.cp-hide .addset,.cp-hide .vol,.cp-hide > .sets,.cp-hide .sets{display:none!important}`; document.head.appendChild(s); })();
+// when the progression is ticked, the regular set boxes for that lift hide (it logs through the progression instead)
+setInterval(() => document.querySelectorAll('.cprog').forEach(c => { const h = c.closest('.mrow') || c.closest('.card'); if (h) h.classList.toggle('cp-hide', c.classList.contains('on')); }), 400);

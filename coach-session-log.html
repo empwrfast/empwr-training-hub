@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-coach-log.png"><link rel="icon" type="image/png" href="icon-coach-log.png"><meta name="apple-mobile-web-app-title" content="Coach Log">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=gr3"></script>
+<script src="fw.js?v=cp1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -644,7 +644,7 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
   const rAt = s => md.bw ? '' : !mx ? r : s < n - 1 ? base : '';
   const box = s => setBox(s + 1, w(s), rAt(s), md).replace(mx && s === n - 1 ? /placeholder="reps"/g : /$^/, it.max_30 ? 'placeholder="30s"' : `placeholder="${rg[0]}-${rg[1]}" data-min="${rg[0]}"`).replace(ISO_RX.test(it.exercise || '') ? /placeholder="reps"/g : /$^/, 'placeholder="sec"');   // ISO / HOLD = seconds (Rich, Dec 8)
   return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw)}</small>${sugHtml(p, it, L, md, mx)}</div>
-    <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it, L && L[0] ? toolOf(L[0].workout_log_id, L[0].exercise_id) : '')}${KBX.test(it.exercise || '') ? kgTog() : ''}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
+    <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it, L && L[0] ? toolOf(L[0].workout_log_id, L[0].exercise_id) : '')}${CHIN.test(it.exercise || '') || (o || []).some(x => CHIN.test(x.name)) ? CP.html(p.id, n) : ''}${KBX.test(it.exercise || '') ? kgTog() : ''}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 // Echo Bike Sprint = max watts, Ski Erg = time per rep. One box per set, no reps.
 function measRow(p, it, n, L, ms){ const lx = s => L && (L[s] || L[L.length - 1]);
   const box = s => `<div class="st"><span>${s + 1}</span><input type="number" inputmode="decimal" step="any" placeholder="${lx(s) ? +lx(s).weight : ''}" data-w title="${ms.lbl}"><i>${ms.u}</i><input type="hidden" data-r value="1">${s > 0 ? '<i class="xs" title="Remove this set">✕</i>' : ''}</div>`;
@@ -961,6 +961,8 @@ $('saveAll').onclick = async () => {
       per[row.dataset.m].cardio.push(o); } });
   document.querySelectorAll('.ex').forEach(card => { const it = items[+card.dataset.idx];
     card.querySelectorAll('.mrow').forEach(row => { const md = row._mod, P = per[row.dataset.m];
+      { const cp = CP.collect(row); if (cp) { cp.rows.forEach(r => { P.sets.push({ exercise_id: r.exercise_id, set_number: r.set_number, weight: r.weight, reps: r.reps, st: r.el }); if (r.exercise_id === CP.ids.pd || r.exercise_id === CP.ids[3]) P.lb += (+r.weight || 0) * r.reps; });   // 0-3 chin-up progression (Rich, Dec 15)
+        (P.chinprog ||= []).push({ exercise_id: it.exercise_id, exercise: it.exercise, phase: cp.phase, label: cp.label }); return; } }
       const oi = +row.dataset.o || 0, opt = (optsOf(it) || [])[oi], mx = md && md.alt ? {} : modeOf(it, oi);
       const exId = (md && md.alt) || exIdOf(it, oi), m = md ? (/\de\b/i.test(md.reps) ? 2 : 1) : (+card.dataset.mult || 1);
       let n = 0; row.querySelectorAll('.st').forEach(st => { const r2el = st.querySelector('[data-r2]');
@@ -993,7 +995,7 @@ $('saveAll').onclick = async () => {
   $('saveAll').disabled = true; $('saveAll').textContent = 'Saving...';
   const out = [];
   for (const p of todo) { const P = per[p.id];
-    const notes = JSON.stringify({ source: 'coach board', session_time: fmtSlot(curSlot), cardio: P.cardio, warmup_sets: P.wu || [], coach_notes: P.cn || [], mods: P.mods || [], notes: P.notes || [], choices: P.choices || [], sides: P.sides || [], setup: P.setup || [] });
+    const notes = JSON.stringify({ source: 'coach board', session_time: fmtSlot(curSlot), cardio: P.cardio, warmup_sets: P.wu || [], coach_notes: P.cn || [], mods: P.mods || [], notes: P.notes || [], choices: P.choices || [], sides: P.sides || [], setup: P.setup || [], chinprog: P.chinprog || [] });
     // one workout per member per day, shared with any other board, the iPad or their phone
     const dw = await dayWorkout(p.id, { member_id: p.id, session_id: items[0].session_id, entered_by: 'coach', notes });
     if (dw.error) { out.push(`<div class="res"><span>${p.name}</span><span class="bad">Not saved, try again</span></div>`); continue; } WL[p.id] = dw.id;

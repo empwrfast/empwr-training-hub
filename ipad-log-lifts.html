@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-log-lifts.png"><link rel="icon" type="image/png" href="icon-log-lifts.png"><meta name="apple-mobile-web-app-title" content="Workout Tracker"><meta name="application-name" content="Workout Tracker">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=gr3"></script>
+<script src="fw.js?v=cp1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -704,6 +704,7 @@ async function loadSession(){
     const isoN = ISO_RX.test(it.exercise || '');
     return `<div class="card ex${gapSet.has(idx)?' gap':''}${md.sides ? ' sd' : ''}${isoN ? ' iso' : ''}" data-idx="${idx}" data-o="0" data-mult="${mult}" data-prev="${L ? L.sets.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0)*mult : 0}">${head}
       ${opts && lift ? `<div class="optp"><div class="chz2">Pick One</div>${opts.map((o,i)=>`<button data-o="${i}" class="${i?'':'on'}">${o.label}</button>`).join('')}${opts.some(o=>o.bw && CHIN.test(o.name)) ? '<div style="font-size:13px;width:100%">Chin-Ups: Leave Weight On BW For Bodyweight, Or Type Only The Weight You Added.</div>' : ''}</div>` : ''}${lift ? sqSetup(it.exercise, L && L.sets && L.sets[0] ? toolOf(L.wl, L.sets[0].exercise_id) : '') : ''}${lift && KBX.test(it.exercise || '') ? kgTog() : ''}
+      ${lift && (CHIN.test(it.exercise || '') || (opts || []).some(o => CHIN.test(o.name))) ? CP.html(member && member.id, nSets) : ''}
       <div class="sugg">${mr ? `<div style="font-weight:700;margin-bottom:4px">${mr}${w1 ? ` Your Week 1 or 2 top weight: ${w1} lb.` : ''}</div>` : ''}${!lift ? '' : L ? `<span class="lastln">Last time: ${L.sets.map(x=>`${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}${isoN ? 's' : ''}`).join(' · ')}${toolSfx(L.wl, L.sets[0] && L.sets[0].exercise_id)}</span>${sw ? `<br><b>Suggested start: ${sw} lb</b>${hit ? ' (+5, you hit every rep last time)' : ''}` : ''}${rule.load_pct<100?`<br>Today's weights are ${100-rule.load_pct}% lighter (readiness).`:''}` : '<span class="lastln">First time logging this one. Pick a weight you can own.</span>'}
         ${p.heaviest?`<br>PRs: heaviest ${p.heaviest} | est. 5RM ${p.est_5rm||'-'} | best volume ${p.session_volume||'-'}`:''}</div>
       ${!lift ? '' : `<div class="wus"></div><button class="addwu">+ Warm-Up Set</button><div class="sethdr"><span></span><span>Weight (lb) ${L || (mr && w1) ? '<button class="fill" data-c="last">Same As Last</button>' : ''}<button class="fill" data-c="w">Autofill ↓</button></span><span>${isoN ? 'Seconds' : 'Reps'}${repsOf(it) ? ` · Target <b>${repsOf(it).replace(/\(([^)]*\b\d+\s*s\b[^)]*)\)/i, '<span class="tmpb">⏱ $1</span>')}</b>` : ''} <button class="fill" data-c="r">Autofill ↓</button></span></div>` + Array.from({length:nSets},(_,s)=>`<div class="set"><span>${s+1}</span>
@@ -750,6 +751,8 @@ async function saveSession(quiet){
     const nt = card.querySelector('[data-note]'); if (nt && nt.value.trim()) (extra.notes ||= []).push({exercise_id: it.exercise_id, exercise: it.exercise, note: nt.value.trim()}); });
   const rows = [], sides = [], choices = [];
   document.querySelectorAll('.ex').forEach(card=>{
+    { const it0 = items[+card.dataset.idx], cp = CP.collect(card); if (cp) { cp.rows.forEach(r => rows.push({ member_id: member.id, exercise_id: r.exercise_id, set_number: r.set_number, weight: r.weight, reps: r.reps }));   // 0-3 chin-up progression logs instead of the regular boxes
+      (extra.chinprog ||= []).push({ exercise_id: it0.exercise_id, exercise: it0.exercise, phase: cp.phase, label: cp.label }); if (cp.rows.length) (extra.notes ||= []).push({ exercise_id: cp.rows[0].exercise_id, exercise: cp.label, note: 'Chin-Up Progression ' + cp.label }); return; } }
     const it = items[+card.dataset.idx], oi = +card.dataset.o || 0, sw = card._mod, md = sw && sw.alt ? {} : modeOf(it, oi), exId = (sw && sw.alt) || exIdOf(it, oi), opt = sw && sw.alt ? null : (optsOf(it) || [])[oi];
     let n = 0; card.querySelectorAll('.set').forEach(row=>{ const r2el = md.sides ? row.querySelector('[data-r2]') : null;
       let w = wVal(row.querySelector('[data-w]')); const r = parseInt(row.querySelector('[data-r]').value) || 0, r2 = r2el ? parseInt(r2el.value) || 0 : 0;
