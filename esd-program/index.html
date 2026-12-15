@@ -476,6 +476,20 @@ header .ib,header .tog{width:38px!important;height:38px!important;min-height:0!i
 .hero .mpill{grid-area:pill;justify-self:end;margin:0 0 4px!important;min-height:0!important;padding:7px 12px!important;gap:6px!important;font-size:13px!important;border-radius:999px!important;background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important}
 .hero .mpill .dot{width:6px;height:6px}
 .hero h1{white-space:nowrap}.hero .mpill .chg{font-size:0!important;margin:0!important;background:none!important;padding:0!important;width:auto!important;height:auto!important}.hero .mpill .chg::after{content:'⌄';font-size:14px;color:var(--mute);position:relative;top:-2px}
+
+.chase{margin:12px 0 10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--red) 7%,transparent);border:1px solid color-mix(in srgb,var(--red) 22%,transparent)}
+.chT{margin:0 0 8px;font-weight:800;font-size:15px}.chT span{font-weight:600;font-size:12px;opacity:.65;margin-left:6px}
+.chG{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.chG div{background:rgba(127,127,127,.16);border-radius:10px;padding:7px 9px;min-width:0;color:inherit}
+.chG span{display:block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.65;white-space:nowrap}.chG b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chGoal{margin:10px 0 0;font-size:14px;line-height:1.4}
+.chaseHow{margin-top:8px!important}.chaseHow ol{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.45}
+.ritRow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.ritRow button{min-height:0;width:auto;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700}
+.ritRow button.on{background:var(--red);border-color:var(--red);color:#fff}
+
+body.focus .ring{touch-action:none}
+.ring svg{overflow:visible}
+.knobE{cursor:grab;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.ring.drag .knobE circle{r:10}
 </style>
 </head>
 <body>
@@ -523,7 +537,7 @@ header .ib,header .tog{width:38px!important;height:38px!important;min-height:0!i
   <div class="testBar"><h2>Peak Watts Test</h2><p style="margin:4px 0 0;opacity:.8">Warm up, then 3 all out 6 sec sprints. Watch your max watts.</p></div>
   <div class="fHead" id="fHead"><div class="fL"><div class="dots" id="fSets"></div><div class="dots rp" id="fReps"></div><p class="fTxt" id="fTxt"></p></div><div class="fR"><p class="fTot" id="fTot"></p><p class="fTl" id="fEnd"></p><button class="fX" id="fX" type="button" aria-label="Show full page">Show Page</button></div></div>
   <div class="ring">
-    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/><circle id="knob" cx="114" cy="60" r="6.5" fill="#fff" stroke="var(--red)" stroke-width="3"/></svg>
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/><g id="knob" class="knobE" transform="translate(114 60)"><circle r="8.5" fill="var(--red)" stroke="#fff" stroke-width="2"/><text x="0" y="0.5" transform="rotate(90)" text-anchor="middle" dominant-baseline="central" font-family="Bebas Neue,Impact,sans-serif" font-size="11" fill="#fff">E</text></g></svg>
     <div class="read"><div class="big" id="clock">0:00</div><div class="lbl" id="what">Ready</div><div class="rep" id="rep"></div></div>
   </div>
   <p class="aim" id="aim"></p>
@@ -578,6 +592,7 @@ header .ib,header .tog{width:38px!important;height:38px!important;min-height:0!i
     <div id="partsWrap" style="grid-column:1/-1;display:none"></div>
     <div id="repsWrap" style="grid-column:1/-1"><label for="f_reps" id="l_reps">Hard reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"><p class="note" id="repsHint" style="margin:4px 0 0"></p></div>
   </div>
+  <label id="l_rit">Left in the tank</label><div class="ritRow" id="ritRow"></div><input type="hidden" id="f_rit" value="">
   <label for="f_rpe">How hard was the whole bout? (1 to 10)</label><select id="f_rpe"></select><p class="note" id="rpeHint" style="margin:4px 0 8px"></p>
   <div class="painOnly"><label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select></div>
   <label for="f_note">Notes</label><textarea id="f_note" placeholder="Anything worth remembering. Seat height, how it felt, what you changed."></textarea>
@@ -802,10 +817,26 @@ function rangeOf(s,m){const cut=Date.now()-42*864e5;const B=ls.get('bpLog',[]).f
  const sp=md==='sp';return {cad:avg(L.filter(e=>e.rpm!=null).map(e=>e.rpm)),cmax:avg(L.filter(e=>e.rpmx!=null).map(e=>e.rpmx)),rcad:avg(qc),rspd,sp,n:L.length,lo:Math.min(...v),hi:Math.max(...v),last:lv,rpe:r,next:sp?Math.round(nx*10)/10:Math.round(nx/5)*5,why,hr:avg(hr),hrend:avg(he)}}
 const cu=m=>m==='bike'||m==='berg'?'RPM':'SPM';
 /* rep targets by cadence and speed (easier to read mid-rep than watts) */
+
+/* ===== Chase It: the ESD version of weight, RIR and bar speed ===== */
+function readWord(){const m=cur.mach||ls.get('bpMach','bike');return SPDT.has(m)?'Check your speed':cu(m)==='RPM'?'Check your RPM':'Check your strokes per minute'}
+function readTxt(sg){if(!sg||!sg.r)return '';return sg.s<=15?'Read your top speed right after each rep':'Read your '+(cu(cur.mach||ls.get('bpMach','bike'))==='RPM'?'RPM':'number')+' with '+(sg.s<=60?'10 sec':'1 min')+' left in each rep'}
+function chaseHTML(k,m){const sy=sysOf(k),L=ls.get('bpLog',[]).filter(e=>sysOf(e.k)===sy&&(e.m||'bike')===m);const e=L[0];const wr=(segs||[]).find(x=>x.t==='work'&&x.r);
+ const how='<details class="how chaseHow"><summary>After Every Bout, Log These 4</summary><ol><li><b>Your number</b> (like the weight on the bar): '+(sy==='battery'?'average watts or speed for the whole ride':'RPM or speed, read at the same moment every rep')+'.</li><li><b>Effort</b> out of 10 for the whole bout.</li><li><b>Left in the tank</b> (like RIR): '+(sy==='battery'?'how many more minutes you could have held that pace':'how many more reps you could have done at that pace')+'.</li><li><b>End heart rate</b> (like bar speed): it tells you how much it cost.</li></ol><p class="note" style="margin:6px 0 0">Next time, chase the same effort with a slightly better number.</p></details>';
+ if(!e)return '<div class="chase"><p class="chT">Chase It</p><p class="note" style="margin:0">First one of these. Ride it by feel, then log your 4 numbers. That becomes what you chase next time.'+(wr?' '+readTxt(wr)+'.':'')+'</p>'+how+'</div>';
+ const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null),num=R.length?Math.round(R.reduce((a,x)=>a+x.a,0)/R.length)+' '+(R[0].ua==='Watts'?'W':R[0].ua):e.avgw!=null?e.avgw+' W':e.tops!=null?hSpd(e.tops)+' '+hSpdU():e.spd!=null?hSpd(e.spd)+' '+hSpdU():null;
+ const tank=e.rit!=null?e.rit+(e.ritU==='min'?' min':' reps')+(e.rit>=(e.ritU==='min'?30:5)?'+':''):null;
+ const tiles=[['Your Number',num],['Effort',e.rpe!=null?e.rpe+'/10':null],['In The Tank',tank],['End HR',e.hrend!=null?e.hrend+' bpm':e.hr!=null?e.hr+' avg':null]];
+ let goal='';if(sy==='battery'){const up=e.rit!=null&&e.rit>=20;goal=e.avgw!=null?(up?'Hold about '+(e.avgw+5)+' W. You had plenty left last time.':'Hold '+e.avgw+' W again'+(e.hrend!=null||e.hr!=null?' at the same or a lower heart rate. Lower HR at the same watts = a bigger bucket.':'.')):'Same easy effort, and log your average watts this time.'}
+ else{const RT=repTgt(sy,m);goal=RT&&(RT.cad||RT.spd)?'Hold '+repTxt(RT,m)+' on every rep ('+esc(RT.why)+').':'Match last time\'s effort and log one number per rep.'}
+ return '<div class="chase"><p class="chT">Chase It <span>Last time · '+esc(new Date(e.d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))+'</span></p><div class="chG">'+tiles.map(t=>'<div><span>'+t[0]+'</span><b>'+(t[1]!=null?esc(t[1]):'Not logged')+'</b></div>').join('')+'</div><p class="chGoal"><b>Today:</b> '+goal+(wr?' '+readTxt(wr)+'.':'')+'</p>'+how+'</div>'}
+function ritPaint(){const sy=sysOf(cur.key),st=sy==='battery',el=S('ritRow');if(!el)return;const v=S('f_rit').value;S('l_rit').textContent=st?'Left in the tank: how many more minutes could you have held that pace?':'Left in the tank: how many more reps could you have done at that pace?';
+ el.innerHTML=(st?[0,5,10,20,30]:[0,1,2,3,4,5]).map(x=>'<button type="button" data-v="'+x+'" class="'+(v!==''&&+v===x?'on':'')+'">'+x+(st?(x===30?'+ min':' min'):(x===5?'+':''))+'</button>').join('');
+ el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S('f_rit').value=b.dataset.v;ritPaint()}}
 function repTgt(s,m){if(s==='battery'||!(m==='bike'||m==='berg'))return null;const cut=Date.now()-42*864e5,S0=SYS[s];
  const B=ls.get('bpLog',[]).filter(e=>sysOf(e.k)===s&&(e.m||'bike')===m&&new Date(e.d).getTime()>=cut&&(e.ql||[]).some(x=>/^Rep /.test(x.p)&&x.ua==='RPM'));if(!B.length)return null;
  const e=B[0],R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.ua==='RPM'),av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
- const c=av(R.map(x=>x.a).filter(x=>x!=null)),sp=av(R.filter(x=>x.b!=null).map(x=>x.su==='mi'?x.b*1.609344:x.b)),rp=e.rpe;let f=1,why='same as last time';
+ const c=av(R.map(x=>x.a).filter(x=>x!=null)),sp=av(R.filter(x=>x.b!=null).map(x=>x.su==='mi'?x.b*1.609344:x.b)),rp=e.rpe;let f=1,why='same as last time';if(e.rit!=null&&e.ritU!=='min'){if(e.rit>=3){f=1.03;why='you had '+e.rit+'+ reps left, so a bit more'}else if(e.rit>=1){f=1.01;why='you had '+e.rit+' left, so a touch more'}else{f=.98;why='you had nothing left, so a bit less'}const sv=sp!=null?sp*f:null,su=units==='mi'?' mph':' km/h';return {cad:c!=null?Math.round(c*f):null,spd:sv!=null?Math.round((units==='mi'?sv/1.609344:sv)*2)/2+su:null,why}}
  if(rp!=null&&rp<S0.lo){f=1.03;why='last one felt easy at '+rp+'/10, so a bit more'}else if(rp!=null&&rp>S0.hi){f=.97;why='last one felt too hard at '+rp+'/10, so a bit less'}else if(rp!=null){f=1.01;why='last one was right on at '+rp+'/10, so a touch more'}
  const sv=sp!=null?sp*f:null,su=units==='mi'?' mph':' km/h';return {cad:c!=null?Math.round(c*f):null,spd:sv!=null?Math.round((units==='mi'?sv/1.609344:sv)*2)/2+su:null,why}}
 function repTxt(T,m){return [T.cad!=null?T.cad+' '+cu(m):null,T.spd].filter(Boolean).join(' at ')}
@@ -934,9 +965,9 @@ function tgtLine(k){if(k!=='sat')return '';const tg=tgtW(),l=lastOf('sat');
 function renderToday(){const s=sessions(wkIdx),k=cur.key,m=cur.mach||ls.get('bpMach','bike'),sy=sysOf(k),isToday=!cur.mach&&(k===todayKey||(todayKey==='sat'&&k==='satf'));
  const nm=String(cur.name||'').replace(/ · .*$/,'');
  S('today').innerHTML='<span class="tag">'+(isToday?'Today · Week '+(wkIdx+1):SYS[sy].ic+' '+SYS[sy].nm+' Bout')+'</span><h2 style="margin:4px 0">'+esc(nm)+'</h2><p style="margin:0 0 8px;font-weight:700">'+esc(cur.sub||'')+'</p>'+effLine(k,m)
-  +(cur.steps&&cur.steps.length?'<details class="how"><summary>How It Works</summary><ol>'+cur.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>':'')+tgtLine(k)+lastLine(k)
+  +chaseHTML(k,m)+(cur.steps&&cur.steps.length?'<details class="how"><summary>How It Works</summary><ol>'+cur.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>':'')+tgtLine(k)+lastLine(k)
   +'<button class="go startBig" id="goToday">Start Bout</button>';
- S('goToday').onclick=()=>{document.body.classList.add('armed');S('start').click();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),60)};
+ try{ritPaint()}catch(e){} S('goToday').onclick=()=>{document.body.classList.add('armed');S('start').click();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),60)};
  setTimeout(renderPicker,0);S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(s[k].key===cur.key?' selected':'')+'>'+SYS[sysOf(s[k].key)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="Methods">'+JJ_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
 S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
 S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSession(cur.type,S('mach').value);load()}};
@@ -978,9 +1009,9 @@ function cueStart(){const sg=segs[i];if(!sg)return;const nx=sg.t==='work';
  flash(nx?'GO':sg.n==='Cool Down'?'DONE SOON':sg.n==='Warm Up'?'WARM UP':'EASY',sg.n,dt(sg.s)+(sg.r&&nx?' · Rep '+sg.r+' of '+sg.of:''),nx,Math.max(0,sg.s-2));
  if(nx)say('Go. '+dt(sg.s)+', '+spokenLbl(sg.n));
  else if(cur.mind&&sg.t==='rest')say(dt(sg.s)+' easy. '+MIND[mindI++%MIND.length]);
- else say(sg.n==='Cool Down'?'Cool down, '+dt(sg.s)+'. Nice work.':sg.n==='Warm Up'?'Warm up, '+dt(sg.s):'Easy, '+dt(sg.s))}
+ else{const pv=segs[i-1],sp=pv&&pv.t==='work'&&pv.r&&pv.s<=15;say(sg.n==='Cool Down'?'Cool down, '+dt(sg.s)+'. Nice work.':sg.n==='Warm Up'?'Warm up, '+dt(sg.s):'Easy, '+dt(sg.s)+(sp?'. Check your top speed':''))}}
 function cueTick(){const sg=segs[i];if(!sg)return;const nxt=segs[i+1];
- if(sg.t==='work'&&[120,90,60,30,10].includes(left)&&sg.s>left){flash(fmt(left),'Left In This Rep',sg.n.replace('/10',' out of 10'),true,left<=10?0:left-2);say(left===10?'10 seconds. Finish it.':dt(left)+' left. '+MOT[motI++%MOT.length])}
+ if(sg.t==='work'&&[120,90,60,30,10].includes(left)&&sg.s>left){flash(fmt(left),'Left In This Rep',sg.n.replace('/10',' out of 10'),true,left<=10?0:left-2);const rd=sg.r&&sg.s>15&&left===(sg.s<=60?10:60);say(rd?dt(left)+(left===10?'':' left')+'. '+readWord():left===10?'10 seconds. Finish it.':dt(left)+' left. '+MOT[motI++%MOT.length])}
  else if(sg.t!=='work'&&nxt&&nxt.t==='work'&&[30,10].includes(left)&&sg.s>left){flash(fmt(left),left===10?'Get Ready':'Rest Left','Next: '+nxt.n.replace('/10',' out of 10')+' for '+dt(nxt.s),false,left<=10?0:left-2);say(left===10?'10 seconds. Get ready.':'30 seconds of rest left. Next, '+dt(nxt.s)+', '+spokenLbl(nxt.n))}}
 function flashDraw(){if(!fl)return;if(fl.seg!==i||left<=fl.until&&fl.until>0){flashOff();return}if(fl.until===0)S('fN').textContent=left<=10?String(left):fmt(left)}
 S('flash').onclick=flashOff;
@@ -1083,10 +1114,10 @@ S('fReps').onclick=e=>{const d=e.target.closest('i');if(!d)return;const k=[...S(
 const segTot=()=>segs.reduce((a,b)=>a+b.s,0);
 function elapsedNow(){let t=0;for(let k=0;k<i&&k<segs.length;k++)t+=segs[k].s;return t+(segs[i]?segs[i].s-left:0)}
 function setElapsed(t){const T=segTot();t=Math.max(0,Math.min(T-1,Math.round(t)));let k=0;while(k<segs.length-1&&t>=segs[k].s){t-=segs[k].s;k++}const ch=k!==i;i=k;left=segs[k].s-t;if(ch)beep(segs[k].t==='work'?1000:500,.12);draw()}
-function knobDraw(){const kb=S('knob');if(!kb)return;const show=false;kb.style.display=show?'inline':'none';if(!show)return;const T=segTot()||1,f=elapsedNow()/T,a=f*2*Math.PI;kb.setAttribute('cx',(60+54*Math.cos(a)).toFixed(2));kb.setAttribute('cy',(60+54*Math.sin(a)).toFixed(2))}
+function knobDraw(){const kb=S('knob');if(!kb)return;const show=document.body.classList.contains('focus');kb.style.display=show?'inline':'none';if(!show)return;const T=segTot()||1,f=elapsedNow()/T,a=f*2*Math.PI;kb.setAttribute('transform','translate('+(60+54*Math.cos(a)).toFixed(2)+' '+(60+54*Math.sin(a)).toFixed(2)+')')}
 {let drag=false,lastF=0;const ring=document.querySelector('.ring');
  const fr=e=>{const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);let a=Math.atan2(dx,-dy);if(a<0)a+=2*Math.PI;return a/(2*Math.PI)};
- ring.addEventListener('pointerdown',e=>{return;const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d<r.width*0.32)return;drag=true;lastF=elapsedNow()/(segTot()||1);ring.setPointerCapture(e.pointerId);ring.classList.add('drag');e.preventDefault()});
+ ring.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('focus'))return;const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d<r.width*0.32)return;drag=true;lastF=elapsedNow()/(segTot()||1);ring.setPointerCapture(e.pointerId);ring.classList.add('drag');e.preventDefault()});
  ring.addEventListener('pointermove',e=>{if(!drag)return;let f=fr(e);if(Math.abs(f-lastF)>.5)f=lastF>.5?.999:0;lastF=f;setElapsed(f*segTot());if(navigator.vibrate)try{navigator.vibrate(3)}catch(x){}});
  const end=e=>{if(!drag)return;drag=false;ring.classList.remove('drag');try{cueStart();track('drag_ring',elapsedNow())}catch(x){}};
  ring.addEventListener('pointerup',end);ring.addEventListener('pointercancel',end)}
@@ -1216,8 +1247,8 @@ S('snapIn').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.t
   snapSay(n?'Got '+n+' number'+(n>1?'s':'')+' (outlined in red). Check them against the screen, fix anything off, then save.'+(d.confidence==='low'?' Hard to read, check closely.':''):'Couldn\'t read any numbers. Try again closer, straight on, no glare.',!n);
  }catch(e){snapSay('Couldn\'t read it. Try again, or type the numbers in.',true)}
  S('snapBtn').disabled=false};
-S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||ls.get('bpMach','bike'),du:cur.du||duOf(cur.mach||ls.get('bpMach','bike'))||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null,rpe:S('f_rpe').value===''?null:+S('f_rpe').value};
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:f==='time'?tParse(v):+v});if(units==='mi'&&!e.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10;if(e.repsp!=null)e.repsp=Math.round(e.repsp*1.609344*10)/10;if(e.tops!=null)e.tops=Math.round(e.tops*1.609344*10)/10}if(cur.parts){const pw={};S('partsWrap').querySelectorAll('input').forEach(x=>{if(x.value!=='')pw[x.dataset.p]=+x.value});if(Object.keys(pw).length){e.pw=pw;if(e.avgw==null){const a=Object.values(pw);e.avgw=Math.round(a.reduce((x,y)=>x+y,0)/a.length)}}}{const mm=cur.mach||ls.get('bpMach','bike');if(/^rs_jj_mas6_/.test(e.k)&&e.avgw!=null&&!SPDT.has(mm)){const P=ls.get('bpMAP',{})||{};P[mm]=e.avgw;ls.set('bpMAP',P)}if(/^rs_jj_mas6_/.test(e.k)&&e.dist!=null&&SPDT.has(mm)){const M=ls.get('bpMAS',{})||{};M[mm]=Math.round(e.dist/0.1*10)/10;ls.set('bpMAS',M)}if(/^rs_jj_spr6_/.test(e.k)&&e.repsp!=null){const T=ls.get('bpTop',{})||{};T[mm]=e.repsp;ls.set('bpTop',T)}}if(ql.length)e.ql=ql.slice();ql=[];qPaint();log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent=owner?'Saved. Tomorrow morning, add your morning pain in History.':'Saved. Your ranges and checkpoints just updated.';render();renderToday();fillLast();partsUI();logOpen(false);try{renderRing();track('save',e.k);openDone(ls.get('bpLog',[])[0])}catch(x){console.error(x)}};
+S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||ls.get('bpMach','bike'),du:cur.du||duOf(cur.mach||ls.get('bpMach','bike'))||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null,rpe:S('f_rpe').value===''?null:+S('f_rpe').value,rit:S('f_rit').value===''?null:+S('f_rit').value,ritU:sysOf(cur.key)==='battery'?'min':'reps'};S('f_rit').value='';
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:f==='time'?tParse(v):+v});if(units==='mi'&&!e.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10;if(e.repsp!=null)e.repsp=Math.round(e.repsp*1.609344*10)/10;if(e.tops!=null)e.tops=Math.round(e.tops*1.609344*10)/10}if(cur.parts){const pw={};S('partsWrap').querySelectorAll('input').forEach(x=>{if(x.value!=='')pw[x.dataset.p]=+x.value});if(Object.keys(pw).length){e.pw=pw;if(e.avgw==null){const a=Object.values(pw);e.avgw=Math.round(a.reduce((x,y)=>x+y,0)/a.length)}}}{const mm=cur.mach||ls.get('bpMach','bike');if(/^rs_jj_mas6_/.test(e.k)&&e.avgw!=null&&!SPDT.has(mm)){const P=ls.get('bpMAP',{})||{};P[mm]=e.avgw;ls.set('bpMAP',P)}if(/^rs_jj_mas6_/.test(e.k)&&e.dist!=null&&SPDT.has(mm)){const M=ls.get('bpMAS',{})||{};M[mm]=Math.round(e.dist/0.1*10)/10;ls.set('bpMAS',M)}if(/^rs_jj_spr6_/.test(e.k)&&e.repsp!=null){const T=ls.get('bpTop',{})||{};T[mm]=e.repsp;ls.set('bpTop',T)}}if(ql.length)e.ql=ql.slice();ql=[];qPaint();log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent=owner?'Saved. Tomorrow morning, add your morning pain in History.':'Saved. Your ranges and checkpoints just updated.';render();renderToday();fillLast();try{ritPaint()}catch(e){}partsUI();logOpen(false);try{renderRing();track('save',e.k);openDone(ls.get('bpLog',[])[0])}catch(x){console.error(x)}};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Avg cadence'],['rpmx','Max cadence'],['hrend','End HR'],['rpe','Effort'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
@@ -1484,7 +1515,7 @@ function hMets(e){const s=hSpdU();return [
  ['Avg Watts',e.avgw!=null?e.avgw+' W':null],['Max Watts',e.maxw!=null?e.maxw+' W':null],['Rep Watts',e.repw!=null?e.repw+' W':null],
  ['Avg Cadence',e.rpm!=null?e.rpm+' '+hCad(e):null],['Max Cadence',e.rpmx!=null?e.rpmx+' '+hCad(e):null],
  ['Avg HR',e.hr!=null?e.hr+' bpm':null],['End HR',e.hrend!=null?e.hrend+' bpm':null],['Calories',e.cal!=null?e.cal:null],['Reps On Target',e.reps!=null?e.reps:null],
- ['Effort',e.rpe!=null?e.rpe+'/10':null]].filter(x=>x[1]!=null)}
+ ['Effort',e.rpe!=null?e.rpe+'/10':null],['In The Tank',e.rit!=null?e.rit+(e.ritU==='min'?' min':' reps'):null]].filter(x=>x[1]!=null)}
 function hUnit(x,which){const u=which==='a'?x.ua:x.ub;if(!u)return '';if(u==='Speed')return (x.su||units)==='mi'?'mph':'km/h';return u==='Watts'?'W':u}
 function hReps(e){return (e.ql||[]).map(x=>{const v=[x.a!=null?x.a+' '+hUnit(x,'a'):null,x.b!=null?x.b+' '+hUnit(x,'b'):null].filter(Boolean).join(' · ');return v?[String(x.p).replace(/\s0 min$/,''),v]:null}).filter(Boolean)}
 function stTitle(e){const S0=SYS[sysOf(e.k)],ic=S0?S0.ic+' ':'',rp=(e.ql||[]).filter(x=>/^Rep /.test(x.p)).length,mins=e.time!=null?Math.round(e.time/60):null;let t;
@@ -1542,7 +1573,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-15a';
+const APPV='2026-12-15c';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
