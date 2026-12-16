@@ -17,7 +17,7 @@ const MUST = [
   ['tv', 'bestFor', 'pulldown vs chin-up history pick'],
   ['tv', 'relOf', 'history from the same lift under another name (old combo names)'],
   ['tv', 'sidR', 'Resiliency banner QR opens the phone cardio logger for this session'],
-  ['tv', 'Cardio Tracker On The Gym iPad', 'Resiliency banner points to the iPad cardio tracker too'],
+  ['tv', 'Want To Log Your Own Numbers And Bring This Program With You?', 'Resiliency banner CTA (Rich, Dec 16)'],
   ['tv', 'modFor', 'last time\'s modification shown small under the initials (e.g. cable press · Ancore X)'],
   ['tv', 'fitNames', 'lift names as big as they fit'],
   ['tv', 'trimNames', 'names never cut off'],
