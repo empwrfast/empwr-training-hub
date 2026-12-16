@@ -696,6 +696,7 @@ $('onChips').onclick = e => { const b = e.target.closest('.chip'); if (!b) retur
   if (typed && !confirm(`Remove ${p.name}? Numbers typed in for them will be lost.`)) return;
   rows.forEach(r => r.remove()); picked = picked.filter(x => x.id !== id); drawOn(); totals(); };
 const repsOf = it => String(it.reps || '').split('|').pop().trim();
+const tmpOf = it => ((String((it && it.reps) || '').split('|').pop().match(/\(([^)]*\b\d+\s*s\b[^)]*)\)/i) || [])[1] || '').trim();   // tempo / hold this week, e.g. 3s Hold @ Bottom (Rich, Dec 16)
 // Week 4 style "MAX @ wk 1 wt": week 1 top weight, sets 1 + 2 same reps as last week (6 if no history yet),
 // last set max reps. Range from the sheet ("MAX 9-11 @ wk 1 wt") or 1.5x the base reps (6 -> min 9, max 11)
 const MAX_BASE = 6;
@@ -943,7 +944,7 @@ async function applyMod(row){ const it = items[+row.closest('.ex').dataset.idx],
   let tag = row.querySelector('.mtag'); if (tag) tag.remove(); row.querySelector('.mtitle')?.remove();
   row.classList.toggle('modded', !!m);
   if (m) { const alt = m.alt && LIB.find(e => e.id === m.alt);
-    const bits = [m.tool, `${m.sets} x ${m.reps || '?'}`, m.ramp ? 'On Ramp' : '', m.why].filter(Boolean);
+    const bits = [m.tool, `${m.sets} x ${m.reps || '?'}`, tmpOf(it) ? '⏱ ' + tmpOf(it) : '', m.ramp ? 'On Ramp' : '', m.why].filter(Boolean);
     // the swapped lift becomes this person's exercise title; the programmed lift goes underneath
     if (alt) sets.parentElement.insertAdjacentHTML('afterbegin', `<div class="mtitle">${esc(alt.name)}<small>Instead Of ${esc((optsOf(it) || [])[oi] ? optsOf(it)[oi].label : it.exercise)}</small></div>`);
     row.querySelector('.who').insertAdjacentHTML('beforeend', `<span class="mtag">${esc(bits.join(' · '))}</span>`); }
@@ -978,7 +979,7 @@ $('saveAll').onclick = async () => {
       if (opt && n) (P.choices ||= []).push({ exercise_id: it.exercise_id, exercise: it.exercise, chose: opt.label });
       if (md) { const alt = md.alt && LIB.find(e => e.id === md.alt);
         (P.mods ||= []).push({ exercise_id: it.exercise_id, exercise: it.exercise, swapped_to_id: md.alt || null, swapped_to: alt ? alt.name : null,
-          tool: md.tool || null, sets: md.sets, reps: md.reps, reason: md.why || null, note: md.note || null });
+          tool: md.tool || null, sets: md.sets, reps: md.reps, reason: md.why || null, note: md.note || null, tempo: tmpOf(it) || null });
         // same format as the iPad setup note, so the member sees it next time they do this lift
         const nt = [md.tool, md.note].filter(Boolean).join(' · ');
         if (nt && exId) (P.notes ||= []).push({ exercise_id: exId, exercise: alt ? alt.name : it.exercise, note: nt }); } }); });
@@ -1231,5 +1232,11 @@ setInterval(async () => { if (typeof PM === 'undefined') return;
 document.addEventListener('click', async e => { const b = e.target.closest('.pmuse'); if (!b) return; const row = b.closest('.mrow'); if (!row) return; e.preventDefault(); e.stopPropagation();
   const m = PM.of(row.dataset.m, items[+row.closest('.ex').dataset.idx]); if (!m) return;
   row._mod = PM.st(m, row.querySelectorAll('.st').length); row.querySelector('.mp')?.remove(); b.closest('.pmod').remove(); await applyMod(row); }, true);
+</script>
+<script>
+// Tempo / hold this week: big red bar under the lift name so coaches can't miss it; it carries onto modified lifts too (Rich, Dec 16)
+(() => { const st = document.createElement('style'); st.textContent = '.tmpbar{display:inline-block;background:#EB5345;color:#fff;border-radius:8px;padding:6px 12px;margin:2px 0 8px;font:800 15px Montserrat,sans-serif;letter-spacing:.02em}.mtag{white-space:normal}'; document.head.appendChild(st); })();
+setInterval(() => document.querySelectorAll('#board .ex[data-idx]').forEach(c => { if (c.querySelector(':scope > .tmpbar')) return; const t = tmpOf(items[+c.dataset.idx]); const h = c.querySelector(':scope > .exhead');
+  if (t && h) h.insertAdjacentHTML('afterend', `<div class="tmpbar">⏱ Tempo: ${esc(t)}</div>`); }), 600);
 </script>
 </body></html>

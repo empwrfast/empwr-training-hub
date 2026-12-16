@@ -762,7 +762,7 @@ async function saveSession(quiet){
     if (opt && n) choices.push({exercise_id: it.exercise_id, exercise: it.exercise, chose: opt.label});
     const sq = [...card.querySelectorAll('.sqs .on')].map(x => x.dataset.sq); if (sq.length && n && exId) { (extra.setup ||= []).push({exercise_id: exId, exercise: opt ? opt.label : it.exercise, setup: sq}); (extra.notes ||= []).push({exercise_id: exId, exercise: opt ? opt.label : it.exercise, note: sq.join(' · ')}); }
     if (sw) { const alt = sw.alt && LIB.find(e => e.id === sw.alt);
-      (extra.mods ||= []).push({exercise_id: it.exercise_id, exercise: it.exercise, swapped_to_id: sw.alt || null, swapped_to: alt ? alt.name : null, tool: sw.tool || null, sets: sw.sets, reps: sw.reps, reason: sw.why || null, note: sw.note || null, by: 'member'});
+      (extra.mods ||= []).push({exercise_id: it.exercise_id, exercise: it.exercise, swapped_to_id: sw.alt || null, swapped_to: alt ? alt.name : null, tool: sw.tool || null, sets: sw.sets, reps: sw.reps, reason: sw.why || null, note: sw.note || null, tempo: ((String(it.reps || '').match(/\(([^)]*\b\d+\s*s\b[^)]*)\)/i) || [])[1] || null), by: 'member'});
       const nt = [sw.tool, sw.note].filter(Boolean).join(' · '); if (nt && exId) (extra.notes ||= []).push({exercise_id: exId, exercise: alt ? alt.name : it.exercise, note: nt}); }
   });
   extra.sides = sides; extra.choices = choices;
@@ -909,6 +909,7 @@ async function applySwap(card){ const m = card._mod, rows = [...card.querySelect
     if (h && h.length) L = h.filter(x => x.workout_log_id === h[0].workout_log_id).sort((a, b) => a.set_number - b.set_number); }
   if (m.alt) { card.classList.remove('sd'); card.dataset.prev = L ? L.reduce((a, x) => a + (+x.weight || 0) * (+x.reps || 0), 0) : 0; }
   card.classList.toggle('swapped', !!m.alt); if (tgt) tgt.textContent = m.reps || O.tgt;
+  const tmq = ((O.tgt || '').match(/\(([^)]*\b\d+\s*s\b[^)]*)\)/i) || [])[1] || ''; if (tgt && tmq && !(m.reps || '').includes(tmq)) tgt.insertAdjacentHTML('beforeend', ` <span class="tmpb">⏱ ${escS(tmq)}</span>`);   // the tempo stays on a modified lift (Rich, Dec 16)
   const lastTx = m.alt ? (L ? 'Last time: ' + L.map(x => `${+x.weight ? fmtW(x.weight) : 'BW'} × ${x.reps}`).join(' · ') : 'First time logging this one. Pick a weight you can own.') : '';
   for (let s = 0; s < m.sets; s++) { const r = O.rows[0].cloneNode(true); delete r.dataset.t; r.classList.remove('done');
     const sp = r.querySelector('span'); if (sp) sp.textContent = s + 1;
@@ -920,7 +921,7 @@ async function applySwap(card){ const m = card._mod, rows = [...card.querySelect
   // the swap becomes the title; the programmed lift moves underneath
   if (alt && h3) { const lb = h3.querySelector('.lbl'), was = items[+card.dataset.idx] || {};
     h3.innerHTML = (lb ? lb.outerHTML : '') + escS(alt.name) + `<small style="display:block;font:600 12px Montserrat,sans-serif;letter-spacing:0;opacity:.7;margin-top:2px">Instead Of ${escS(was.exercise || '')}</small>`; }
-  card.querySelector('.exhead').insertAdjacentHTML('afterend', `<div class="swtag">${escS(['Modified', m.tool, `${m.sets} x ${m.reps || '?'}`, m.ramp ? 'On Ramp' : '', m.why].filter(Boolean).join(' · '))}${lastTx ? `<div style="font-weight:500;margin-top:2px">${escS(lastTx)}</div>` : ''}</div>`);
+  card.querySelector('.exhead').insertAdjacentHTML('afterend', `<div class="swtag">${escS(['Modified', m.tool, `${m.sets} x ${m.reps || '?'}`, tmq ? '⏱ ' + tmq : '', m.ramp ? 'On Ramp' : '', m.why].filter(Boolean).join(' · '))}${lastTx ? `<div style="font-weight:500;margin-top:2px">${escS(lastTx)}</div>` : ''}</div>`);
   updVol(); }
 </script>
 <script>
