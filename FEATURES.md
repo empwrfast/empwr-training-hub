@@ -20,7 +20,9 @@ This is the rulebook for the TV, Coach Log, member app and My Progress. Every ch
 - Only people logged into that session show (Rich adds them). Nobody added = no initials.
 - Lift names as big as they fit, never cut. Heavy / Fast large in their own column.
 - Red ⏱ tempo badge. In path cards it sits on its own line so names stay big.
-- Demo clips bigger. Two labelled clips side by side when a lift has two (SSB | DB).
+- Clip size follows how many lifts are on the page (1 lift big, 4+ smaller). Two labelled clips side by side when a lift has two (SSB | DB).
+- Every clip has the Spotlight look (edges darkened). New clips: HDR tonemap, 480 tall, 8s, then `vignette=angle=PI/3.2`.
+- Reps as big as the lift name, red tempo badge right under the reps.
 - No side panel (no QR, Logged Today, PRs).
 
 **Coach Log**
