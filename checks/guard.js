@@ -14,6 +14,7 @@ const MUST = [
   ['tv', 'regulars', 'sessions with nobody added yet show their regulars\' initials + weights'],
   ['tv', 'comboId', 'history for split names (chin-up / lat pulldown)'],
   ['tv', 'bestFor', 'pulldown vs chin-up history pick'],
+  ['tv', 'relOf', 'history from the same lift under another name (old combo names)'],
   ['tv', 'fitNames', 'lift names as big as they fit'],
   ['tv', 'trimNames', 'names never cut off'],
   ['tv', 'TEMPO_RX', 'red tempo badge'],
