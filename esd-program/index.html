@@ -489,7 +489,7 @@ header .ib,header .tog{width:38px!important;height:38px!important;min-height:0!i
 body.focus .ring{touch-action:none}
 .ring svg{overflow:visible}
 .knobE{cursor:grab;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
-.ring.drag .knobE circle{r:10}
+.ring.drag .knobE>circle{r:10.5}
 </style>
 </head>
 <body>
@@ -537,7 +537,7 @@ body.focus .ring{touch-action:none}
   <div class="testBar"><h2>Peak Watts Test</h2><p style="margin:4px 0 0;opacity:.8">Warm up, then 3 all out 6 sec sprints. Watch your max watts.</p></div>
   <div class="fHead" id="fHead"><div class="fL"><div class="dots" id="fSets"></div><div class="dots rp" id="fReps"></div><p class="fTxt" id="fTxt"></p></div><div class="fR"><p class="fTot" id="fTot"></p><p class="fTl" id="fEnd"></p><button class="fX" id="fX" type="button" aria-label="Show full page">Show Page</button></div></div>
   <div class="ring">
-    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/><g id="knob" class="knobE" transform="translate(114 60)"><circle r="8.5" fill="var(--red)" stroke="#fff" stroke-width="2"/><text x="0" y="0.5" transform="rotate(90)" text-anchor="middle" dominant-baseline="central" font-family="Bebas Neue,Impact,sans-serif" font-size="11" fill="#fff">E</text></g></svg>
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0" style="transition:stroke-dashoffset .25s linear"/><g id="knob" class="knobE" transform="translate(114 60)"><circle r="9" style="fill:var(--red);stroke:#fff;stroke-width:1.5"/><g transform="rotate(90) scale(0.035) translate(-105.5 -199)"><path d="M15.1 387.9L13.5 387.8L12.2 387.3L10.9 386.8L11.0 351.2L11.1 315.5L10.4 179.9L9.7 44.3L10.6 43.8L11.5 43.2L31.5 39.6L51.5 36.0L76.5 31.6L101.5 27.1L119.0 24.0L136.5 20.9L161.5 16.5L186.5 12.1L192.8 10.9L199.1 9.8L199.8 10.5L200.5 11.2L200.8 118.7L201.2 226.2L200.3 227.0L199.5 227.8L174.5 232.4L149.5 236.9L123.5 241.5L97.5 246.0L95.2 246.5L93.0 247.0L93.0 303.5L93.0 360.0L93.4 360.0L93.8 360.0L99.3 352.8L104.8 345.5L111.9 336.2L119.0 326.8L119.0 297.5L119.0 268.1L122.8 267.5L126.5 266.9L134.0 265.5L141.5 264.1L162.0 260.5L182.5 256.9L189.7 255.4L196.9 254.0L199.0 254.0L201.0 254.0L201.0 304.5L201.0 355.0L200.5 355.0L199.9 355.0L192.7 356.4L185.5 357.9L171.0 360.4L156.5 363.0L131.0 367.5L105.5 372.0L83.0 376.0L60.5 380.0L49.5 382.0L38.5 384.0L27.6 386.0L16.8 388.0L15.1 387.9ZM93.6 232.0L93.9 232.0L105.9 216.4L118.0 200.8L118.0 133.7L118.1 66.5L105.8 54.8L93.5 43.1L92.6 44.0L91.8 44.8L92.5 138.4L93.2 232.0L93.6 232.0Z" fill="#fff" fill-rule="evenodd"/></g></g></svg>
     <div class="read"><div class="big" id="clock">0:00</div><div class="lbl" id="what">Ready</div><div class="rep" id="rep"></div></div>
   </div>
   <p class="aim" id="aim"></p>
@@ -1114,11 +1114,11 @@ S('fReps').onclick=e=>{const d=e.target.closest('i');if(!d)return;const k=[...S(
 const segTot=()=>segs.reduce((a,b)=>a+b.s,0);
 function elapsedNow(){let t=0;for(let k=0;k<i&&k<segs.length;k++)t+=segs[k].s;return t+(segs[i]?segs[i].s-left:0)}
 function setElapsed(t){const T=segTot();t=Math.max(0,Math.min(T-1,Math.round(t)));let k=0;while(k<segs.length-1&&t>=segs[k].s){t-=segs[k].s;k++}const ch=k!==i;i=k;left=segs[k].s-t;if(ch)beep(segs[k].t==='work'?1000:500,.12);draw()}
-function knobDraw(){const kb=S('knob');if(!kb)return;const show=document.body.classList.contains('focus');kb.style.display=show?'inline':'none';if(!show)return;const T=segTot()||1,f=elapsedNow()/T,a=f*2*Math.PI;kb.setAttribute('transform','translate('+(60+54*Math.cos(a)).toFixed(2)+' '+(60+54*Math.sin(a)).toFixed(2)+')')}
+function knobDraw(){const kb=S('knob');if(!kb)return;const show=document.body.classList.contains('focus');kb.style.display=show?'inline':'none';if(!show)return;const sg=segs[i],f=sg&&sg.s?Math.max(0,Math.min(1,left/sg.s)):0,a=f*2*Math.PI;kb.setAttribute('transform','translate('+(60+54*Math.cos(a)).toFixed(2)+' '+(60+54*Math.sin(a)).toFixed(2)+')')}
 {let drag=false,lastF=0;const ring=document.querySelector('.ring');
  const fr=e=>{const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);let a=Math.atan2(dx,-dy);if(a<0)a+=2*Math.PI;return a/(2*Math.PI)};
- ring.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('focus'))return;const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d<r.width*0.32)return;drag=true;lastF=elapsedNow()/(segTot()||1);ring.setPointerCapture(e.pointerId);ring.classList.add('drag');e.preventDefault()});
- ring.addEventListener('pointermove',e=>{if(!drag)return;let f=fr(e);if(Math.abs(f-lastF)>.5)f=lastF>.5?.999:0;lastF=f;setElapsed(f*segTot());if(navigator.vibrate)try{navigator.vibrate(3)}catch(x){}});
+ ring.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('focus'))return;const r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d<r.width*0.32)return;drag=true;lastF=segs[i]&&segs[i].s?left/segs[i].s:0;ring.setPointerCapture(e.pointerId);ring.classList.add('drag');e.preventDefault()});
+ ring.addEventListener('pointermove',e=>{if(!drag)return;let f=fr(e);if(Math.abs(f-lastF)>.5)f=lastF>.5?.999:0;lastF=f;{const sg=segs[i];if(sg){const ps=segs.slice(0,i).reduce((a,x)=>a+x.s,0);setElapsed(ps+sg.s*(1-f))}}if(navigator.vibrate)try{navigator.vibrate(3)}catch(x){}});
  const end=e=>{if(!drag)return;drag=false;ring.classList.remove('drag');try{cueStart();track('drag_ring',elapsedNow())}catch(x){}};
  ring.addEventListener('pointerup',end);ring.addEventListener('pointercancel',end)}
 
@@ -1573,7 +1573,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-15c';
+const APPV='2026-12-16a';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
