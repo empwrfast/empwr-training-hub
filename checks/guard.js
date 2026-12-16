@@ -61,6 +61,8 @@ const MUST = [
   ['ipadres', "f('top_speed', 'Top Speed (mph)'", 'Woodway: top speed instead of cals'],
   ['ipadres', 'Did A Different Protocol? Tap Here', 'different protocol button right under the last-time line'],
   ['ipadres', "d: 'Short Bursts, About 30s'", 'Battery / Fire / Power with a short description'],
+  ['ipadres', '<th>Sets</th>', 'history shows how many sets got that output'],
+  ['ipadres', 'To Beat Your Best: Hit', 'per-set target to pace 30/30 off the console'],
   ['phoneres', "f('pace', 'Avg Pace /500m'", 'phone: Concept 2 numbers'],
   ['phoneres', "f('top_speed', 'Top Speed (mph)'", 'phone: Woodway top speed'],
   // shared
