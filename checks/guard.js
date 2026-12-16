@@ -1,0 +1,70 @@
+// EMPWR training hub guard: run `node checks/guard.js` before every deploy.
+// It fails if any page has a script error, or if any feature Rich asked for has gone missing.
+// When a new feature ships, add a line here so nothing quietly disappears later.
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.join(__dirname, '..');
+const F = {
+  tv: 'tv-workout.html', coach: 'coach-session-log.html', member: 'ipad-log-lifts.html', prog: 'my-progress.html', fw: 'fw.js'
+};
+// [file, text that must be in it, what it is]
+const MUST = [
+  // TV
+  ['tv', 'pickSlot', 'TV never switches session on its own; a pick holds all day'],
+  ['tv', 'other.has', '7AM people never show on the 8AM board (matched by session slot)'],
+  ['tv', 'regulars', 'sessions with nobody added yet show their regulars\' initials + weights'],
+  ['tv', 'comboId', 'history for split names (chin-up / lat pulldown)'],
+  ['tv', 'bestFor', 'pulldown vs chin-up history pick'],
+  ['tv', 'fitNames', 'lift names as big as they fit'],
+  ['tv', 'trimNames', 'names never cut off'],
+  ['tv', 'TEMPO_RX', 'red tempo badge'],
+  ['tv', 'tmpw', 'tempo badge on its own line in path cards (bigger names)'],
+  ['tv', 'stc', 'Heavy / Fast cue column'],
+  ['tv', 'lvd', 'two labelled clips side by side (SSB | DB)'],
+  ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
+  ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
+  // Coach Log
+  ['coach', 'Apply To All', 'Apply To All fills empty boxes from the latest set'],
+  ['coach', 'CP.html', '0-3 chin-up progression tick'],
+  ['coach', 'CP.collect', 'chin-up progression saves'],
+  ['coach', 'PM.html', 'last modification + Use Again'],
+  ['coach', 'tmpbar', 'red tempo bar under the lift name'],
+  ['coach', 'tempo: tmpOf(it)', 'tempo saved with modifications'],
+  ['coach', 'mtitle', 'swapped lift becomes the title, programmed lift underneath'],
+  ['coach', 'SSB (Holding Rack)', 'glider reverse lunge load picker'],
+  ['coach', 'WALLSIT', '1 leg wall sit for time'],
+  ['coach', 'max_30', 'final week max-in-30s rule'],
+  ['coach', 'swapped_to_id', 'modification record'],
+  // Member app
+  ['member', 'Next ▸', 'number pad Next goes to the next set, same field'],
+  ['member', 'copyRow', 'Apply To All in the number pad'],
+  ['member', 'Last Time You Used', 'machine picker remembers last machine'],
+  ['member', 'CP.html', '0-3 chin-up progression tick'],
+  ['member', 'PM.html', 'last modification + Use Again'],
+  ['member', 'tmpb', 'tempo badge'],
+  ['member', 'tempo: ((String(it.reps', 'tempo saved with modifications'],
+  ['member', 'Instead Of', 'swapped lift becomes the title'],
+  ['member', 'SSB (Holding Rack)', 'glider reverse lunge load picker'],
+  ['member', 'exvids', 'two labelled clips'],
+  ['member', 'height:260px', 'bigger demo clip'],
+  // My Progress
+  ['prog', 'isTmp', 'tempo weeks left out of est. 5RM and heaviest'],
+  ['prog', 'Tempo Week', 'tempo week label'],
+  // shared
+  ['fw', 'const CP', 'chin-up progression module'],
+  ['fw', 'const PM', 'previous modification module'],
+  ['fw', 'gripTag', 'attachment tags in history'],
+];
+let bad = 0; const say = (ok, m) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + m); };
+const src = {}; for (const [k, f] of Object.entries(F)) src[k] = fs.readFileSync(path.join(root, f), 'utf8');
+// 1. every script parses
+for (const [k, f] of Object.entries(F)) {
+  const blocks = f.endsWith('.js') ? [src[k]] : [...src[k].matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  blocks.forEach((b, i) => { try { new vm.Script(b, { filename: `${f}#${i}` }); } catch (e) { say(false, `${f} script ${i}: ${e.message}`); } });
+}
+say(true, 'scripts parse');
+// 2. every feature still there
+for (const [k, t, why] of MUST) say(src[k].includes(t), `${F[k]}: ${why}`);
+// 3. all pages load the same fw.js version
+const v = [...new Set(['tv', 'coach', 'member', 'prog'].map(k => (src[k].match(/fw\.js\?v=([\w-]+)/) || [])[1]))];
+say(v.length === 1 && v[0], `fw.js version matches on every page (${v.join(', ')})`);
+console.log(bad ? `\n${bad} problem(s). Do not deploy.` : '\nAll good.'); process.exit(bad ? 1 : 0);
