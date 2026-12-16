@@ -117,6 +117,7 @@ body{max-width:none;padding:14px 18px 30px}
 .hist th{font-size:11px;color:var(--mute);text-align:right;font-weight:800}.hist th:first-child{text-align:left}
 .hist td{text-align:right;padding:3px 0;border-top:1px solid var(--line)}.hist td:first-child{text-align:left;color:var(--mute)}
 .hist td.pb{color:var(--red);font-weight:800}
+.hist .tgt{margin-top:8px;font:700 14px Montserrat,sans-serif;color:var(--wht)}.hist .tgt b{color:var(--red)}
 .hist .tb{background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;margin-right:3px}
 .hist .hx{background:none;color:var(--red);font:800 13px Montserrat,sans-serif;padding:6px 0 0;width:auto;text-decoration:underline}
 
@@ -213,6 +214,7 @@ function drawForm(p){ const fx = p.el.querySelector('.fx'), n = p.cur.exercise, 
     + `<label>Distance<span class="du"><input data-c="distance" type="number" inputmode="decimal" placeholder="0"${lv('distance')}><select data-c="unit">${['m', 'km', 'mi', 'ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>`
     + (wood ? '' : f('cals', 'Cals', 'cal'))
     + (bike ? f('watts', 'Avg Watts', 'W') + f('max_watts', 'Max Watts', 'W') + f('cadence', 'Avg Cadence', 'rpm') : '')
+    + (bike && w30 ? '<div class="pnote" style="grid-column:1/-1">Avg Watts And Cadence Include The 30s Rest, So Log What The Screen Shows. To Pace It, Watch Your Cals Each Set.</div>' : '')
     + (c2 ? f('watts', 'Avg Watts', 'W') + f('pace', 'Avg Pace /500m', 'm:ss', 'text') + f('spm', 'Avg Stroke Rate', 'spm') : '')
     + (wood ? f('top_speed', 'Top Speed (mph)', 'mph') + f('incline', 'Incline %', '%') : tm ? f('speed', `Avg Speed (${spd})`, spd) + (incl ? f('incline', 'Incline %', '%') : '') : '')
     + (wood ? '<div class="pnote" style="grid-column:1/-1">Start At 1 mph And Go Up As You Go. Log Total Distance And The Top Speed You Hit.</div>' : '')
@@ -237,9 +239,14 @@ function histHtml(p){ if (!p.hist || !p.cur) return ''; const m = label(p.cur.ex
   const best = f => Math.max(...rows.map(c => +c[f] || 0)), bc = best('cals'), bd = best('distance'), bw = best('max_watts');
   const dt = c => { const d = new Date(c.at); return d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }); };
   const td = (v, b, u) => `<td${v && +v === b && rows.length > 1 ? ' class="pb"' : ''}>${v ? esc(v) + (u || '') : '-'}</td>`;
-  return `<div class="hist"><div class="hh">Your ${esc(label(p.cur.exercise))} History · ${/^3030x/.test(k) ? '30/30 x' + k.slice(5) : k === 'plain' ? 'Same Workout' : esc(k)} (${rows.length})</div><table><tr><th></th><th>Dist</th><th>Cal</th><th>Avg W</th><th>Max W</th></tr>`
-    + rows.map((c, i) => `<tr${i > 1 ? ' class="hm" hidden' : ''}><td>${i === 0 ? '<b class="tb">Beat</b> ' : ''}${dt(c)}</td>${td(c.distance, bd, c.unit ? ' ' + c.unit : '')}${td(c.cals, bc)}${td(c.watts, -1)}${td(c.max_watts, bw)}</tr>`).join('') + '</table>'
-    + (rows.length > 2 ? `<button class="hx">All Time (${rows.length}) ▾</button>` : '') + '</div>'; }
+  // how many sets got that output, and a per-30s target so they can pace it live off the console (Rich, Dec 16)
+  const setsN = c => +c.rounds || (/^3030x/.test(hKey(c)) ? +hKey(c).slice(5) : 0) || '';
+  const bRow = rows.find(c => +c.cals === bc && bc) || rows.find(c => +c.distance === bd && bd) || rows[0], ns = setsN(bRow);
+  const per = (v, d) => (+v / ns).toFixed(d);
+  const tgt = ns && (bRow.cals || bRow.distance) ? `<div class="tgt">🎯 To Beat Your Best: Hit <b>${bRow.cals ? per(bRow.cals, 1) + ' cal' : ''}${bRow.cals && bRow.distance ? ' · ' : ''}${bRow.distance ? per(bRow.distance, (bRow.unit === 'm' || bRow.unit === 'ft') ? 0 : 2) + ' ' + esc(bRow.unit || '') : ''}</b> Every Set (${[bRow.cals && bRow.cals + ' cal', bRow.distance && bRow.distance + ' ' + (bRow.unit || '')].filter(Boolean).join(' · ')} ÷ ${ns} Sets). Watch It On The Screen.</div>` : '';
+  return `<div class="hist"><div class="hh">Your ${esc(label(p.cur.exercise))} History · ${/^3030x/.test(k) ? '30/30 x' + k.slice(5) : k === 'plain' ? 'Same Workout' : esc(k)} (${rows.length})</div><table><tr><th></th><th>Sets</th><th>Dist</th><th>Cal</th><th>Avg W</th><th>Max W</th></tr>`
+    + rows.map((c, i) => `<tr${i > 1 ? ' class="hm" hidden' : ''}><td>${i === 0 ? '<b class="tb">Beat</b> ' : ''}${dt(c)}</td><td>${setsN(c) || '-'}</td>${td(c.distance, bd, c.unit ? ' ' + c.unit : '')}${td(c.cals, bc)}${td(c.watts, -1)}${td(c.max_watts, bw)}</tr>`).join('') + '</table>'
+    + tgt + (rows.length > 2 ? `<button class="hx">All Time (${rows.length}) ▾</button>` : '') + '</div>'; }
 const hasNums = o => !!(o.distance || o.cals || o.watts || o.max_watts || o.cadence || o.speed || o.pace || o.spm || o.top_speed);
 
 // progress on Save: this session vs last time and vs their first time on the same machine + same workout.
