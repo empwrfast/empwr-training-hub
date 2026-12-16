@@ -1,0 +1,39 @@
+# EMPWR Training Hub: What Must Never Break
+
+This is the rulebook for the TV, Coach Log, member app and My Progress. Every change follows the Safe Change Rules below.
+
+## Safe Change Rules
+1. **Start from what's live.** Pull the latest version before editing. Never edit an old copy.
+2. **Change only what was asked.** Small edits. No rewrites of working parts.
+3. **Run the guard before every deploy:** `node checks/guard.js`. Any FAIL = do not deploy.
+4. **Check the live page after deploy.** The file must match the version that passed the guard, and the page gets a screenshot.
+5. **New feature = new guard line.** Add it to `checks/guard.js` the same day, so it's protected from then on.
+6. **Program data: never delete, archive.** Before replacing a session's items, keep the old rows (moved, not deleted) so they can be put back.
+7. **Don't touch a board in use.** If a session is running, check the Coach Log draft before changing that session's program, and carry the typed numbers over.
+8. **Rollback:** every deploy is a commit on GitHub, so any file can go back to the version before.
+
+## Features Rich Asked For (protected)
+**TV**
+- Holds the session Rich picks all day. Never auto-switches.
+- Initials + last weights under every lift, for the people in that session only (7AM never shows on 8AM).
+- No one added yet: shows that session's regulars.
+- Lift names as big as they fit, never cut. Heavy / Fast large in their own column.
+- Red ⏱ tempo badge. In path cards it sits on its own line so names stay big.
+- Demo clips bigger. Two labelled clips side by side when a lift has two (SSB | DB).
+- No side panel (no QR, Logged Today, PRs).
+
+**Coach Log**
+- Red ⏱ Tempo bar under the lift name. Tempo carries onto modifications.
+- ✎ Modify: swap, tool, why, sets x reps, note. Swapped lift becomes the title.
+- ↺ last modification with Use Again.
+- Apply To All fills only empty boxes from the latest set.
+- Quick Grid can log modified lifts.
+- 0-3 Chin-Up Progression tick. Machine picker remembers last machine. Glider lunge SSB / DB load.
+
+**Member App**
+- Number pad: Next goes to the next set's same box. Apply To All.
+- Tempo badge, ↺ last modification with Use Again, swap shows "Instead Of".
+- Chin-up progression, machine picker, two clips, bigger clips.
+
+**My Progress**
+- Tempo weeks are labelled and left out of est. 5RM and heaviest.
