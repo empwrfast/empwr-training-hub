@@ -10,8 +10,9 @@ const F = {
 const MUST = [
   // TV
   ['tv', 'pickSlot', 'TV never switches session on its own; a pick holds all day'],
-  ['tv', 'other.has', '7AM people never show on the 8AM board (matched by session slot)'],
-  ['tv', 'regulars', 'sessions with nobody added yet show their regulars\' initials + weights'],
+  ['tv', 'slotOf[x.session_id]', '7AM people never show on the 8AM board (matched by session slot)'],
+  ['tv', 'let ids = [...new Set([...(ro || []), ...lg]', 'board people = session list + logs under this session only'],
+  ['tv', 'only people logged into THIS session show', 'board shows only people logged into this session (no regulars, no other sessions)'],
   ['tv', 'comboId', 'history for split names (chin-up / lat pulldown)'],
   ['tv', 'bestFor', 'pulldown vs chin-up history pick'],
   ['tv', 'relOf', 'history from the same lift under another name (old combo names)'],
