@@ -203,3 +203,22 @@ document.addEventListener('input', e => { const c = e.target.closest('.cprog'); 
 .cp-hide .set,.cp-hide .sethdr,.cp-hide .addset,.cp-hide .vol,.cp-hide > .sets,.cp-hide .sets{display:none!important}`; document.head.appendChild(s); })();
 // when the progression is ticked, the regular set boxes for that lift hide (it logs through the progression instead)
 setInterval(() => document.querySelectorAll('.cprog').forEach(c => { const h = c.closest('.mrow') || c.closest('.card'); if (h) h.classList.toggle('cp-hide', c.classList.contains('on')); }), 400);
+// ===== PREVIOUS MODIFICATIONS (Rich, Dec 16 2026): every lift shows the last time this person modified it, with Use Again so it can be repeated in one tap.
+// Reads workout_logs.notes.mods (last 6 months). Matches by exercise id, then by exercise name.
+const PM = { cache: {},
+  async load(ids){ ids = ids.filter(i => i && !(i in PM.cache)); if (!ids.length) return; ids.forEach(i => PM.cache[i] = {});
+    const since = new Date(Date.now() - 183 * 864e5).toISOString().slice(0, 10);
+    const { data } = await sb.from('workout_logs').select('member_id,log_date,notes').in('member_id', ids).gte('log_date', since).order('log_date', { ascending: false }).limit(3000);
+    (data || []).forEach(w => { let n; try { n = typeof w.notes === 'string' ? JSON.parse(w.notes) : w.notes; } catch (e) { return; }
+      ((n && n.mods) || []).forEach(m => { const c = PM.cache[w.member_id] || (PM.cache[w.member_id] = {}), r = { ...m, date: w.log_date };
+        if (m.exercise_id && !c[m.exercise_id]) c[m.exercise_id] = r; const kn = 'n:' + String(m.exercise || '').toUpperCase().trim(); if (m.exercise && !c[kn]) c[kn] = r; }); }); },
+  of(mid, it){ const c = PM.cache[mid] || {}; return (it && (c[it.exercise_id] || c['n:' + String(it.exercise || '').toUpperCase().trim()])) || null; },
+  day: d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+  html(m){ const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const t = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    const bits = [m.swapped_to ? t(m.swapped_to) : 'Same Lift', m.tool, m.sets ? `${m.sets} x ${m.reps || '?'}` : '', m.reason, m.note && m.note !== m.tool ? m.note : ''].filter(Boolean);
+    return `<div class="pmod"><span><b>↺ Modified ${PM.day(m.date)}:</b> ${e(bits.join(' · '))}</span><button class="pmuse" type="button">Use Again</button></div>`; },
+  st(m, n){ return { alt: m.swapped_to_id || null, tool: m.tool || '', why: m.reason || '', sets: +m.sets || n || 3, reps: m.reps || '', note: m.note || '', ramp: '', fam: '', side: '', q: '' }; } };
+(() => { const s = document.createElement('style'); s.textContent = `.pmod{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px dashed #EB5345;border-radius:8px;padding:6px 8px;margin:6px 0;font:500 12px Montserrat,sans-serif;line-height:1.35}
+.pmod b{color:#EB5345;font-weight:800}.pmod span{flex:1;min-width:150px}.pmod .pmuse{background:#EB5345;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:800 12px Montserrat,sans-serif;cursor:pointer;width:auto;white-space:nowrap}
+.modded .pmod,.swapped .pmod{display:none}`; document.head.appendChild(s); })();

@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-coach-log.png"><link rel="icon" type="image/png" href="icon-coach-log.png"><meta name="apple-mobile-web-app-title" content="Coach Log">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=cp1"></script>
+<script src="fw.js?v=pm1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -1220,5 +1220,16 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
 document.addEventListener('click', e => { const b = e.target.closest('.opt button[data-o]'); if (!b) return; const h = b.closest('.mrow'); if (!h) return;
   const t = b.textContent, want = /\b2\s*-?\s*LEG/i.test(t) ? 'Bilateral' : /\b1\s*-?\s*LEG\b|SINGLE/i.test(t) ? 'Unilateral' : null; if (!want) return;
   setTimeout(() => h.querySelectorAll('[data-g="side"] button').forEach(x => x.classList.toggle('on', x.getAttribute('data-lc') === want)), 30); }, true);
+</script>
+<script>
+// Previous modification for each person on each lift + Use Again (Rich, Dec 16). Lives in fw.js (PM).
+setInterval(async () => { if (typeof PM === 'undefined') return;
+  const rows = [...document.querySelectorAll('#board .mrow[data-m]')].filter(r => r.querySelector('.mod') && !r.dataset.pm); if (!rows.length) return;
+  rows.forEach(r => r.dataset.pm = '1'); await PM.load([...new Set(rows.map(r => r.dataset.m))]);
+  rows.forEach(r => { if (r._mod || !r.isConnected) return; const ex = r.closest('.ex'), m = ex && PM.of(r.dataset.m, items[+ex.dataset.idx]);
+    if (m) r.querySelector('.who').insertAdjacentHTML('beforeend', PM.html(m)); }); }, 700);
+document.addEventListener('click', async e => { const b = e.target.closest('.pmuse'); if (!b) return; const row = b.closest('.mrow'); if (!row) return; e.preventDefault(); e.stopPropagation();
+  const m = PM.of(row.dataset.m, items[+row.closest('.ex').dataset.idx]); if (!m) return;
+  row._mod = PM.st(m, row.querySelectorAll('.st').length); row.querySelector('.mp')?.remove(); b.closest('.pmod').remove(); await applyMod(row); }, true);
 </script>
 </body></html>
