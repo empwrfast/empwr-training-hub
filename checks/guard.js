@@ -23,6 +23,8 @@ const MUST = [
   ['tv', 'TEMPO_RX', 'red tempo badge'],
   ['tv', 'tmpw', 'tempo badge on its own line in path cards (bigger names)'],
   ['tv', 'stc', 'Heavy / Fast cue column'],
+  ['tv', '#lifts .pairbox .lift.hasvid:not(.stk)', 'path cards keep names big next to clips'],
+  ['tv', 'lift stk${gap?\' gap\':\'\'}${vidOf(r)', 'clips on A / B choice lifts (hyper / DB deadlift)'],
   ['tv', 'lvd', 'two labelled clips side by side (SSB | DB)'],
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
