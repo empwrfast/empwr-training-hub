@@ -199,7 +199,7 @@ aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#fe
 
 /* bigger demo clips (Rich, Dec 16): taller, and a 3:4 frame so the person fills more of it */
 #lifts .lift .lv{height:22vh;aspect-ratio:3/4;object-position:50% 40%}#lifts .pathrow .lift .lv{height:18vh}#lifts.many .lift .lv{height:14vh}#lifts .lift .lv.lvd{aspect-ratio:auto}#lifts .lift .lv.lvd video{aspect-ratio:3/4;object-position:50% 40%}
-</style><style>/* side panel removed: no QR, Logged Today or PRs, more room for videos (Rich, Dec 16) */aside,#lifts .qrrow{display:none!important}main{grid-template-columns:1fr!important}#lifts .pathrow .lift .tmpw{grid-column:2 / -1;margin-top:-.2vh}#lifts .pathrow .lift .tmpw .sn2.tmp{font-size:2.8vh;font-weight:800;padding:.4vh .8vw;margin-top:.2vh}</style>
+</style><style>/* side panel removed: no QR, Logged Today or PRs, more room for videos (Rich, Dec 16) */aside,#lifts .qrrow{display:none!important}main{grid-template-columns:1fr!important}#lifts .pathrow .lift .tmpw{grid-column:2 / -1;margin-top:-.2vh}#lifts .pathrow .lift .tmpw .sn2.tmp{font-size:2.8vh;font-weight:800;padding:.4vh .8vw;margin-top:.2vh}#lifts .pairbox .lift:not(.stk){grid-template-columns:3.6vw minmax(0,1fr) auto!important}#lifts .pairbox .lift.hasvid:not(.stk){grid-template-columns:3.6vw minmax(0,1fr) auto auto!important}#lifts .pairbox .lift:not(.stk)>.n{grid-column:1;grid-row:1}#lifts .pairbox .lift:not(.stk)>div:nth-child(2){grid-column:2;grid-row:1}#lifts .pairbox .lift:not(.stk)>.stc{display:none}#lifts .pairbox .lift:not(.stk)>.scheme{grid-column:3;grid-row:1}#lifts .pairbox .lift:not(.stk)>.tmpw{grid-column:2 / 4;grid-row:2}#lifts .pairbox .lift:not(.stk)>.lastln{grid-column:1 / 4}#lifts .pairbox .lift.hasvid:not(.stk)>.lv{grid-column:4;grid-row:1 / span 3}#lifts .pairbox .tmpw .sn2.tmp{font-size:2.6vh!important}/* path cards: explicit grid so names stay big next to clips (Rich, Dec 16) */.lift.stk.hasvid{grid-template-columns:1fr auto auto auto}</style>
 </head>
 <body>
 <header>
@@ -467,9 +467,9 @@ function draw(){
   el.innerHTML =
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
-    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}">
+    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}${vidOf(r)?' hasvid':''}">
       <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
-      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}</div>` : `<div class="lift${gap?' gap':''}${vidOf(r)?' hasvid':''}"><div class="n">${r.tempo||''}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>` : `<div class="lift${gap?' gap':''}${vidOf(r)?' hasvid':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue cin">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
       <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>`))+
     `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
