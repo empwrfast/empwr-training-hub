@@ -451,7 +451,7 @@ function resHtml(items){ const ms = items.filter(r => !r.arm && (r.exercise || '
   const goal = (ms.find(r => r.goal) || {}).goal || '';
   return `<div class="res">${goal ? `<div class="rsub">${goal}</div>` : ''}<div class="rgrid">${ms.map((r, i) => `<div class="rm"><b>${i + 1}</b><span>${resName(r.exercise)}</span></div>`).join('')}</div>
     <div class="rproto"><span>Machine Of Choice</span><b>${task}</b>${r0.sets ? `<b class="s">${r0.sets} Sets</b>` : ''}</div>
-    <div class="rlog"><div class="rlt"><b>📲 Scan To Log Your Numbers</b><span>Before You Leave The Machine. Machine · Work Time · Total Distance Or Cals. 15 Seconds On Your Phone, Or Use The Cardio Tracker On The Gym iPad</span></div><div class="rqr"></div></div>
+    <div class="rlog"><div class="rlt"><b>Want To Log Your Own Numbers And Bring This Program With You?</b><span>Ask Your Coach Or Scan Here</span></div><div class="rqr"></div></div>
     <div class="rfin"><em>When Complete</em>Arm Or Glute Finisher</div></div>`; }
 function draw(){
   const el = document.getElementById('lifts');
