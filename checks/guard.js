@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const F = {
-  tv: 'tv-workout.html', coach: 'coach-session-log.html', member: 'ipad-log-lifts.html', prog: 'my-progress.html', fw: 'fw.js'
+  tv: 'tv-workout.html', ipadres: 'ipad-resiliency.html', phoneres: 'phone-resiliency.html', coach: 'coach-session-log.html', member: 'ipad-log-lifts.html', prog: 'my-progress.html', fw: 'fw.js'
 };
 // [file, text that must be in it, what it is]
 const MUST = [
@@ -53,6 +53,13 @@ const MUST = [
   // My Progress
   ['prog', 'isTmp', 'tempo weeks left out of est. 5RM and heaviest'],
   ['prog', 'Tempo Week', 'tempo week label'],
+  // Cardio tracker (iPad + phone)
+  ['ipadres', "f('pace', 'Avg Pace /500m'", 'Concept 2 rower / ski: avg watts, pace, stroke rate'],
+  ['ipadres', "f('top_speed', 'Top Speed (mph)'", 'Woodway: top speed instead of cals'],
+  ['ipadres', 'Did A Different Protocol? Tap Here', 'different protocol button right under the last-time line'],
+  ['ipadres', "d: 'Short Bursts, About 30s'", 'Battery / Fire / Power with a short description'],
+  ['phoneres', "f('pace', 'Avg Pace /500m'", 'phone: Concept 2 numbers'],
+  ['phoneres', "f('top_speed', 'Top Speed (mph)'", 'phone: Woodway top speed'],
   // shared
   ['fw', 'const CP', 'chin-up progression module'],
   ['fw', 'const PM', 'previous modification module'],
