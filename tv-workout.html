@@ -199,7 +199,7 @@ aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#fe
 
 /* bigger demo clips (Rich, Dec 16): taller, and a 3:4 frame so the person fills more of it */
 #lifts .lift .lv{height:22vh;aspect-ratio:3/4;object-position:50% 40%}#lifts .pathrow .lift .lv{height:18vh}#lifts.many .lift .lv{height:14vh}#lifts .lift .lv.lvd{aspect-ratio:auto}#lifts .lift .lv.lvd video{aspect-ratio:3/4;object-position:50% 40%}
-</style><style>/* side panel removed: no QR, Logged Today or PRs, more room for videos (Rich, Dec 16) */aside,#lifts .qrrow{display:none!important}main{grid-template-columns:1fr!important}</style>
+</style><style>/* side panel removed: no QR, Logged Today or PRs, more room for videos (Rich, Dec 16) */aside,#lifts .qrrow{display:none!important}main{grid-template-columns:1fr!important}#lifts .pathrow .lift .tmpw{grid-column:2 / -1;margin-top:-.2vh}#lifts .pathrow .lift .tmpw .sn2.tmp{font-size:2.8vh;font-weight:800;padding:.4vh .8vw;margin-top:.2vh}</style>
 </head>
 <body>
 <header>
@@ -386,6 +386,8 @@ function fitAim(){
   if (t.scrollWidth > t.clientWidth) a.style.fontSize = (f-1)+'px';
 }
 function fitNames(){
+  // path cards: the tempo badge gets its own line under the name so the name keeps the width (Rich, Dec 16)
+  document.querySelectorAll('#lifts .pathrow .lift .scheme .sn2.tmp').forEach(t => { const l = t.closest('.lift'), w = document.createElement('div'); w.className = 'tmpw'; w.appendChild(t); l.insertBefore(w, l.querySelector('.lastln') || null); });
   document.querySelectorAll('.lift .ex').forEach(e=>{
     const many = document.getElementById('lifts').classList.contains('many'); let f = innerHeight*(many?0.045:0.085); e.style.fontSize = f+'px';   // lift names as big as they fit (Rich, Dec 14)
     while (!many && e.scrollWidth > e.clientWidth && f > 14){ f--; e.style.fontSize = f+'px'; }
