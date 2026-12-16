@@ -645,12 +645,8 @@ async function loadLast(){ try {
     const sids = [...new Set(L0.map(x => x.session_id).filter(Boolean))], { data: ps } = sids.length ? await sb.from('program_sessions').select('id,slot').in('id', sids) : { data: [] }, slotOf = Object.fromEntries((ps || []).map(x => [x.id, x.slot]));
     lg = L0.filter(x => x.session_id && slotOf[x.session_id] ? String(slotOf[x.session_id]).slice(0, 5) === String(curSlot || '').slice(0, 5) : (new Date(x.created_at) >= st - 15 * 60000 && new Date(x.created_at) < st.getTime() + 60 * 60000));
     L0.forEach(x => { if (x.session_id && slotOf[x.session_id] && String(slotOf[x.session_id]).slice(0, 5) !== String(curSlot || '').slice(0, 5)) other.add(x.member_id); }); } catch (e) {}
-  let ids = [...new Set([...(ro || []), ...(ck || []).filter(c => !other.has(c.member_id)), ...lg].map(c => c.member_id))];   // a check-in from someone who trained at another session today stays off this board
-  // nobody on the list yet: show this session's regulars (logged at this day + time in the last 3 weeks) so every session has initials and weights (Rich, Dec 16)
-  if (!ids.length) try { const dn = d.toLocaleDateString('en-US', { weekday: 'short' }), cs = String(curSlot || '').slice(0, 5);
-    const { data: ps2 } = await sb.from('program_sessions').select('id,slot').eq('day', dn); const sid2 = (ps2 || []).filter(x => String(x.slot || '').slice(0, 5) === cs).map(x => x.id);
-    if (sid2.length) { const { data: wr } = await sb.from('workout_logs').select('member_id').in('session_id', sid2).gte('log_date', new Date(Date.now() - 22 * 864e5).toLocaleDateString('en-CA')).lt('log_date', d.toLocaleDateString('en-CA'));
-      ids = [...new Set((wr || []).map(x => x.member_id).filter(x => !other.has(x)))]; } } catch (e) {}
+  let ids = [...new Set([...(ro || []), ...lg].map(c => c.member_id))];   // only the session list from the Coach Board + logs under this session. Readiness check-ins no longer add people: they pulled in the whole day (Rich, Dec 16)
+  // only people logged into THIS session show (roster, check-in or a log under this slot). No regulars fallback (Rich, Dec 16 11:43)
   let rows = [];
   if (ids.length) {
     const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);

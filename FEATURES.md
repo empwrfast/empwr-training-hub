@@ -17,7 +17,7 @@ This is the rulebook for the TV, Coach Log, member app and My Progress. Every ch
 **TV**
 - Holds the session Rich picks all day. Never auto-switches.
 - Initials + last weights under every lift, for the people in that session only (7AM never shows on 8AM).
-- No one added yet: shows that session's regulars.
+- Only people logged into that session show (Rich adds them). Nobody added = no initials.
 - Lift names as big as they fit, never cut. Heavy / Fast large in their own column.
 - Red ⏱ tempo badge. In path cards it sits on its own line so names stay big.
 - Demo clips bigger. Two labelled clips side by side when a lift has two (SSB | DB).
