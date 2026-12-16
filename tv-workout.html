@@ -196,6 +196,9 @@ aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#fe
 #lifts .pathrow > .lift:not(.stk) .lastln{grid-column:1 / -1}
 #lifts .pathrow > .lift.hasvid:not(.stk){grid-template-columns:3.6vw minmax(0,1fr) auto}#lifts .pathrow > .lift.hasvid:not(.stk) .lv{grid-column:3}
 .lift .lv.lvd{aspect-ratio:auto;display:flex;gap:.6vw;background:none;width:auto}.lift .lv.lvd .lvi{position:relative;height:100%}.lift .lv.lvd video{height:100%;aspect-ratio:9/16;object-fit:cover;border-radius:1vh;background:#000;display:block}.lift .lv.lvd b{position:absolute;left:0;right:0;bottom:.4vh;text-align:center;font:800 1.5vh Montserrat,sans-serif;color:#fff;text-shadow:0 0 .6vh #000}
+
+/* bigger demo clips (Rich, Dec 16): taller, and a 3:4 frame so the person fills more of it */
+#lifts .lift .lv{height:22vh;aspect-ratio:3/4;object-position:50% 40%}#lifts .pathrow .lift .lv{height:18vh}#lifts.many .lift .lv{height:14vh}#lifts .lift .lv.lvd{aspect-ratio:auto}#lifts .lift .lv.lvd video{aspect-ratio:3/4;object-position:50% 40%}
 </style></head>
 <body>
 <header>
