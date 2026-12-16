@@ -148,7 +148,9 @@ $('mgrid').addEventListener('click', e => { const b = e.target.closest('button')
   const f = (k, lab, ph, type) => `<label>${lab}<input data-c="${k}" type="${type || 'number'}" inputmode="${type === 'text' ? 'numeric' : 'decimal'}" placeholder="${ph}"></label>`;
   $('mFields').innerHTML = f('time', w30 ? 'Work Time' : 'Time', w30 ? ns + ':00' : 'min:sec', 'text') + f('rounds', w30 ? 'Sets' : 'Rounds', w30 ? String(ns) : '0')
     + `<label class="wide">Total Distance<span class="du"><input data-c="distance" type="number" inputmode="decimal" placeholder="0"><select data-c="unit">${['m', 'km', 'mi', 'ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>`
-    + f('cals', 'Total Cals', 'cal') + (bike ? f('watts', 'Avg Watts', 'W') : '');
+    + (/woodway|4\s*front/i.test(m) ? f('top_speed', 'Top Speed (mph)', 'mph') + f('incline', 'Incline %', '%') + '<p class="hint" style="grid-column:1/-1">Start At 1 mph And Go Up As You Go. Log Total Distance And The Top Speed You Hit.</p>' : f('cals', 'Total Cals', 'cal'))
+    + (bike ? f('watts', 'Avg Watts', 'W') : '')
+    + (/ski|row/i.test(m) ? f('watts', 'Avg Watts', 'W') + f('pace', 'Avg Pace /500m', 'm:ss', 'text') + f('spm', 'Avg Stroke Rate', 'spm') : '');   // Concept 2 screen numbers (Rich, Dec 16)
   $('saveErr').textContent = ''; $('saved').classList.add('hidden'); $('form').classList.remove('hidden');
   $('mgrid').querySelectorAll('button').forEach(x => x.style.opacity = x === b ? '1' : '.45');
   setTimeout(() => $('form').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); });
