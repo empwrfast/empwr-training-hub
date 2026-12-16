@@ -677,8 +677,20 @@ async function loadLast(){ try {
     try { await loadTools(sb, Object.values(best).map(b => b.workout_log_id)); } catch (e) {}
     const chOf = {}; try { const wid = [...new Set(Object.values(best).map(b => b.workout_log_id))]; if (wid.length) { const { data: wn } = await sb.from('workout_logs').select('id,notes').in('id', wid);
       (wn || []).forEach(w => { let n; try { n = JSON.parse(w.notes || '{}'); } catch (e) { return; } ((n && n.choices) || []).forEach(c => { (chOf[w.id] ||= {})[c.exercise_id] = c.chose; }); }); } } catch (e) {}
+    // last time they modified this lift (e.g. NH did a 1 arm cable press on the Ancore X instead of bench): their top set + what they did, small, like the tool tag (Rich, Dec 16)
+    const MODS = {}; try { const since = new Date(Date.now() - 120 * 864e5).toLocaleDateString('en-CA');
+      const { data: wm } = await sb.from('workout_logs').select('id,member_id,log_date,created_at,notes').in('member_id', ids).gte('log_date', since).lt('log_date', d.toLocaleDateString('en-CA')).order('log_date', { ascending: false }).limit(2000);
+      const need = []; (wm || []).forEach(w => { let n; try { n = JSON.parse(w.notes || '{}'); } catch (e) { return; } ((n && n.mods) || []).forEach(x => { if (!x.swapped_to_id && !x.tool) return; need.push({ ...x, wl: w.id, mid: w.member_id, at: w.created_at }); }); });
+      const sl = need.length ? (await sb.from('set_logs').select('workout_log_id,exercise_id,weight,reps').in('workout_log_id', [...new Set(need.map(x => x.wl))])).data || [] : [];
+      need.forEach(x => { const s2 = sl.filter(r => r.workout_log_id === x.wl && r.exercise_id === (x.swapped_to_id || x.exercise_id)); if (!s2.length) return; const top = s2.reduce((a, r) => +r.weight > +a.weight ? r : a, s2[0]);
+        (MODS[x.mid] ||= []).push({ ...x, top }); }); } catch (e) {}
+    const tc2 = t => String(t || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Db|Kb|Mb|Ssb|Rdl|Trx)\b/g, m => m.toUpperCase());
+    const modFor = (mid, l) => { const ok = new Set([idBy[l.exercise], comboId(l), ...relOf[l.exercise].map(x => x.id)].filter(Boolean)), n = U(l.exercise);
+      return (MODS[mid] || []).find(x => ok.has(x.exercise_id) || U(x.exercise).split(/\s+\/\s+|\s+OR\s+/).includes(n)) || null; };
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
-      vals: lifts.map(l => { const b = bestFor(m.id, l); return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) + (toolOf(b.workout_log_id, b.exercise_id) ? ` <small class="tl">${toolOf(b.workout_log_id, b.exercise_id)}</small>` : '') : '<span class="ltnew">New</span>'; }) }));
+      vals: lifts.map(l => { const b = bestFor(m.id, l), md = modFor(m.id, l);
+        if (md && (!b || new Date(md.at) > new Date(b.created_at))) return `${+md.top.weight || 'BW'} × ${md.top.reps} <small class="tl">${[md.swapped_to ? tc2(md.swapped_to) : '', md.tool].filter(Boolean).join(' · ')}</small>`;
+        return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) + (toolOf(b.workout_log_id, b.exercise_id) ? ` <small class="tl">${toolOf(b.workout_log_id, b.exercise_id)}</small>` : '') : '<span class="ltnew">New</span>'; }) }));
   }
   // under each lift on the TV: first name + last number, for everyone in this class (Rich, Dec 7)
   // initials only, so there's room for the top set (Rich, Dec 7); two people with the same initials get one more letter
