@@ -31,6 +31,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', 'if (picked && picked.length) syncRoster();', 'board people always sync to the TV list (also after Pick Up)'],
   ['coach', 'Apply To All', 'Apply To All fills empty boxes from the latest set'],
   ['coach', 'CP.html', '0-3 chin-up progression tick'],
   ['coach', 'CP.collect', 'chin-up progression saves'],
