@@ -738,6 +738,7 @@ async function exByName(cols, names){ names = [...new Set((names || []).filter(B
   for (const n of names.filter(odd)) { const { data } = await sb.from('exercises').select(cols).eq('name', n).limit(1); out.push(...(data || [])); }
   return { data: out }; }
 async function load(){
+  syncRoster();   // whoever is on the board is on the TV, also after Pick Up Where I Left Off (Rich, Dec 16)
   WL = {};
   $('startBtn').disabled = true; $('startBtn').textContent = 'Loading...';
   const { data } = await sessionRows();
@@ -1015,7 +1016,7 @@ $('backBtn').onclick = () => { show('stepBoard'); scrollTo(0, 0); };
 let WL = {}, draftT = null, restoring = false;
 const DKEY = 'empwrCoachDraft', today = () => new Date().toLocaleDateString('en-CA');
 function clearDraft(){ try { localStorage.removeItem(DKEY); } catch (e) {} }
-function saveDraft(now){ if (restoring || !items.length) return; clearTimeout(draftT); const go = () => {
+function saveDraft(now){ if (restoring || !items.length) return; clearTimeout(draftT); if (picked && picked.length) syncRoster(); const go = () => {
   const rows = {}, crows = {};
   document.querySelectorAll('.ex').forEach(card => { const idx = card.dataset.idx;
     card.querySelectorAll('.mrow:not(.crow)').forEach(r => { rows[idx + '|' + r.dataset.m] = { o: +r.dataset.o || 0, mod: r._mod || null, cn: (r.querySelector('[data-cn]') || {}).value || '',
