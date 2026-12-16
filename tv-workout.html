@@ -654,18 +654,29 @@ async function loadLast(){ try {
   let rows = [];
   if (ids.length) {
     const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
-    const exIds = [...new Set(lifts.flatMap(l => [idBy[l.exercise], comboId(l)]).filter(Boolean))];
+    // the same lift under another name ("BARBELL BENCH PRESS / DB BENCH PRESS (FLAT)", "45 DEG HYPER or DB DEADLIFT"): its history counts too (Rich, Dec 16)
+    const U = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim(), BWX = /HYPER|PUSH\s*-?\s*UP|PLANK|HANG|TRX|CRAWL/i;
+    if (!window.__allEx) { const { data: ax } = await sb.from('exercises').select('id,name').limit(6000); window.__allEx = (ax || []).map(e => ({ id: e.id, parts: U(e.name).split(/\s+\/\s+|\s+OR\s+/).map(U) })).filter(e => e.parts.length > 1); }
+    const relOf = {}; lifts.forEach(l => { const n = U(l.exercise); relOf[l.exercise] = window.__allEx.filter(e => e.id !== idBy[l.exercise] && e.id !== comboId(l) && e.parts.some(q => q === n || (q.split(' ').length >= 2 && n.startsWith(q + ' ')) || (n.split(' ').length >= 2 && q.startsWith(n + ' '))))
+      .map(e => ({ id: e.id, parts: e.parts, me: e.parts.findIndex(q => q === n || n.startsWith(q + ' ') || q.startsWith(n + ' ')) })); });
+    const exIds = [...new Set(lifts.flatMap(l => [idBy[l.exercise], comboId(l), ...relOf[l.exercise].map(x => x.id)]).filter(Boolean))];
     let h = [];
     if (exIds.length) { const r = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,workout_log_id,created_at').in('member_id', ids).in('exercise_id', exIds).order('created_at', { ascending: false }).limit(3000); h = r.data || []; }
     const best = {}, wl = {}, nmBy = Object.fromEntries(Object.entries(idBy).map(([n, i]) => [i, n]));
     // pick for a split option: its own log, or a combo log that fits it (pulldown = stack weight 60+, chin-up = BW or added load), newest wins
     const bestFor = (mid, l) => { const a = best[mid + '|' + idBy[l.exercise]], ci = comboId(l), c = ci && best[mid + '|' + ci];
       const fit = c && (PULLD.test(l.exercise) ? +c.weight >= 60 : /CHIN|PULL\s*-?\s*UP/i.test(l.exercise) ? +c.weight < 60 : false);
-      return [a, fit ? c : null].filter(Boolean).sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0]; };
+      // other-name logs: the option they picked if it was saved, else bodyweight goes to the bodyweight option (hyper) and loaded goes to the loaded one
+      const rel = relOf[l.exercise].map(x => { const r = best[mid + '|' + x.id]; if (!r) return null; const ch = (chOf[r.workout_log_id] || {})[x.id];
+        if (ch) return x.parts.findIndex(q => q === U(ch) || q.startsWith(U(ch)) || U(ch).startsWith(q)) === x.me ? r : null;
+        const bwi = x.parts.findIndex(q => BWX.test(q)); if (bwi < 0) return x.me === 0 ? r : null; return ((+r.weight || 0) === 0) === (bwi === x.me) ? r : null; }).filter(Boolean);
+      return [a, fit ? c : null, ...rel].filter(Boolean).sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0]; };
     h.forEach(r => { if (new Date(r.created_at) >= t0) return; const k = r.member_id + '|' + r.exercise_id;
       if (!(k in wl)) wl[k] = r.workout_log_id; if (wl[k] !== r.workout_log_id) return;
       const mt = (MEAS(nmBy[r.exercise_id]) || {}).k === 'time'; if (!best[k] || (mt ? +r.weight < +best[k].weight : +r.weight > +best[k].weight)) best[k] = r; });
     try { await loadTools(sb, Object.values(best).map(b => b.workout_log_id)); } catch (e) {}
+    const chOf = {}; try { const wid = [...new Set(Object.values(best).map(b => b.workout_log_id))]; if (wid.length) { const { data: wn } = await sb.from('workout_logs').select('id,notes').in('id', wid);
+      (wn || []).forEach(w => { let n; try { n = JSON.parse(w.notes || '{}'); } catch (e) { return; } ((n && n.choices) || []).forEach(c => { (chOf[w.id] ||= {})[c.exercise_id] = c.chose; }); }); } } catch (e) {}
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
       vals: lifts.map(l => { const b = bestFor(m.id, l); return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}`) + (toolOf(b.workout_log_id, b.exercise_id) ? ` <small class="tl">${toolOf(b.workout_log_id, b.exercise_id)}</small>` : '') : '<span class="ltnew">New</span>'; }) }));
   }
