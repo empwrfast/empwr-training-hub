@@ -8,7 +8,8 @@ This is the rulebook for the TV, Coach Log, member app and My Progress. Every ch
 3. **Run the guard before every deploy:** `node checks/guard.js`. Any FAIL = do not deploy.
 4. **Check the live page after deploy.** The file must match the version that passed the guard, and the page gets a screenshot.
 5. **New feature = new guard line.** Add it to `checks/guard.js` the same day, so it's protected from then on.
-6. **Program data: never delete, archive.** Before replacing a session's items, keep the old rows (moved, not deleted) so they can be put back.
+6. **Program data: never delete, archive.** Before replacing a session's items, keep the old rows (moved, not deleted) so they can be put back. Archived rows go to the ARCHIVE block (id 168, session 837, Sun 00:00 week 0), which no screen shows.
+9. **Within a phase only reps and tempo change week to week.** Exercise names, order and format are identical in every week of a block for each session.
 7. **Don't touch a board in use.** If a session is running, check the Coach Log draft before changing that session's program, and carry the typed numbers over.
 8. **Rollback:** every deploy is a commit on GitHub, so any file can go back to the version before.
 
