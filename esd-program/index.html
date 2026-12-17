@@ -490,6 +490,17 @@ body.focus .ring{touch-action:none}
 .ring svg{overflow:visible}
 .knobE{cursor:grab;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
 .ring.drag .knobE>circle{r:10.5}
+
+.qPop{position:fixed;left:0;right:0;bottom:0;z-index:70;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+.qPop[hidden]{display:none}
+.qpBox{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+.qpHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.qpT{margin:0;font:400 34px/1 'Bebas Neue',sans-serif;letter-spacing:.02em}
+.qpSkip{min-height:0!important;width:auto!important;padding:8px 14px!important;border-radius:999px!important;border:1px solid var(--line)!important;background:transparent!important;color:var(--mute)!important;font-size:14px!important}
+.qpRow{display:grid;grid-template-columns:2fr 1fr;gap:10px}.qpF span{display:block;font-size:12px;font-weight:800;color:var(--mute);margin-bottom:4px}
+.qpF input{width:100%;height:76px;font:700 40px/1 Montserrat,sans-serif;text-align:center;border-radius:16px}
+.qpF.small input{font-size:28px}
+.qpSave{width:100%;height:64px;margin-top:12px;font-size:20px!important}
+body.qpOn .qLog{visibility:hidden}
 </style>
 </head>
 <body>
@@ -555,6 +566,7 @@ body.focus .ring{touch-action:none}
   <div class="row sec"><button id="pause">Pause</button><button id="reset">Reset</button></div></div>
   <button id="skipWu" class="startBig" type="button" hidden>Skip Warm Up</button>
   <div class="ffRow" id="ffRow"><button data-ff="-10" type="button">−10s</button><button data-ff="10" type="button">+10s</button><button data-ff="60" type="button">+1 min</button><button data-ff="next" type="button">Next Part</button></div>
+  <div class="qPop" id="qPop" hidden><div class="qpBox"><div class="qpHd"><p class="qpT" id="qpT">Rep</p><button type="button" class="qpSkip" id="qpSkip">Skip</button></div><div class="qpRow" id="qpRow"></div><button type="button" class="go qpSave" id="qpSave">Save Rep</button></div></div>
   <div class="qLog" id="qLog"><div class="qRow"><input id="qA" type="number" inputmode="decimal" aria-label="Watts"><input id="qB" type="number" inputmode="decimal" aria-label="Cadence"><button class="go" id="qSave" type="button">Log</button></div><div class="qChips" id="qChips"></div></div>
   <div class="testEnd" id="testEnd" hidden><label for="testPeak" style="color:#fff">Your best max watts today</label><div class="peak"><input id="testPeak" type="number" inputmode="numeric" placeholder="e.g. 900"><button class="go" id="testSave">Save Peak</button></div><button id="testExit" style="margin-top:10px;width:100%">Exit Test</button></div>
   <p class="wake" id="wake"></p>
@@ -585,7 +597,8 @@ body.focus .ring{touch-action:none}
     <div id="rpmWrap"><label for="f_rpm" id="l_rpm">Avg cadence (RPM)</label><input id="f_rpm" type="number" inputmode="numeric"></div>
     <div><label for="f_rpmx" id="l_rpmx">Max cadence (RPM)</label><input id="f_rpmx" type="number" inputmode="numeric"></div>
     <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
-    <div><label for="f_hrend">Heart rate at the end</label><input id="f_hrend" type="number" inputmode="numeric"></div>
+    <div><label for="f_hrmax">Max heart rate</label><input id="f_hrmax" type="number" inputmode="numeric"></div>
+    <div><label for="f_hrend">Heart rate at the end (optional)</label><input id="f_hrend" type="number" inputmode="numeric"></div>
     <details class="how hrWhere" style="grid-column:1/-1;margin-top:0"><summary>Where do I find my heart rate?</summary><ul><li><b>Apple Watch:</b> end the workout on the watch. On your iPhone open Fitness, tap the workout, then Heart Rate. Average is listed there. For the end number, drag your finger to the far right of the graph.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> open the activity in its app. Average heart rate is on the summary. For the end number, check the last point on the graph.</li><li><b>Chest strap on the machine:</b> read both off the machine screen before it resets.</li><li><b>No wearable:</b> leave these blank. That's fine.</li></ul></details>
     <div id="repwWrap"><label for="f_repw" id="l_repw">Watts on the hard reps (about)</label><input id="f_repw" type="number" inputmode="numeric"></div>
     <div id="repspWrap"><label for="f_repsp" id="l_repsp">Speed on the hard reps (about)</label><input id="f_repsp" type="number" inputmode="decimal"></div>
@@ -822,11 +835,11 @@ const cu=m=>m==='bike'||m==='berg'?'RPM':'SPM';
 function readWord(){const m=cur.mach||ls.get('bpMach','bike');return SPDT.has(m)?'Check your speed':cu(m)==='RPM'?'Check your RPM':'Check your strokes per minute'}
 function readTxt(sg){if(!sg||!sg.r)return '';return sg.s<=15?'Read your top speed right after each rep':'Read your '+(cu(cur.mach||ls.get('bpMach','bike'))==='RPM'?'RPM':'number')+' with '+(sg.s<=60?'10 sec':'1 min')+' left in each rep'}
 function chaseHTML(k,m){const sy=sysOf(k),L=ls.get('bpLog',[]).filter(e=>sysOf(e.k)===sy&&(e.m||'bike')===m);const e=L[0];const wr=(segs||[]).find(x=>x.t==='work'&&x.r);
- const how='<details class="how chaseHow"><summary>After Every Bout, Log These 4</summary><ol><li><b>Your number</b> (like the weight on the bar): '+(sy==='battery'?'average watts or speed for the whole ride':'RPM or speed, read at the same moment every rep')+'.</li><li><b>Effort</b> out of 10 for the whole bout.</li><li><b>Left in the tank</b> (like RIR): '+(sy==='battery'?'how many more minutes you could have held that pace':'how many more reps you could have done at that pace')+'.</li><li><b>End heart rate</b> (like bar speed): it tells you how much it cost.</li></ol><p class="note" style="margin:6px 0 0">Next time, chase the same effort with a slightly better number.</p></details>';
+ const how='<details class="how chaseHow"><summary>After Every Bout, Log These 4</summary><ol><li><b>Your number</b> (like the weight on the bar): '+(sy==='battery'?'average watts or speed for the whole ride':'RPM or speed, read at the same moment every rep')+'.</li><li><b>Effort</b> out of 10 for the whole bout.</li><li><b>Left in the tank</b> (like RIR): '+(sy==='battery'?'how many more minutes you could have held that pace':'how many more reps you could have done at that pace')+'.</li><li><b>Max and average heart rate</b> (like bar speed): it tells you what it cost. Stop your watch and read both.</li></ol><p class="note" style="margin:6px 0 0">Next time, chase the same effort with a slightly better number.</p></details>';
  if(!e)return '<div class="chase"><p class="chT">Chase It</p><p class="note" style="margin:0">First one of these. Ride it by feel, then log your 4 numbers. That becomes what you chase next time.'+(wr?' '+readTxt(wr)+'.':'')+'</p>'+how+'</div>';
  const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null),num=R.length?Math.round(R.reduce((a,x)=>a+x.a,0)/R.length)+' '+(R[0].ua==='Watts'?'W':R[0].ua):e.avgw!=null?e.avgw+' W':e.tops!=null?hSpd(e.tops)+' '+hSpdU():e.spd!=null?hSpd(e.spd)+' '+hSpdU():null;
  const tank=e.rit!=null?e.rit+(e.ritU==='min'?' min':' reps')+(e.rit>=(e.ritU==='min'?30:5)?'+':''):null;
- const tiles=[['Your Number',num],['Effort',e.rpe!=null?e.rpe+'/10':null],['In The Tank',tank],['End HR',e.hrend!=null?e.hrend+' bpm':e.hr!=null?e.hr+' avg':null]];
+ const tiles=[['Your Number',num],['Effort',e.rpe!=null?e.rpe+'/10':null],['In The Tank',tank],['Heart Rate',e.hrmax!=null||e.hr!=null?[e.hrmax!=null?e.hrmax+' max':null,e.hr!=null?e.hr+' avg':null].filter(Boolean).join(' · '):e.hrend!=null?e.hrend+' end':null]];
  let goal='';if(sy==='battery'){const up=e.rit!=null&&e.rit>=20;goal=e.avgw!=null?(up?'Hold about '+(e.avgw+5)+' W. You had plenty left last time.':'Hold '+e.avgw+' W again'+(e.hrend!=null||e.hr!=null?' at the same or a lower heart rate. Lower HR at the same watts = a bigger bucket.':'.')):'Same easy effort, and log your average watts this time.'}
  else{const RT=repTgt(sy,m);goal=RT&&(RT.cad||RT.spd)?'Hold '+repTxt(RT,m)+' on every rep ('+esc(RT.why)+').':'Match last time\'s effort and log one number per rep.'}
  return '<div class="chase"><p class="chT">Chase It <span>Last time · '+esc(new Date(e.d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))+'</span></p><div class="chG">'+tiles.map(t=>'<div><span>'+t[0]+'</span><b>'+(t[1]!=null?esc(t[1]):'Not logged')+'</b></div>').join('')+'</div><p class="chGoal"><b>Today:</b> '+goal+(wr?' '+readTxt(wr)+'.':'')+'</p>'+how+'</div>'}
@@ -882,7 +895,7 @@ S('plist').onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)re
 function lastParts(){const l=lastOf(cur.key);return l&&l.pw||{}}
 function partsUI(){const P=cur.parts;S('partsWrap').style.display=P?'':'none';if(!P){S('partsWrap').innerHTML='';return}const L=lastParts();
  S('partsWrap').innerHTML='<label style="margin-top:0">Average watts for each part</label><div class="grid3">'+P.map((p,k)=>'<div><label for="pw'+k+'">'+esc(p.replace(/ \d.*$/,''))+'</label><input id="pw'+k+'" data-p="'+esc(p)+'" type="number" inputmode="numeric" placeholder="'+(L[p]!=null?'Last: '+L[p]:'')+'"></div>').join('')+'</div>'}
-function aimText(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';
+function aimText(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';if(sg.t!=='work'&&!segs.slice(i+1).some(x=>x.t==='work')&&segs.some(x=>x.r))return sg.n==='Cool Down'?'Bout done. Easy spin and let your breathing settle.':'';
  if(cur.parts&&cur.parts.includes(sg.n)){const L=lastParts();return L[sg.n]!=null?'Last time this part: '+L[sg.n]+' W':'First time. Note your watts for this part.'}
  const s=sysOf(cur.key);if(s==='power'){const T=spdTarget(m);if(T&&isSprint())return sg.t==='work'?'Hit '+T.txt+' or faster':'Easy. Next rep: '+T.txt+' or faster'}{const RT=repTgt(s,m);if(RT&&(RT.cad||RT.spd))return sg.t==='work'?'Hold '+repTxt(RT,m):'Easy. Next rep: '+repTxt(RT,m);if(s!=='battery'&&(m==='bike'||m==='berg')&&!RT&&sg.t==='work'&&sg.r)return 'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10. Log cadence and speed below.'}if(s==='power'&&peakFor(m)&&!SPDT.has(m)){const t=Math.round(peakFor(m)*.8/5)*5;const Rp=rangeOf(s,m),cp=cadHold(Rp,s,m,true);return sg.t==='work'?'Hit '+t+' W or more'+cp:'Easy. Next rep: '+t+' W'+cp}const R=rangeOf(s,m);if(!R){const E=estOf(s,m);if(E)return (s==='battery'||sg.t==='work'?'Rough start: about ':'Easy. Next rep, rough start: about ')+(E.sp?fv(E.v,{sp:true}):E.v+' W')+' (estimate'+(E.sp||E.src==='map'?'':' from your '+MACHN[E.src])+')';return sg.t==='work'?'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10':''}
  if(s==='battery')return 'Aim for about '+fv(R.next,R)+' average'+cadHold(R,s,m,false);const c=cadHold(R,s,m,true);return sg.t==='work'?'Aim for about '+fv(R.next,R)+c:'Easy. Next hard rep: about '+fv(R.next,R)+c}
@@ -1005,11 +1018,11 @@ const spokenLbl=n=>n.replace(/(\d+)-(\d+)\/10/,'$1 to $2 out of 10').replace(/(\
 const MIND=['Easy now. Let your breathing settle.','Relax your hands and your face. Nothing to fix.','Let that rep go. Just this moment.','Notice the breath coming in and going out.','Thoughts come and go. Come back to the breath.','Soft shoulders, slow breath. The next one will come to you.'];let mindI=0;const MOT=['Stay smooth','Hold your pace','Tall and strong','Breathe and drive','You have got this','Stay with it','Strong and steady','Keep the rhythm'];let motI=Math.floor(Math.random()*8);
 function flash(big,label,sub,work,until){if(voice&&cueBuf)return;S('fN').textContent=big;S('fL').textContent=label;S('fS').textContent=sub||'';S('flash').className='flash'+(work?' work':'');S('flash').hidden=false;fl={seg:i,until}}
 function flashOff(){S('flash').hidden=true;fl=null}
-function cueStart(){const sg=segs[i];if(!sg)return;const nx=sg.t==='work';
+function cueStart(){const sg=segs[i];if(!sg)return;const nx=sg.t==='work';try{if(nx)qPopClose();else{const pv=segs[i-1];if(pv&&pv.t==='work'&&pv.r)qPopOpen()}}catch(e){}
  flash(nx?'GO':sg.n==='Cool Down'?'DONE SOON':sg.n==='Warm Up'?'WARM UP':'EASY',sg.n,dt(sg.s)+(sg.r&&nx?' · Rep '+sg.r+' of '+sg.of:''),nx,Math.max(0,sg.s-2));
  if(nx)say('Go. '+dt(sg.s)+', '+spokenLbl(sg.n));
  else if(cur.mind&&sg.t==='rest')say(dt(sg.s)+' easy. '+MIND[mindI++%MIND.length]);
- else{const pv=segs[i-1],sp=pv&&pv.t==='work'&&pv.r&&pv.s<=15;say(sg.n==='Cool Down'?'Cool down, '+dt(sg.s)+'. Nice work.':sg.n==='Warm Up'?'Warm up, '+dt(sg.s):'Easy, '+dt(sg.s)+(sp?'. Check your top speed':''))}}
+ else{const pv=segs[i-1],sp=pv&&pv.t==='work'&&pv.r&&pv.s<=15;say(sg.n==='Cool Down'?'Cool down, '+dt(sg.s)+'. Nice work.':sg.n==='Warm Up'?'Warm up, '+dt(sg.s):'Easy, '+dt(sg.s)+(sp?'. Log your top speed':''))}}
 function cueTick(){const sg=segs[i];if(!sg)return;const nxt=segs[i+1];
  if(sg.t==='work'&&[120,90,60,30,10].includes(left)&&sg.s>left){flash(fmt(left),'Left In This Rep',sg.n.replace('/10',' out of 10'),true,left<=10?0:left-2);const rd=sg.r&&sg.s>15&&left===(sg.s<=60?10:60);say(rd?dt(left)+(left===10?'':' left')+'. '+readWord():left===10?'10 seconds. Finish it.':dt(left)+' left. '+MOT[motI++%MOT.length])}
  else if(sg.t!=='work'&&nxt&&nxt.t==='work'&&[30,10].includes(left)&&sg.s>left){flash(fmt(left),left===10?'Get Ready':'Rest Left','Next: '+nxt.n.replace('/10',' out of 10')+' for '+dt(nxt.s),false,left<=10?0:left-2);say(left===10?'10 seconds. Get ready.':'30 seconds of rest left. Next, '+dt(nxt.s)+', '+spokenLbl(nxt.n))}}
@@ -1017,7 +1030,7 @@ function flashDraw(){if(!fl)return;if(fl.seg!==i||left<=fl.until&&fl.until>0){fl
 S('flash').onclick=flashOff;
 function draw(){const sg=segs[i];S('skipWu').hidden=!(sg&&left>5&&i<segs.length-1);if(sg){S('skipWu').textContent=sg.n==='Warm Up'?'Skip Warm Up':'Skip To Next Part';S('aim').textContent=aimText()}else S('aim').textContent='';if(!sg){S('clock').textContent='Done';S('clock').classList.remove('last','pls');S('what').textContent='Punch in the screen';S('rep').textContent='';S('arc').style.strokeDashoffset=0;return}
  S('clock').textContent=fmt(left);{const ck=S('clock'),on=!!(tick&&left>0&&left<=10);ck.classList.toggle('last',on);if(on){ck.classList.remove('pls');void ck.offsetWidth;ck.classList.add('pls')}}S('what').textContent=sg.n;S('what').style.color=sg.t==='work'?'var(--red)':'';
- S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s);flashDraw();try{focusDraw()}catch(e){}}
+ S('rep').textContent=sg.r?('Rep '+sg.r+' of '+sg.of):sg.n==='Cool Down'?'All reps done ✓':cur.name;S('arc').style.strokeDashoffset=339.3*(1-left/sg.s);flashDraw();try{focusDraw()}catch(e){}}
 /* screen stays awake while the timer runs */
 let wl=null;
 async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');S('wake').textContent='Screen stays on while the timer runs.'}else S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}catch(e){S('wake').textContent='This phone may dim. Set Auto-Lock to Never while you ride.'}}
@@ -1194,7 +1207,7 @@ let lastT=0;
 function tickFn(){const now=Date.now();let miss=Math.round((now-lastT)/1000)-1;lastT=now;
  while(miss>0&&tick){if(left>1){const k=Math.min(miss,left-1);left-=k;miss-=k;continue}if(i>=segs.length-1)break;i++;left=segs[i].s;miss--}
  if(tick)step()}
-function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work')beep(660,.08);
+function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work'){if(voice&&cueBuf)say(String(left));else beep(660,.08)}
  if(left<=0){i++;if(i>=segs.length){flashOff();say('Done. Punch in your numbers.');finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3);draw();cueStart();return}cueTick();draw()}
 function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}try{cueLoad()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;lastT=Date.now();tick=setInterval(tickFn,1000);try{track('start',cur.key)}catch(e){}beep(700,.15);wakeOn();try{cueLoad()}catch(e){}if(fresh)cueStart()}focusOn();document.body.classList.add('running');S('start').textContent='Start'}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();cueLoad()}catch(e){}return}run()};
@@ -1214,7 +1227,7 @@ S('rdGo').onclick=run;S('rdSkip').onclick=()=>{rd={p:null,en:null};rdPaint();run
 const mss=m=>{if(m==null||m==='')return '';const t=Math.round(+m*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const tParse=v=>{v=String(v).trim();if(!v)return null;if(v.includes(':')){const[a,b]=v.split(':');return Math.round(((+a||0)+(+b||0)/60)*100)/100}return +v};
 S('f_time').addEventListener('input',e=>{const x=e.target,d=x.value.replace(/\D/g,'').slice(0,5);x.value=d.length>2?d.slice(0,-2)+':'+d.slice(-2):d});
-const F=['time','dist','spd','tops','cal','avgw','maxw','rpm','rpmx','hr','hrend','repw','repsp','reps'];
+const F=['time','dist','spd','tops','cal','avgw','maxw','rpm','rpmx','hr','hrmax','hrend','repw','repsp','reps'];
 const opts=[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+'</option>').join('');
 S('f_pain').innerHTML=opts;S('f_rpe').innerHTML='<option value="">Pick one</option>'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+(n===1?' (barely working)':n===5?' (steady, could talk)':n===8?' (hard, short words only)':n===10?' (all out)':'')+'</option>').join('');
 let units=ls.get('bpUnits','km');S('units').value=units;
@@ -1514,7 +1527,7 @@ function hMets(e){const s=hSpdU();return [
  ['Distance',hDist(e)],['Avg Speed',e.spd!=null?hSpd(e.spd)+' '+s:null],['Top Speed',e.tops!=null?hSpd(e.tops)+' '+s:null],
  ['Avg Watts',e.avgw!=null?e.avgw+' W':null],['Max Watts',e.maxw!=null?e.maxw+' W':null],['Rep Watts',e.repw!=null?e.repw+' W':null],
  ['Avg Cadence',e.rpm!=null?e.rpm+' '+hCad(e):null],['Max Cadence',e.rpmx!=null?e.rpmx+' '+hCad(e):null],
- ['Avg HR',e.hr!=null?e.hr+' bpm':null],['End HR',e.hrend!=null?e.hrend+' bpm':null],['Calories',e.cal!=null?e.cal:null],['Reps On Target',e.reps!=null?e.reps:null],
+ ['Avg HR',e.hr!=null?e.hr+' bpm':null],['Max HR',e.hrmax!=null?e.hrmax+' bpm':null],['End HR',e.hrend!=null?e.hrend+' bpm':null],['Calories',e.cal!=null?e.cal:null],['Reps On Target',e.reps!=null?e.reps:null],
  ['Effort',e.rpe!=null?e.rpe+'/10':null],['In The Tank',e.rit!=null?e.rit+(e.ritU==='min'?' min':' reps'):null]].filter(x=>x[1]!=null)}
 function hUnit(x,which){const u=which==='a'?x.ua:x.ub;if(!u)return '';if(u==='Speed')return (x.su||units)==='mi'?'mph':'km/h';return u==='Watts'?'W':u}
 function hReps(e){return (e.ql||[]).map(x=>{const v=[x.a!=null?x.a+' '+hUnit(x,'a'):null,x.b!=null?x.b+' '+hUnit(x,'b'):null].filter(Boolean).join(' · ');return v?[String(x.p).replace(/\s0 min$/,''),v]:null}).filter(Boolean)}
@@ -1573,9 +1586,19 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-16a';
+const APPV='2026-12-17a';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
+
+/* big after-rep log pop-up: easy to hit while out of breath */
+function qPopOpen(){const U=qUnits(),p=qLbl(),pv=segs[i-1],sprint=pv&&pv.s<=15,su=units==='mi'?'mph':'km/h';
+ const lab=u=>u==='Top speed'?'Top speed ('+su+')':u==='Speed'?'Speed ('+su+')':u==='Watts'?'Watts':u==='HR'?'Heart rate':u;
+ S('qpT').textContent=p+(pv&&pv.of?' of '+pv.of:'');
+ S('qpRow').innerHTML=U.map((u,j)=>'<label class="qpF'+(j&&sprint?' small':'')+'"><span>'+lab(u)+(j&&sprint?' (optional)':'')+'</span><input id="qp'+j+'" type="number" inputmode="decimal""></label>').join('');
+ S('qPop').hidden=false;document.body.classList.add('qpOn')}
+function qPopClose(){const q=S('qPop');if(q&&!q.hidden){q.hidden=true;document.body.classList.remove('qpOn')}}
+S('qpSave').onclick=()=>{const a=S('qp0')?S('qp0').value:'',b=S('qp1')?S('qp1').value:'';if(a===''&&b===''){qPopClose();return}S('qA').value=a;S('qB').value=b;S('qSave').onclick();qPopClose()};
+S('qpSkip').onclick=qPopClose;
 
 }
 </script>
