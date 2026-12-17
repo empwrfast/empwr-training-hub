@@ -501,6 +501,16 @@ body.focus .ring{touch-action:none}
 .qpF.small input{font-size:28px}
 .qpSave{width:100%;height:64px;margin-top:12px;font-size:20px!important}
 body.qpOn .qLog{visibility:hidden}
+
+#shareSheet .askBox{max-height:92vh;overflow:auto}
+.shHd{display:flex;align-items:center;justify-content:space-between}.shHd h2{margin:0}
+.shX{width:36px;height:36px;min-height:0!important;border-radius:50%!important;border:1px solid var(--line)!important;background:transparent!important;padding:0!important}
+.shStyles{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;scrollbar-width:none}.shStyles::-webkit-scrollbar{display:none}
+.shStyles button{flex:none;min-height:0;width:auto;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700}
+.shStyles button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shPrev{display:grid;place-items:center;min-height:200px}
+.shImg{display:block;max-width:100%;max-height:56vh;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.shImg.clear{background:repeating-conic-gradient(#cfd3d8 0 25%,#9aa0a8 0 50%) 0 0/40px 40px}
 </style>
 </head>
 <body>
@@ -528,6 +538,7 @@ body.qpOn .qLog{visibility:hidden}
 </div></div>
 <div class="ask sheet" id="pastSheet" hidden><div class="askBox sbox"><div id="pastBody"></div></div></div>
 <div class="troView" id="troView" hidden></div>
+<div class="ask sheet" id="shareSheet" hidden><div class="askBox sbox"><div id="shBody"></div></div></div>
 <div class="ask sheet" id="doneSheet" hidden><div class="askBox sbox doneBox"><div id="confetti" aria-hidden="true"></div><div id="doneBody"></div></div></div>
 <div class="ask" id="quiz" hidden><div class="askBox qz"><div id="qBody"></div></div></div>
 <div class="ask" id="peakAsk" hidden><div class="askBox"><h2 style="margin:0 0 6px">Peak Watts Test</h2><p id="askTxt" style="margin:0 0 12px"></p><div class="row"><button class="go" id="askToday">Do It Today</button><button id="askLater">Another Day</button></div></div></div>
@@ -1100,13 +1111,13 @@ function openDone(e){const log=ls.get('bpLog',[]),s=sysOf(e.k),md=boutVal(e,s,'w
   +'<p style="margin:0;font-weight:700">How was that bout?</p><div class="fbRow" id="fbRow">'+[['hard','😮‍💨','Too Hard'],['right','👌','Just Right'],['easy','😴','Too Easy'],['meh','🙃','Not For Me']].map(([k,i,l])=>'<button data-f="'+k+'" class="'+(e.fb===k?'on':'')+'"><span>'+i+'</span>'+l+'</button>').join('')+'</div>'
   +(nb?'<div class="nextB"><p class="eyebrow" style="margin:0">Up Next</p><b>'+esc(nb.nm)+'</b><button class="go" id="lineUp" style="width:100%">Line It Up</button></div>':'')
   +(ls.get('bpUseOk',null)===null?'<div class="consent" id="consent"><p><b>Help make this app better?</b> Share which buttons you tap and what you skip, saved with your rides. Never sold, never shared outside EMPWR. Change it any time in Settings.</p><div class="row"><button class="go" id="cYes">Yes, Share</button><button id="cNo">No Thanks</button></div></div>':'')
-  +'<button id="doneCool" style="width:100%;margin-top:12px">🧘 Cool Down</button><button id="doneX" style="width:100%;margin-top:8px">Done</button>';
+  +'<button id="doneShare" class="go" style="width:100%;margin-top:12px">Share Card</button><button id="doneCool" style="width:100%;margin-top:8px">🧘 Cool Down</button><button id="doneX" style="width:100%;margin-top:8px">Done</button>';
  S('doneSheet').hidden=false;S('doneSheet').querySelector('.askBox').classList.toggle('win',!!(pr||ms));if((pr||ms)&&navigator.vibrate)try{navigator.vibrate([15,60,15])}catch(x){}
  S('fbRow').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const L=ls.get('bpLog',[]),x=L.find(y=>y.id===e.id);if(x){x.fb=b.dataset.f;ls.set('bpLog',L)}[...S('fbRow').children].forEach(y=>y.classList.toggle('on',y===b));track('feedback',b.dataset.f)};
  if(S('lineUp'))S('lineUp').onclick=()=>{S('doneSheet').hidden=true;S('pick').value=nb.v;S('pick').onchange();renderPicker();track('line_up',nb.v);window.scrollTo({top:0,behavior:'smooth'})};
  if(S('cYes'))S('cYes').onclick=()=>{_set('bpUseOk',true);_set('bpProfDirty',true);S('consent').innerHTML='<p>Thanks. That helps a lot.</p>';track('consent','yes')};
  if(S('cNo'))S('cNo').onclick=()=>{_set('bpUseOk',false);S('consent').remove()};
- S('doneX').onclick=()=>{S('doneSheet').hidden=true;renderRing()};S('doneCool').onclick=()=>{S('doneSheet').hidden=true;renderRing();setTab('move');setTimeout(()=>{const c=S('mvCool');if(c)c.scrollIntoView({behavior:'smooth'})},80)};
+ S('doneX').onclick=()=>{S('doneSheet').hidden=true;renderRing()};S('doneShare').onclick=()=>{const L=ls.get('bpLog',[]);shareOpen(L.find(x=>x.d===e.d&&x.k===e.k)||e)};S('doneCool').onclick=()=>{S('doneSheet').hidden=true;renderRing();setTab('move');setTimeout(()=>{const c=S('mvCool');if(c)c.scrollIntoView({behavior:'smooth'})},80)};
  S('doneSheet').onclick=ev=>{if(ev.target===S('doneSheet')){S('doneSheet').hidden=true;renderRing()}}}
 
 function mpN(v){const t=planName(v),i=t.indexOf(' · ');return '<b>'+esc(i>0?t.slice(0,i):t)+'</b>'+(i>0?'<em>'+esc(t.slice(i+3))+'</em>':'')}
@@ -1549,7 +1560,7 @@ function hCard(e,k){const ic=SYS[sysOf(e.k)]?SYS[sysOf(e.k)].ic:'',d=new Date(e.
  +(R.length?'<p class="hbH">Parts</p><ul class="hbR">'+R.map(r=>'<li><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></li>').join('')+'</ul>':'')
  +(meta.length?'<p class="hbH">How It Felt</p><p class="hbP">'+esc(meta.join(' · '))+'</p>':'')
  +(e.note?'<p class="hbH">Notes</p><p class="hbP"><i>'+esc(e.note)+'</i></p>':'')
- +'<div class="stv"><p class="hbH">Strava Post</p><p class="stvT">'+esc(stTitle(e))+'</p><pre class="stvD">'+esc(stDesc(e))+'</pre><div class="stvB"><button type="button" data-st="t" data-k="'+k+'">Copy Title</button><button type="button" data-st="d" data-k="'+k+'">Copy Description</button><button type="button" data-st="i" data-k="'+k+'">Save Picture</button><a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener">Open Strava</a></div><p class="note stvMsg" id="stvMsg'+k+'"></p></div>'
+ +'<div class="stv"><p class="hbH">Strava Post</p><p class="stvT">'+esc(stTitle(e))+'</p><pre class="stvD">'+esc(stDesc(e))+'</pre><div class="stvB"><button type="button" data-st="t" data-k="'+k+'">Copy Title</button><button type="button" data-st="d" data-k="'+k+'">Copy Description</button><button type="button" data-st="i" data-k="'+k+'">Share Card</button><a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener">Open Strava</a></div><p class="note stvMsg" id="stvMsg'+k+'"></p></div>'
  +'<button type="button" class="hbDel" data-x="'+k+'">Delete Bout</button></details></li>'}
 async function stCopy(txt,k,lbl){try{await navigator.clipboard.writeText(txt);S('stvMsg'+k).textContent='✓ '+lbl+' copied. Paste it into your Strava activity.'}catch(x){S('stvMsg'+k).textContent='Copy blocked. Press and hold the text above to copy.'}}
 async function stPic(e,k){const msg=S('stvMsg'+k);msg.textContent='Making your picture...';try{
@@ -1569,7 +1580,7 @@ async function stPic(e,k){const msg=S('stvMsg'+k);msg.textContent='Making your p
  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();msg.textContent='✓ Picture downloaded. Add it to your Strava activity.'}}catch(x){msg.textContent=x&&x.name==='AbortError'?'':'Couldn\'t make the picture. Try again.'}}
 S('hist').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const log=ls.get('bpLog',[]);
  if(b.dataset.am!=null){log[+b.dataset.am].am=+b.dataset.v;ls.set('bpLog',log);render();return}
- if(b.dataset.st){const k=+b.dataset.k,e=log[k];if(!e)return;if(b.dataset.st==='t')stCopy(stTitle(e),k,'Title');else if(b.dataset.st==='d')stCopy(stDesc(e),k,'Description');else stPic(e,k);return}});
+ if(b.dataset.st){const k=+b.dataset.k,e=log[k];if(!e)return;if(b.dataset.st==='t')stCopy(stTitle(e),k,'Title');else if(b.dataset.st==='d')stCopy(stDesc(e),k,'Description');else shareOpen(e);return}});
 /* past bout */
 function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],['fri','🔋 Recovery Ride'],['satf','🔥 Long Intervals'],['sat','🚀 Short Bursts']];
  S('pastBody').innerHTML='<h2 style="margin:0 0 4px">Add A Past Bout</h2><p class="note" style="margin:0 0 12px">For a ride you did without the app. Read the numbers off the machine or your watch.</p>'
@@ -1586,7 +1597,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-17a';
+const APPV='2026-12-17b';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1599,6 +1610,71 @@ function qPopOpen(){const U=qUnits(),p=qLbl(),pv=segs[i-1],sprint=pv&&pv.s<=15,s
 function qPopClose(){const q=S('qPop');if(q&&!q.hidden){q.hidden=true;document.body.classList.remove('qpOn')}}
 S('qpSave').onclick=()=>{const a=S('qp0')?S('qp0').value:'',b=S('qp1')?S('qp1').value:'';if(a===''&&b===''){qPopClose();return}S('qA').value=a;S('qB').value=b;S('qSave').onclick();qPopClose()};
 S('qpSkip').onclick=qPopClose;
+
+/* ===== Share card: branded stats for Strava and IG ===== */
+function shHero(e){const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null),su=hSpdU();
+ if(R.length&&R[0].ua==='Top speed'){const v=Math.max(...R.map(x=>x.a));return {lab:'Top Speed',v,u:(R[0].su||units)==='mi'?'mph':'km/h',reps:R.map(x=>x.a)}}
+ if(e.tops!=null)return {lab:'Top Speed',v:hSpd(e.tops),u:su,reps:R.map(x=>x.a)};
+ if(R.length){const v=Math.round(R.reduce((a,x)=>a+x.a,0)/R.length);return {lab:R[0].ua==='RPM'?'Avg Rep Cadence':R[0].ua==='Watts'?'Avg Rep Watts':'Avg Rep',v,u:R[0].ua==='Watts'?'W':R[0].ua==='RPM'?'rpm':R[0].ua,reps:R.map(x=>x.a)}}
+ if(e.avgw!=null)return {lab:'Avg Watts',v:e.avgw,u:'W',reps:[]};
+ if(e.dist!=null)return {lab:'Distance',v:hDist(e).split(' ')[0],u:hDist(e).split(' ')[1],reps:[]};
+ return {lab:'Time',v:e.time!=null?mss(e.time):'0',u:'min',reps:[]}}
+function shDelta(e){const L=ls.get('bpLog',[]),k0=L.findIndex(x=>(e.id&&x.id===e.id)||JSON.stringify(x)===JSON.stringify(e)),k=k0<0?L.length:k0,h=shHero(e),prev=L.slice(k+1).find(x=>sysOf(x.k)===sysOf(e.k)&&(x.m||'bike')===(e.m||'bike')&&shHero(x).lab===h.lab);
+ if(!prev)return {t:'First one logged',pr:false};const p=+shHero(prev).v,v=+h.v;if(!p||isNaN(v))return null;const pc=Math.round((v/p-1)*1000)/10;
+ const best=L.slice(k+1).filter(x=>sysOf(x.k)===sysOf(e.k)&&shHero(x).lab===h.lab).every(x=>+shHero(x).v<v);
+ return {t:(pc>0?'↑ ':pc<0?'↓ ':'')+Math.abs(pc)+'% vs last time',pr:best&&pc>0}}
+async function shHeroDraw(e,fmt){const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),S0=SYS[sysOf(e.k)]||{ic:'',nm:''},h=shHero(e),d=shDelta(e);
+ try{await document.fonts.load('80px "Bebas Neue"');await document.fonts.load('700 30px Montserrat')}catch(x){}
+ g.fillStyle='#101318';g.fillRect(0,0,W,H);let gr=g.createRadialGradient(W*.8,H*.18,40,W*.8,H*.18,W);gr.addColorStop(0,'rgba(224,72,59,.30)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ const top=fmt==='story'?150:80,P=80;
+ const svg=document.querySelector('header .logo svg');if(svg){try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill='#fff'});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();g.drawImage(im,P,top,230,126)}catch(x){}}
+ g.textAlign='right';g.fillStyle='rgba(255,255,255,.6)';g.font='700 26px Montserrat, sans-serif';g.fillText(new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}).toUpperCase(),W-P,top+40);
+ g.fillStyle='#E0483B';g.fillText('ENERGY SYSTEM DEVELOPMENT',W-P,top+80);g.textAlign='left';
+ let y=top+(fmt==='story'?330:250);
+ g.font='64px sans-serif';g.fillText(S0.ic||'',P,y-10);g.fillStyle='#fff';g.font='92px "Bebas Neue", Impact, sans-serif';const tt=stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,'');g.fillText(tt.toUpperCase(),P+90,y);
+ g.fillStyle='rgba(255,255,255,.6)';g.font='600 30px Montserrat, sans-serif';g.fillText(S0.nm?S0.nm+' bout · '+S0.how:'',P,y+52);
+ y+=fmt==='story'?250:240;g.fillStyle='rgba(255,255,255,.55)';g.font='800 28px Montserrat, sans-serif';g.fillText(h.lab.toUpperCase(),P,y-160<0?y:y-150);
+ g.fillStyle='#fff';g.font='300px "Bebas Neue", Impact, sans-serif';g.fillText(String(h.v),P-6,y+80);const hw=g.measureText(String(h.v)).width;g.fillStyle='#E0483B';g.font='80px "Bebas Neue", Impact, sans-serif';g.fillText(h.u,P+hw+10,y+80);
+ if(d){y+=150;g.font='800 34px Montserrat, sans-serif';const tw=g.measureText(d.t).width+(d.pr?170:0)+48;g.fillStyle='rgba(224,72,59,.18)';g.beginPath();g.roundRect(P,y-44,tw,64,32);g.fill();g.fillStyle='#fff';g.fillText(d.t,P+24,y);if(d.pr){g.fillStyle='#E9B949';g.fillText('🏆 PR',P+24+g.measureText(d.t).width+24,y)}}
+ if(h.reps.length>1){y+=fmt==='story'?110:80;const ch=fmt==='story'?260:170,mx=Math.max(...h.reps),mn=Math.min(...h.reps)*.85,bw=(W-2*P)/h.reps.length;g.fillStyle='rgba(255,255,255,.55)';g.font='800 24px Montserrat, sans-serif';g.fillText('EVERY REP',P,y);y+=20;
+  h.reps.forEach((v,j)=>{const bh=Math.max(10,(v-mn)/(mx-mn||1)*ch);g.fillStyle=v===mx?'#E0483B':'rgba(255,255,255,.28)';g.beginPath();g.roundRect(P+j*bw+6,y+ch-bh,bw-12,bh,10);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.font='700 24px Montserrat, sans-serif';g.textAlign='center';g.fillText(String(v),P+j*bw+bw/2,y+ch+34);g.textAlign='left'});y+=ch+60}
+ const M=[['Time',e.time!=null?mss(e.time):null],['Distance',hDist(e)],['Avg HR',e.hr!=null?e.hr+' bpm':null],['Max HR',e.hrmax!=null?e.hrmax+' bpm':null],['Effort',e.rpe!=null?e.rpe+'/10':null],['Avg Watts',h.lab!=='Avg Watts'&&e.avgw!=null?e.avgw+' W':null]].filter(m=>m[1]!=null).slice(0,fmt==='story'?4:2);
+ y=Math.max(y+40,H-(fmt==='story'?600:300));const colW=(W-2*P)/2;
+ M.forEach((m,j)=>{const x=P+(j%2)*colW,yy=y+Math.floor(j/2)*150;g.fillStyle='rgba(255,255,255,.5)';g.font='800 24px Montserrat, sans-serif';g.fillText(m[0].toUpperCase(),x,yy);g.fillStyle='#fff';g.font='78px "Bebas Neue", Impact, sans-serif';g.fillText(String(m[1]),x,yy+74)});
+ try{const pp=new Image();pp.src='../pitter-patter-red.svg';await pp.decode();const pw=fmt==='story'?240:170,ph=pw*(pp.naturalHeight||1)/(pp.naturalWidth||1);g.drawImage(pp,W-P-pw,H-(fmt==='story'?120:50)-ph,pw,ph)}catch(x){}
+ return c}
+
+async function shBase(fmt,clear){const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ try{await document.fonts.load('80px "Bebas Neue"');await document.fonts.load('700 30px Montserrat')}catch(x){}
+ if(!clear){g.fillStyle='#101318';g.fillRect(0,0,W,H);const gr=g.createRadialGradient(W*.5,H*.35,40,W*.5,H*.35,W);gr.addColorStop(0,'rgba(224,72,59,.26)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+ return {c,g,W,H}}
+async function shLogo(g,x,y,w,center){const svg=document.querySelector('header .logo svg');if(!svg)return;try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill='#fff'});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();const h=w*840/1532;g.drawImage(im,center?x-w/2:x,y,w,h)}catch(x){}}
+async function shPP(g,x,y,w){try{const pp=new Image();pp.src='../pitter-patter-red.svg';await pp.decode();g.drawImage(pp,x,y,w,w*(pp.naturalHeight||1)/(pp.naturalWidth||1))}catch(x){}}
+function shStack(e){const h=shHero(e),M=[[h.lab,h.v+' '+h.u]];if(h.lab!=='Time'&&e.time!=null)M.push(['Time',mss(e.time)]);if(h.lab!=='Distance'&&hDist(e))M.push(['Distance',hDist(e)]);if(e.hr!=null)M.push(['Avg HR',e.hr+' bpm']);if(e.rpe!=null)M.push(['Effort',e.rpe+'/10']);return M}
+async function shStatsDraw(e,fmt,clear){const {c,g,W,H}=await shBase(fmt,clear),S0=SYS[sysOf(e.k)]||{ic:''},M=shStack(e).slice(0,4),d=shDelta(e);g.textAlign='center';
+ const lh=fmt==='story'?250:200,blockH=M.length*lh;let y=(H-blockH)/2+(clear?0:40);
+ if(!clear){await shLogo(g,W/2,fmt==='story'?170:70,240,true);g.fillStyle='#fff';g.font='600 30px Montserrat, sans-serif';g.fillText((S0.ic||'')+'  '+stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,''),W/2,y-50)}
+ M.forEach((m,j)=>{const yy=y+j*lh;g.fillStyle=clear?'#fff':'rgba(255,255,255,.55)';g.font='800 30px Montserrat, sans-serif';g.fillText(m[0].toUpperCase(),W/2,yy+40);g.fillStyle='#fff';g.font=(fmt==='story'?150:120)+'px "Bebas Neue", Impact, sans-serif';if(clear){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=18}g.fillText(String(m[1]),W/2,yy+40+(fmt==='story'?150:120));g.shadowBlur=0});
+ if(d&&!clear){g.fillStyle=d.pr?'#E9B949':'#E0483B';g.font='800 32px Montserrat, sans-serif';g.fillText(d.t+(d.pr?'  🏆 PR':''),W/2,y+blockH+40)}
+ if(clear)await shLogo(g,W/2,y+blockH+20,220,true);else await shPP(g,W/2-140,H-(fmt==='story'?220:130),280);g.textAlign='left';return c}
+async function shRepsDraw(e,fmt){const {c,g,W,H}=await shBase(fmt),h=shHero(e),P=80,d=shDelta(e),S0=SYS[sysOf(e.k)]||{ic:''};
+ await shLogo(g,P,fmt==='story'?150:70,200);g.fillStyle='#fff';g.font='86px "Bebas Neue", Impact, sans-serif';const y0=fmt==='story'?470:330;g.fillText(((S0.ic||'')+' '+stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,'')).toUpperCase(),P,y0);
+ g.fillStyle='rgba(255,255,255,.55)';g.font='700 28px Montserrat, sans-serif';g.fillText(new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),P,y0+50);
+ const R=h.reps.length?h.reps:[+h.v],ch=fmt==='story'?820:560,cy=y0+120,mx=Math.max(...R),mn=Math.min(...R)*.8,bw=(W-2*P)/R.length;
+ R.forEach((v,j)=>{const bh=Math.max(16,(v-mn)/(mx-mn||1)*ch);const x=P+j*bw+8,w=bw-16;const gg=g.createLinearGradient(0,cy+ch-bh,0,cy+ch);gg.addColorStop(0,v===mx?'#ff7a5c':'rgba(255,255,255,.45)');gg.addColorStop(1,v===mx?'#E0483B':'rgba(255,255,255,.12)');g.fillStyle=gg;g.beginPath();g.roundRect(x,cy+ch-bh,w,bh,14);g.fill();
+  g.fillStyle='#fff';g.textAlign='center';g.font=(R.length>10?40:56)+'px "Bebas Neue", Impact, sans-serif';g.fillText(String(v),x+w/2,cy+ch-bh-16);g.fillStyle='rgba(255,255,255,.5)';g.font='700 22px Montserrat, sans-serif';g.fillText(R.length>1?'R'+(j+1):h.lab,x+w/2,cy+ch+36);g.textAlign='left'});
+ let y=cy+ch+110;g.fillStyle='rgba(255,255,255,.55)';g.font='800 26px Montserrat, sans-serif';g.fillText((h.lab+(h.reps.length>1?' per rep':'')).toUpperCase()+' · '+h.u,P,y);
+ if(d){g.fillStyle=d.pr?'#E9B949':'#E0483B';g.font='800 32px Montserrat, sans-serif';g.fillText(d.t+(d.pr?'  🏆 PR':''),P,y+56)}
+ await shPP(g,W-P-260,H-(fmt==='story'?170:80)-90,260);return c}
+async function shDraw(e,fmt,st){st=st||'hero';if(st==='stats')return shStatsDraw(e,fmt,false);if(st==='sticker')return shStatsDraw(e,fmt,true);if(st==='reps')return shRepsDraw(e,fmt);return shHeroDraw(e,fmt)}
+
+let shE=null,shF='story',shS='hero';
+async function shRender(){const box=S('shPrev');box.innerHTML='<p class="note">Making your card...</p>';const c=await shDraw(shE,shF,shS);c.className='shImg'+(shS==='sticker'?' clear':'');box.innerHTML='';box.appendChild(c);S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.classList.toggle('on',b.dataset.shf===shF));S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.classList.toggle('on',b.dataset.shs===shS))}
+function shareOpen(e){if(!e)return;shE=e;S('shBody').innerHTML='<div class="shHd"><h2>Share Your Bout</h2><button type="button" class="shX" id="shX">✕</button></div><div class="shStyles">'+[['hero','Hero'],['reps','Reps'],['stats','Stats'],['sticker','Sticker']].map(x=>'<button type="button" data-shs="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="seg" style="margin:0 0 10px"><button type="button" data-shf="story">Story 9:16</button><button type="button" data-shf="post">Post 4:5</button></div><div id="shPrev" class="shPrev"></div><button type="button" class="go" id="shGo" style="width:100%;margin-top:12px">Share Or Save</button><p class="note" style="margin:8px 0 0">Swipe styles above. Story fits Instagram, Post fits Strava and the IG feed. Sticker is see-through: add it on top of your own photo in an IG story.</p><p class="note" id="shMsg"></p>';
+ S('shareSheet').hidden=false;shRender();S('shX').onclick=()=>S('shareSheet').hidden=true;
+ S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.onclick=()=>{shF=b.dataset.shf;shRender()});S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.onclick=()=>{shS=b.dataset.shs;shRender()});
+ S('shGo').onclick=async()=>{const c=S('shPrev').querySelector('canvas');if(!c)return;const png=shS==='sticker',ty=png?'image/png':'image/jpeg',blob=await new Promise(r=>c.toBlob(r,ty,.92)),name='EMPWR-ESD-'+shE.d+'-'+shS+'.'+(png?'png':'jpg'),file=new File([blob],name,{type:ty});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});S('shMsg').textContent='✓ Done.'}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();S('shMsg').textContent='✓ Saved.'}try{track('share',shF)}catch(x){}}catch(x){if(!x||x.name!=='AbortError')S('shMsg').textContent='Couldn\'t share. Try again.'}}}
 
 }
 </script>
