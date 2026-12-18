@@ -447,7 +447,10 @@ function releaseHtml(list){
   const rest = list.filter(r => !WU.test(r.tempo||''));
   const row = (r, i) => `<div class="wu"><span class="wn"><b class="wnum">${i + 1}</b>${r.exercise.replace(/\bx\d+( each side)?/gi, m=>`<em class="rr">${m}</em>`)}</span><span class="wr">${(scheme(r)||'').replace(/<small[^>]*>/, ' (').replace(/<\/small>/, ')').replace(/<[^>]+>/g, '')}</span></div>`;
   const sec = (n, title, rows) => rows.length ? `<div class="wusec"><div class="wuh"><b>${n}</b>${title}</div>${rows.map(row).join('')}</div>` : '';
-  if (is1on1(curSlot)) return `<div class="wucols">${sec(1, 'Warm-Up', list.filter(r => (r.exercise || '').trim()))}</div>`;   // 1-on-1: every warm-up line, foam roll too (Rich, Dec 18)
+  // 1-on-1: every warm-up line; foam roll is just the 5 clips (they have their titles on them) (Rich, Dec 18)
+  if (is1on1(curSlot)) { const FR = ['dqq7NiCjcO4', 'Z9Bzmqm8HXQ', 'r-P6UQabO0k', 'JR3xEW2Pr9M', 'kZna7n_WL1A'], foam = list.some(r => r.tempo === 'FOAM' || /FOAM/i.test(r.exercise || ''));
+    const rest1 = list.filter(r => (r.exercise || '').trim() && !(r.tempo === 'FOAM' || /FOAM/i.test(r.exercise || '')));
+    return (rest1.length ? `<div class="wucols">${sec(1, 'Warm-Up', rest1)}</div>` : '') + (foam ? `<div class="fr1">${FR.map(id => `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&rel=0&playsinline=1&modestbranding=1" allow="autoplay; encrypted-media" frameborder="0"></iframe>`).join('')}</div>` : ''); }
   return '' + // cyclical task coach note left off the TV
     // foam roll line left off the TV (it has its own screen)
     by('SET').map(s=>`<div class="setlbl">${s.exercise}</div>`).join('') +
@@ -596,7 +599,7 @@ addEventListener('resize', fitWU);
 <script>
 // v7 warm-up legibility: shared rep note moves to the section bar, a lone section splits in 2 columns, bolder text, grows to fill the screen
 (function(){ const st = document.createElement('style');
-  st.textContent = '.wn{-webkit-text-stroke:.035em currentColor;letter-spacing:.02em}.wuh .same{margin-left:1vw;color:#fff;opacity:.75;font-size:.8em}.wusec.allsame .wr{display:none}'
+  st.textContent = '.fr1{display:grid;grid-template-columns:repeat(5,1fr);gap:1vw;margin-top:2vh;height:50vh}.fr1 iframe{width:100%;height:100%;border-radius:1vh;background:#000;pointer-events:none}.wn{-webkit-text-stroke:.035em currentColor;letter-spacing:.02em}.wuh .same{margin-left:1vw;color:#fff;opacity:.75;font-size:.8em}.wusec.allsame .wr{display:none}'
     + '.wucols.one{grid-template-columns:1fr}.wusec.split{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;align-content:start;column-gap:1.2vw}.wusec.split .wuh{grid-column:1/-1;grid-row:1}';
   document.head.appendChild(st); })();
 function fitWU(){ const L = document.getElementById('lifts'); if (!L) return;
