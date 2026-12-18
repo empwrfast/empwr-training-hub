@@ -782,7 +782,7 @@ function nrcSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Coo
  const d=D[key]||D.rundown;let r=0;const segs=d.segs();const n=segs.filter(x=>x.t==='work').length;segs.forEach(x=>{if(x.t==='work'){r++;x.r=r;x.of=n}});
  return {name:d.name,sub:d.sub,steps:d.steps,segs,mind:!!d.mind}}
 /* Methods: Norwegian 4x4 plus Joel Jamieson's methods, sorted into Battery / Fire / Power. Starting doses sit at the low end of work and reps, high end of rest (his progression rule) */
-const JJ_ORDER=['mas6','spr6','fin10','walkrun','ss1','ss2','tempo','gthresh','nor4x4','rthresh','redmax','rpe','gpower','rpower','gpe'];
+const JJ_ORDER=['mas6','spr6','fin10','walkrun','ss1','ss2','tempo','hict','gthresh','nor4x4','rthresh','redmax','rpe','gpower','rpower','gpe'];
 function jjSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Cool Down',s:n,t:'easy'}),W2=(n,s)=>({n,s,t:'work'}),R2=(n,s)=>({n,s,t:'rest'});
  const times=(n,f)=>{let a=[];for(let k=0;k<n;k++)a=a.concat(f(k));return a},out=a=>{if(a.length&&a[a.length-1].t==='rest')a.pop();return a};
  const D={
@@ -793,6 +793,7 @@ function jjSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Cool
  ss1:{sys:'battery',name:'Steady State 1',sub:'30 min easy, 3 out of 10',steps:['Easy enough to breathe through your nose','Joel Jamieson SS1: recovery and aerobic base','Go longer (up to 60 min) when it feels easy'],segs:()=>[{n:'Easy 3/10',s:1800,t:'easy'}]},
  ss2:{sys:'battery',name:'Steady State 2',sub:'45 min steady, 4 to 5 out of 10',steps:['Top end of easy. Full sentences, but working','Joel Jamieson SS2: builds the aerobic engine','Go up to 60 min or more as it gets easier'],segs:()=>[{n:'Steady 4-5/10',s:2700,t:'easy'}]},
  tempo:{sys:'battery',name:'Tempo Method',sub:'12 x 10 sec at 7/10, 60 sec easy',steps:['Warm up 5 min','10 sec quick at about 7 out of 10, not all out','60 sec easy between. Good for easy days'],segs:()=>[wu(300),...out(times(12,()=>[W2('Quick 7/10',10),R2('Easy 3/10',60)])),cd(180)]},
+ hict:{sys:'battery',name:'HICT (Heavy And Slow)',sub:'2 x 10 min heavy and slow, heart rate under 150',steps:['Joel Jamieson HICT: high intensity continuous training. Heavy resistance, slow and steady','Every rep is a hard, explosive push, then let it settle. About one every 3 to 5 sec','Heart rate at or under 150. If it goes over 160, slow down','Legs work hard, breathing stays easy. It builds endurance in your strong, fast muscles','5 min easy between the 2 sets','Build from 2 x 10 min to 2 x 20 min. Once or twice a week'],segs:()=>[wu(300),W2('Heavy and slow',600),R2('Easy 3/10',300),W2('Heavy and slow',600),cd(300)]},
  gthresh:{sys:'fire',name:'Threshold (Green)',sub:'2 x 5 min at 7/10, 3 min easy',steps:['Warm up 10 min','5 min comfortably hard, just under redline','3 min easy between','Build toward 30 min of total work'],segs:()=>[wu(600),...out(times(2,()=>[W2('Threshold 7/10',300),R2('Easy 3/10',180)])),cd(300)]},
  nor4x4:{sys:'fire',name:'Norwegian 4x4',sub:'4 x 4 min at 8 to 9/10, 3 min easy',steps:['Warm up 10 min','4 min hard, about 85 to 95% of max heart rate','3 min easy between','Hard but steady. Even pace across all 4'],segs:()=>[wu(600),...out(times(4,()=>[W2('Hard 8-9/10',240),R2('Easy 3/10',180)])),cd(300)]},
  rthresh:{sys:'fire',name:'Threshold (Red)',sub:'3 x 2 min at 8/10, 2 min easy',steps:['Warm up 10 min','2 min just over redline','2 min easy between','Build toward 12 min of total work'],segs:()=>[wu(600),...out(times(3,()=>[W2('Hard 8/10',120),R2('Easy 3/10',120)])),cd(300)]},
@@ -802,7 +803,7 @@ function jjSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Cool
  rpower:{sys:'power',name:'Power (Red)',sub:'3 x 20 sec all out, 3 min easy',steps:['Warm up 10 min with 2 or 3 build ups','20 sec all out','3 min easy between','Build toward 5 to 8 reps'],segs:()=>[wu(600),...out(times(3,()=>[W2('All out 10/10',20),R2('Easy 3/10',180)])),cd(300)]},
  gpe:{sys:'power',name:'Power Endurance (Green)',sub:'4 x 12 sec all out, 90 sec easy',steps:['Warm up 10 min','12 sec all out','90 sec easy between','Build toward 6 reps'],segs:()=>[wu(600),...out(times(4,()=>[W2('All out 10/10',12),R2('Easy 3/10',90)])),cd(300)]}};
  const d=D[key]||D.ss1;let r=0;const segs=d.segs();const n=segs.filter(x=>x.t==='work').length;segs.forEach(x=>{if(x.t==='work'){r++;x.r=r;x.of=n}});return {name:d.name,sub:d.sub,steps:d.steps,segs,sys:d.sys}}
-function swapSession(type,m){if(String(type).startsWith('jj_')){const M=MACH[m]||MACH.bike,o=jjSession(type.slice(3));return {key:'rs_'+type+'_'+m,type,mach:m,du:duOf(m),...o,name:o.name+' · '+M.n,steps:[...o.steps,'Efforts are out of 10 on the '+M.n]}}
+function swapSession(type,m){if(String(type).startsWith('jj_')){const M=MACH[m]||MACH.bike,o=jjSession(type.slice(3));return {key:'rs_'+type+'_'+m,type,mach:m,du:duOf(m),...o,name:o.name+' · '+M.n,steps:[...o.steps,type==='jj_hict'?hictTip(m):'Efforts are out of 10 on the '+M.n]}}
  if(String(type).startsWith('nrc_')){const M=MACH[m]||MACH.bike,o=nrcSession(type.slice(4));return {key:'rs_'+type+'_'+m,type,mach:m,du:duOf(m),...o,name:o.name+' · '+M.n,steps:[...o.steps,'Efforts are out of 10 on the '+M.n]}}
  return swapSessionRS(type,m)}
 function swapSessionRS(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm Up',s:n*60,t:'easy'}),cd={n:'Cool Down',s:300,t:'easy'};
@@ -1597,7 +1598,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-17c';
+const APPV='2026-12-18h';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1678,6 +1679,8 @@ function shareOpen(e){if(!e)return;shE=e;S('shBody').innerHTML='<div class="shHd
 
 /* Learn video: switch audio to normal playback so it plays with sound even when the silent switch is on; back to mix mode after */
 document.querySelectorAll('video').forEach(v=>{v.addEventListener('play',()=>{asSet('playback');v.muted=false});['pause','ended'].forEach(ev=>v.addEventListener(ev,()=>asSet('ambient')))});
+
+function hictTip(m){return ({versa:'VersaClimber: resistance high, one slow, powerful step every 3 to 5 sec. Best machine at EMPWR for this',berg:'Bike Erg: damper 10, 20 to 30 RPM, every push hard',row:'Row Erg: damper 10, 12 to 15 strokes per min, hard drive, slow recovery',ski:'Ski Erg: damper 10, one big pull every 3 to 5 sec',bike:'Echo Bike gets harder only when you go faster, so it cannot do heavy and slow. Do step-ups with a vest or a sled drag on this timer, or switch to the VersaClimber',run:'Treadmill: top incline, slow powerful walk. Or step-ups with a vest on a knee-high box, switching legs',curve:'Step-ups with a vest on a knee-high box, switching legs, or a heavy sled drag on this timer',road:'Outside: heavy sled drag, or step-ups with a vest or backpack on a knee-high step'})[m]||'Pick a machine you can make heavy, or do step-ups with a vest'}
 
 }
 </script>
