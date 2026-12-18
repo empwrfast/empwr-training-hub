@@ -9,6 +9,9 @@ const F = {
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
+  ['tv', "sec(1, 'Warm-Up', list.filter", '1-on-1 TV shows the whole warm-up'],
+  ['tv', 'if (is1on1(p)) return clientRows(p);', '1-on-1 casts to the Coach Board TV (their own program)'],
+  ['tv', 'empwr1on1Mids', '1-on-1 TV shows only the client numbers'],
   ['tv', 'pickSlot', 'TV never switches session on its own; a pick holds all day'],
   ['tv', 'slotOf[x.session_id]', '7AM people never show on the 8AM board (matched by session slot)'],
   ['tv', 'let ids = [...new Set([...(ro || []), ...lg]', 'board people = session list + logs under this session only'],
@@ -32,6 +35,9 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', 'modbar', '1-on-1: Progress Or Modify bar under every exercise'],
+  ['coach', 'wuCard', '1-on-1 Coach Log shows the whole workout (rolling, warm-up tick cards)'],
+  ['coach', 'mids: picked.map(p => p.id)', '1-on-1 sends its section and client to the TV'],
   ['coach', 'if (picked && picked.length) syncRoster();', 'board people always sync to the TV list (also after Pick Up)'],
   ['coach', 'Apply To All', 'Apply To All fills empty boxes from the latest set'],
   ['coach', 'CP.html', '0-3 chin-up progression tick'],
