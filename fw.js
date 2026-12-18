@@ -146,12 +146,16 @@ const skTag = t => { t = String(t || ''); const p = [], cw = t.match(/(\d)\s*x\s
   if (/\bBox\b/i.test(t.replace(/No Box/gi, '').replace(/1 Box = 2 Pads/gi, ''))) p.push('Box');
   const pd = t.match(/(\d)\s*Pads?\b/i); if (pd) p.push(`${pd[1]} Pad${pd[1] === '1' ? '' : 's'}`);
   return p.join(' + '); };
+// elevated pushups: Perform Better plyo box height, any stack of 24 18 12 6 3 in (Rich, Dec 18)
+const PBOX = [24, 18, 12, 6, 3], ELEVPU = /ELEVATED[\s\S]*PUSH\s*-?\s*UP|PUSH\s*-?\s*UP[\s\S]*ELEVAT/i;
+const boxTag = t => { const h = [...String(t || '').matchAll(/Box (\d+)"/g)].map(m => +m[1]); if (!h.length) return ''; const s = h.reduce((a, b) => a + b, 0); return `Box ${s}"${h.length > 1 ? ' (' + h.join(' + ') + ')' : ''}`; };
+const boxLast = t => { const m = String(t || '').match(/Box (\d+)"(?: \(([\d +]+)\))?/); return m ? (m[2] ? m[2].split('+').map(x => +x) : [+m[1]]) : []; };
 const toolOf = (wl, ex) => (wl && ex && TOOLMAP[wl + '|' + ex]) || '';
 const toolSfx = (wl, ex) => { const t = toolOf(wl, ex); return t ? ` (${t})` : ''; };
 async function loadTools(db, wlIds){ wlIds = [...new Set((wlIds || []).filter(Boolean))].filter(id => !TOOLMAP['w' + id]);
   for (let i = 0; i < wlIds.length; i += 100) { const { data } = await db.from('workout_logs').select('id,notes').in('id', wlIds.slice(i, i + 100));
     (data || []).forEach(w => { TOOLMAP['w' + w.id] = 1; let x; try { x = JSON.parse(w.notes || '{}'); } catch (e) { return; } if (!x) return;
-      const put = (ex, t) => { const l = [toolTag(t), gripTag(t), skTag(t), /SSB/i.test(t) ? 'SSB' : /DB\s*(Load|\(Holding)/i.test(t) ? 'DB' : ''].filter(Boolean).join(', '); if (ex && l && !TOOLMAP[w.id + '|' + ex]) TOOLMAP[w.id + '|' + ex] = l; };
+      const put = (ex, t) => { const l = [boxTag(t), toolTag(t), gripTag(t), skTag(t), /SSB/i.test(t) ? 'SSB' : /DB\s*(Load|\(Holding)/i.test(t) ? 'DB' : ''].filter(Boolean).join(', '); if (ex && l && !TOOLMAP[w.id + '|' + ex]) TOOLMAP[w.id + '|' + ex] = l; };
       (x.setup || []).forEach(s => put(s.exercise_id, (s.setup || []).join(' ')));
       (x.mods || []).forEach(m => put(m.swapped_to_id || m.exercise_id, m.tool));
       (x.notes || []).forEach(n => put(n.exercise_id, n.note)); }); } }
@@ -222,3 +226,8 @@ const PM = { cache: {},
 (() => { const s = document.createElement('style'); s.textContent = `.pmod{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px dashed #EB5345;border-radius:8px;padding:6px 8px;margin:6px 0;font:500 12px Montserrat,sans-serif;line-height:1.35}
 .pmod b{color:#EB5345;font-weight:800}.pmod span{flex:1;min-width:150px}.pmod .pmuse{background:#EB5345;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:800 12px Montserrat,sans-serif;cursor:pointer;width:auto;white-space:nowrap}
 .modded .pmod,.swapped .pmod{display:none}`; document.head.appendChild(s); })();
+
+// box stack: tap boxes to add or take away, total shows beside the label (Coach Log + member app) (Rich, Dec 18)
+document.addEventListener('click', e => { const b = e.target.closest('[data-g="pbox"] button'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); b.classList.toggle('on');
+  const g = b.closest('[data-g="pbox"]'), on = [...g.querySelectorAll('button.on')].map(x => +String(x.dataset.lc || x.dataset.sq).match(/\d+/)[0]), t = g.parentElement.querySelector('.pboxt');
+  if (t) t.textContent = on.length ? `= ${on.reduce((a, c) => a + c, 0)}"${on.length > 1 ? ' (' + on.join(' + ') + ')' : ''}` : ''; }, true);
