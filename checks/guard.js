@@ -55,6 +55,7 @@ const MUST = [
   ['member', 'Instead Of', 'swapped lift becomes the title'],
   ['member', 'SSB (Holding Rack)', 'glider reverse lunge load picker'],
   ['member', 'exvids', 'two labelled clips'],
+  ['member', '<details class="vdet"><summary>▶ Watch Demo</summary>', 'demo clips start closed, tap to open'],
   ['member', 'height:260px', 'bigger demo clip'],
   // My Progress
   ['prog', 'isTmp', 'tempo weeks left out of est. 5RM and heaviest'],
