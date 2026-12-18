@@ -231,3 +231,20 @@ const PM = { cache: {},
 document.addEventListener('click', e => { const b = e.target.closest('[data-g="pbox"] button'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); b.classList.toggle('on');
   const g = b.closest('[data-g="pbox"]'), on = [...g.querySelectorAll('button.on')].map(x => +String(x.dataset.lc || x.dataset.sq).match(/\d+/)[0]), t = g.parentElement.querySelector('.pboxt');
   if (t) t.textContent = on.length ? `= ${on.reduce((a, c) => a + c, 0)}"${on.length > 1 ? ' (' + on.join(' + ') + ')' : ''}` : ''; }, true);
+
+// ===== METRONOME (Rich, Dec 18): anywhere a tempo says "Metronome", a tap-to-play 60 BPM click. Coach Log + member app (not the TV)
+(function(){ if (/tv-/.test(location.pathname)) return;
+  const BPM = 60; let ctx = null, timer = null, nextT = 0;
+  const st = document.createElement('style'); st.textContent = '.mtr{display:inline-block;margin-left:8px;border:0;border-radius:999px;padding:4px 12px;font:800 13px Montserrat,sans-serif;background:#12161F;color:#fff;cursor:pointer;vertical-align:middle}.mtr.on{background:#fff;color:#EB5345;box-shadow:inset 0 0 0 2px #EB5345}'; document.head.appendChild(st);
+  const tick = t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 1000; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.07); };
+  const loop = () => { if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05; while (nextT < ctx.currentTime + 0.2) { tick(nextT); nextT += 60 / BPM; } };
+  const draw = () => document.querySelectorAll('.mtr').forEach(b => { b.classList.toggle('on', !!timer); b.textContent = timer ? '■ Stop' : `▶ ${BPM} BPM`; });
+  const toggle = () => { if (timer) { clearInterval(timer); timer = null; draw(); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // plays with the iPad on silent
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); nextT = ctx.currentTime + 0.05; loop(); timer = setInterval(loop, 50); draw(); };
+  document.addEventListener('click', e => { const b = e.target.closest('.mtr'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); toggle(); }, true);
+  const SKIP = /^(SCRIPT|STYLE|OPTION|SELECT|TEXTAREA|BUTTON|INPUT)$/;
+  setInterval(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => /metronome/i.test(n.nodeValue) ? 1 : 2 }), hits = [];
+    while (w.nextNode()) hits.push(w.currentNode);
+    hits.forEach(n => { const p = n.parentElement; if (!p || SKIP.test(p.tagName) || p.closest('.mtr') || p.dataset.mtr) return; p.dataset.mtr = 1; p.insertAdjacentHTML('beforeend', `<button class="mtr" type="button">${timer ? '■ Stop' : `▶ ${BPM} BPM`}</button>`); }); }, 1000);
+})();
