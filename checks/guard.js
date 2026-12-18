@@ -9,6 +9,7 @@ const F = {
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
+  ['member', "['Ancore X', 'Cable Machine (Atlantis)', 'Ancore Pro']", 'member app: cable machine pick'],
   ['member', 'data-g="pbox"', 'member app: elevated pushup box height'],
   ['fw', 'boxTag', 'box height shows in history'],
   ['tv', 'fr1', '1-on-1 TV foam roll = just the titled clips'],
@@ -38,6 +39,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', "['Ancore X', 'Cable Machine (Atlantis)', 'Ancore Pro']", 'every cable row: Ancore X, Cable Machine (Atlantis), Ancore Pro'],
   ['coach', 'data-g="pbox"', 'elevated pushup box height (24 18 12 6 3, stackable)'],
   ['coach', 'modbar', '1-on-1: Progress Or Modify bar under every exercise'],
   ['coach', 'wuCard', '1-on-1 Coach Log shows the whole workout (rolling, warm-up tick cards)'],
