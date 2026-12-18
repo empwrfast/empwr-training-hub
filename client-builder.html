@@ -37,6 +37,7 @@ button{font:inherit;cursor:pointer}
 #msg{margin-top:10px;font-weight:700}#msg.ok{color:#2E8B57}#msg.err{color:var(--red)}
 .hint{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.4}
 @media(max-width:640px){.row{grid-template-columns:40px 1fr 46px 76px 26px}.row .nt{grid-column:2/5}.row.hd .nt{display:none}}
+.mt{font-size:12px;margin-top:4px;line-height:1.6}.mt b{font-weight:800}.mt button{border:1px solid #ddd;background:#fff;border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font:700 12px Montserrat,sans-serif;cursor:pointer}.mt button[data-keep]{color:#EB5345;border-color:#EB5345}
 </style></head><body>
 <header><img src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training"><div><h1>1-On-1 Workout Builder</h1></div></header>
 <div class="sub">Same Sections As SGPT</div>
@@ -103,17 +104,35 @@ async function loadSession(sid, edit){ const { data: pi } = await sb.from('progr
 
 // labels: A1, A2... by section, the warm-up has none (editable)
 function relabel(){ let L = 0; plan.forEach(s => { if (SECS[s.k].warm) return; const c = String.fromCharCode(65 + L++); s.rows.forEach((r, i) => { if (!r.lbTouched) r.lb = c + (i + 1); }); }); }
+// ===== smart match: type any name, no qualifiers needed. Close match = that library exercise; else "Did you mean"; else a new exercise (Rich, Dec 18)
+const SYN = [[/\bDUMBBELLS?\b/g, 'DB'], [/\bKETTLEBELLS?\b/g, 'KB'], [/\bBARBELL\b/g, 'BB'], [/\b(SINGLE|ONE|1)\s*-?\s*ARM\b|\b1A\b|\bSA\b/g, '1ARM'], [/\b(SINGLE|ONE|1)\s*-?\s*LEG\b|\bSL\b/g, '1LEG'],
+  [/\b(TWO|2)\s*-?\s*LEGS?\b/g, '2LEG'], [/\bPUSH\s*-?\s*UPS?\b/g, 'PUSHUP'], [/\bPULL\s*-?\s*UPS?\b/g, 'PULLUP'], [/\bCHIN\s*-?\s*UPS?\b/g, 'CHINUP'], [/\bPULL\s*-?\s*DOWN\b/g, 'PULLDOWN'], [/\b1\/2\s*KNEELING\b|\bHALF\s*KNEEL(ING)?\b/g, 'HKNEEL'],
+  [/\bRDL\b/g, 'ROMANIAN DEADLIFT'], [/\bDEG(REE)?S?\b/g, 'DEG'], [/\bALTERNATING\b/g, 'ALT'], [/\bMEDICINE\s*BALL\b|\bMB\b/g, 'MEDBALL'], [/\bMED\s*BALL\b/g, 'MEDBALL'], [/\bELEVATED\b/g, 'ELEV'], [/\bROTATIONS?\b/g, 'ROT'], [/\bEXTENSIONS?\b/g, 'EXT']];
+const STOP = new Set(['W', 'WITH', 'THE', 'A', 'AND', 'ON', 'TO', 'OF', 'FOR', 'IN', 'AT', 'X']);
+const core = n => { let t = String(n || '').toUpperCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\bSAME\s+(WT|WEIGHT|REPS)\b.*$/, ' ').replace(/\bON\s+(RAMP|BOX|BENCH)\b/g, ' ').replace(/[^A-Z0-9\/ ]+/g, ' ');
+  SYN.forEach(([r, v]) => { t = t.replace(r, v); }); return t.split(/\s+/).filter(w => w && !STOP.has(w)).map(w => w.replace(/S$/, '')); };
+const score = (a, b) => { const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return 2 * n / (A.size + B.size); };
+let CORES = null; const libCores = () => CORES && CORES.n === LIB.length ? CORES.v : (CORES = { n: LIB.length, v: LIB.map(e => ({ e, c: core(e.name) })) }).v;
+function bestMatches(name){ const c = core(name); if (!c.length) return []; return libCores().map(x => ({ e: x.e, s: Math.max(score(c, x.c), c.every(w => x.c.includes(w)) ? 0.6 : 0) })).filter(x => x.s >= 0.5).sort((a, b) => b.s - a.s || a.e.name.length - b.e.name.length).slice(0, 3); }
 function addRow(s){ s.rows.push({ lb: '', ex: '', sets: SECS[s.k].warm ? '' : 3, reps: '', note: '' }); }
 function draw(){ relabel(); $('secs').innerHTML = plan.map((s, si) => { const S = SECS[s.k];
   return `<div class="sec"><div class="sh"><b>${s.k}</b><i>${S.sub}</i><button class="x" data-rs="${si}" title="Remove section">✕</button></div><div class="rows">
     <div class="row hd"><span>#</span><span>Exercise</span><span>Sets</span><span>Reps</span><span class="nt">Note (Tempo, Cue)</span><span></span></div>
-    ${s.rows.map((r, ri) => { const isNew = r.ex && !LIB.some(e => e.name.toUpperCase() === r.ex.trim().toUpperCase());
-      return `<div class="row" data-s="${si}" data-r="${ri}"><input class="lb" data-f="lb" value="${esc(r.lb)}" placeholder="${S.warm ? '-' : ''}"><div><input data-f="ex" list="lib" value="${esc(r.ex)}" placeholder="Start typing an exercise">${isNew ? '<div class="new">NEW: will be added to the library</div>' : ''}</div>
+    ${s.rows.map((r, ri) => { const exact = r.ex && LIB.some(e => e.name.toUpperCase() === r.ex.trim().toUpperCase());
+      let info = ''; if (r.ex.trim() && !exact) { const M = bestMatches(r.ex), top = M[0], mine = r.mid && LIB.find(e => e.id === r.mid);
+        if (r.mid === undefined && top && top.s >= 0.8 && !r.keep) { r.mid = top.e.id; }
+        const cur = !r.keep && r.mid && LIB.find(e => e.id === r.mid);
+        info = cur ? `<div class="mt">✓ Matched: <b>${esc(cur.name)}</b> <button data-keep="1">Keep My Name As New</button></div>`
+          : M.length ? `<div class="mt">Did you mean: ${M.map(x => `<button data-mid="${x.e.id}">${esc(x.e.name)}</button>`).join('')} <span class="new">or it's NEW: will be added to the library</span></div>`
+          : '<div class="new">NEW: will be added to the library</div>'; }
+      return `<div class="row" data-s="${si}" data-r="${ri}"><input class="lb" data-f="lb" value="${esc(r.lb)}" placeholder="${S.warm ? '-' : ''}"><div><input data-f="ex" list="lib" value="${esc(r.ex)}" placeholder="Type any name, it finds the closest match">${info}</div>
       <input data-f="sets" type="number" inputmode="numeric" value="${esc(r.sets)}"><input data-f="reps" value="${esc(r.reps)}" placeholder="8, 10e, 15s e, 5 min"><input class="nt" data-f="note" value="${esc(r.note)}" placeholder="3s Down, 3s Up"><button class="del" data-del="1" title="Remove">✕</button></div>`; }).join('')}
     <button class="add" data-add="${si}">+ Add Exercise</button></div></div>`; }).join('');
   $('addsec').innerHTML = Object.keys(SECS).map(k => `<button class="pill" data-ns="${k}">+ ${k}</button>`).join(''); }
-$('secs').addEventListener('input', e => { const f = e.target.dataset.f, row = e.target.closest('.row[data-s]'); if (!f || !row) return; const r = plan[+row.dataset.s].rows[+row.dataset.r]; r[f] = e.target.value; if (f === 'lb') r.lbTouched = true; });
+$('secs').addEventListener('input', e => { const f = e.target.dataset.f, row = e.target.closest('.row[data-s]'); if (!f || !row) return; const r = plan[+row.dataset.s].rows[+row.dataset.r]; r[f] = e.target.value; if (f === 'lb') r.lbTouched = true; if (f === 'ex') { r.mid = undefined; r.keep = false; } });
 $('secs').addEventListener('change', e => { if (e.target.dataset.f === 'ex') draw(); });
+$('secs').addEventListener('click', e => { const k = e.target.closest('[data-keep]'), m = e.target.closest('[data-mid]'); if (!k && !m) return; e.stopPropagation();
+  const row = e.target.closest('.row[data-s]'), r = plan[+row.dataset.s].rows[+row.dataset.r]; if (k) { r.keep = true; r.mid = null; } else { r.keep = false; r.mid = +m.dataset.mid; } draw(); }, true);
 $('secs').onclick = e => { const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'), rs = e.target.closest('[data-rs]');
   if (a) { addRow(plan[+a.dataset.add]); draw(); const rows = document.querySelectorAll(`.row[data-s="${a.dataset.add}"] [data-f="ex"]`); rows[rows.length - 1]?.focus(); }
   if (d) { const row = d.closest('.row'); plan[+row.dataset.s].rows.splice(+row.dataset.r, 1); draw(); }
@@ -127,7 +146,7 @@ $('save').onclick = async () => { const rows = plan.flatMap(s => s.rows.filter(r
   try {
     // exercises: use the library one, or add it
     const ids = {};
-    for (const r of rows) { const n = r.ex.trim(), hit = LIB.find(e => e.name.toUpperCase() === n.toUpperCase());
+    for (const r of rows) { const n = r.ex.trim(), hit = LIB.find(e => e.name.toUpperCase() === n.toUpperCase()) || (!r.keep && r.mid && LIB.find(e => e.id === r.mid));
       if (hit) { ids[n] = hit.id; continue; }
       const { data, error } = await sb.from('exercises').insert({ name: n.toUpperCase(), unilateral: /\de\b|\be\b|each/i.test(r.reps), active: true }).select('id,name').single(); if (error) throw error;
       ids[n] = data.id; LIB.push(data); }
