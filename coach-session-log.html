@@ -188,7 +188,7 @@ const fmtSlot = s => { if (!s) return ''; if (s === 'open') return 'Open Gym'; i
 function pickedSlot(){ try { const v = JSON.parse(localStorage.getItem('empwrSlot') || 'null'); if (v && v.until > Date.now()) return v.slot; } catch (e) {} return null; }
 function pickSlot(s){ try { localStorage.setItem('empwrSlot', JSON.stringify({ slot: s, until: Date.now() + 75 * 60000 })); } catch (e) {} }
 let SLOTS = [];
-// ===== 1-ON-1 CLIENTS: their own program (block named "1-on-1 · Name", sessions with slot 1on1), picked from the session menu, never sent to the TV (Rich, Dec 11)
+// ===== 1-ON-1 CLIENTS: their own program (block named "1-on-1 · Name", sessions with slot 1on1), picked from the session menu. Casts to the Coach Board TV when TV is on (Rich, Dec 18)
 let CLIENTS = [];
 const is1on1 = s => String(s || '').startsWith('1on1:');
 async function loadClients(){ try { const { data: ss } = await sb.from('program_sessions').select('id,block_id,week,title').eq('slot', '1on1').order('week', { ascending: false });
@@ -545,7 +545,8 @@ $('tvP').onclick = () => tvGo({ d: -1 }); $('tvN').onclick = () => tvGo({ d: 1 }
 let tvLink = sessionStorage.getItem('empwrTvLink') !== '0', tvLast = null;
 const tvLDraw = () => { const b = $('tvL'); b.textContent = tvLink ? '🔗' : '⏸'; b.style.background = tvLink ? '' : '#8a8f98'; b.style.width = 'auto'; b.style.padding = '0 8px'; b.textContent = tvLink ? '🔗 Linked' : '⏸ TV Stays'; b.style.fontSize = '18px'; };
 $('tvL').onclick = () => { tvLink = !tvLink; sessionStorage.setItem('empwrTvLink', tvLink ? '1' : '0'); tvLDraw(); if (tvLink && tvLast) tvSync(tvLast); }; tvLDraw();
-function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open' || is1on1(curSlot)) return; try { tvCh.send({ type: 'broadcast', event: 'sec', payload: { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock(), day: pickedDay() } }); } catch (e) {} }
+function tvSync(nm){ tvLast = nm; if (!tvLink) return; if (curSlot === 'open') return; const one = is1on1(curSlot);   // 1-on-1 casts to the Coach Board TV too, only when TV is on (Rich, Dec 18)
+  try { tvCh.send({ type: 'broadcast', event: 'sec', payload: one ? { nm, slot: curSlot, mids: picked.map(p => p.id) } : { nm, slot: curSlot, week: pickedWeek(), block: pickedBlock(), day: pickedDay() } }); } catch (e) {} }
 document.addEventListener('change', async e => { const sel = e.target.closest('.slotSel'); if (!sel) return; const nx = sel.value; if (!nx) return;
   if (items.length && !confirm('Switch to ' + (nx === 'open' ? 'Open Gym' : is1on1(nx) ? fmtSlot(nx) : 'the ' + fmtSlot(nx) + ' class') + '? Numbers you have not saved will be cleared.')) { sel.value = curSlot; return; }
   pickSlot(nx); const { data } = await sessionRows('title,week,slot'); if (data && data[0]) setHeader(data[0]); if (items.length) load(); });
@@ -730,6 +731,10 @@ function cardioRow(p, it, mach){ const prog = new Set((CARDIO_OPTS.length ? CARD
   return `<div class="mrow crow" data-m="${p.id}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.</div>
     <div class="cgrid"><label class="cf">Machine<select data-c="machine">${[...(mach ? [] : [['', 'As Programmed']]), ...MACHINES.map(([m]) => [m, m])].map(([v, l]) => `<option value="${v}"${v === mach ? ' selected' : ''}>${l}${v && prog.has(v) ? ' (Programmed)' : ''}</option>`).join('')}</select></label>${f('time', WORKT(it.exercise) ? '4:00' : 'min:sec', WORKT(it.exercise) ? 'Work Time' : 'Time')}<label class="cf">Distance<span style="display:flex;gap:4px"><input type="number" inputmode="decimal" placeholder="0" data-c="distance"><select data-c="unit">${['m','km','mi','ft'].map(x => `<option${x === u ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label>${extra}</div>${noteBox()}</div>`; }
 // 1-on-1 clients log everything with sets (slams, jumps, sprints too); SGPT logs the lifts only (Rich, Dec 11)
+// 1-on-1 warm-up rows (foam roll, mobility, walk): a tick card, nothing to type (Rich, Dec 18)
+const wuCard = it => { const r = String(it.reps || '').split('|').pop().trim() || String(it.coach_note || '').trim();
+  return `<label class="card wu1"><input type="checkbox"><span><b>${esc(tc(it.exercise || ''))}</b>${r ? `<i>${esc(r)}</i>` : ''}</span></label>`; };
+(function(){ const st = document.createElement('style'); st.textContent = '.wu1{display:flex;gap:14px;align-items:center;cursor:pointer;padding:14px 16px}.wu1 input{width:26px;height:26px;flex:0 0 auto;accent-color:var(--red,#EB5345)}.wu1 b{display:block;font-size:18px}.wu1 i{font-style:normal;color:var(--mute,#666);font-size:15px}.wu1:has(input:checked){opacity:.55}'; document.head.appendChild(st); })();
 const isLift = it => it.sets && !(is1on1(curSlot) ? /^(RELEASE|RESILIENCY)/i : /^(RELEASE|REACTIVE|RUN|RESILIENCY)/i).test((it.intensity || '').trim()) && !/^(COACH|FOAM|SET|TURF|FLOOR)$/.test(it.tempo || '');
 
 // names with a double quote (e.g. "Super Mario") break a combined name lookup, so look those up one by one (Rich, Dec 7: last weights went missing)
@@ -767,7 +772,7 @@ async function load(){
 
   // blocks, same grouping as the TV
   blocks = []; let cur = null;
-  items.forEach((it, idx) => { if (!isLift(it) && !isCardio(it)) return;
+  items.forEach((it, idx) => { if (!isLift(it) && !isCardio(it) && !(is1on1(curSlot) && (it.exercise || '').trim())) return;   // 1-on-1: the whole workout, rolling + warm-up too (Rich, Dec 18)
     const raw = (it.intensity || '').replace(/\s+/g, ' ').trim();
     if (!cur || cur.raw !== raw) { const nm = raw.replace(/\[.*?\]/g, '').trim().split(' ')[0];
       cur = { raw, nm, q: tc((raw.match(/\[(.*?)\]/) || [])[1] || ''), idx: [] }; blocks.push(cur); }
@@ -784,7 +789,8 @@ async function load(){
   let GID = 0;
   const blockHtml = b => { let h = '', G = null; const L = b.idx;
     if (L.length > 1 && L.every(ix => isCardio(items[ix]))) return card(L[0]);   // Resiliency "choose 1": one card, machine per person
-    for (let k = 0; k < L.length; k++) { const lbl = items[L[k]].tempo, pv = k ? items[L[k - 1]] : null, nx = L[k + 1] !== undefined ? items[L[k + 1]] : null;
+    for (let k = 0; k < L.length; k++) { if (!isLift(items[L[k]]) && !isCardio(items[L[k]])) { h += wuCard(items[L[k]]); G = null; continue; }
+      const lbl = items[L[k]].tempo, pv = k ? items[L[k - 1]] : null, nx = L[k + 1] !== undefined ? items[L[k + 1]] : null;
       if (items[L[k]].ss && (!pv || pv.ss !== items[L[k]].ss)) { const run = []; for (let j = k; L[j] !== undefined && items[L[j]].ss === items[L[k]].ss; j++) run.push(items[L[j]]);
         h += `<div class="chz" style="margin-top:22px;font-size:24px">${h.includes('sshd') ? 'Then ' : ''}<span class="sshd"></span>${[...new Set(run.map(x => (x.tempo || '').replace(/\)$/, '')))].join(' + ')} Paired</div>`; }
       if (items[L[k]].pair) { const pr = items[L[k]].pair;
