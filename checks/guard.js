@@ -9,7 +9,10 @@ const F = {
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
-  ['tv', "sec(1, 'Warm-Up', list.filter", '1-on-1 TV shows the whole warm-up'],
+  ['member', 'data-g="pbox"', 'member app: elevated pushup box height'],
+  ['fw', 'boxTag', 'box height shows in history'],
+  ['tv', 'fr1', '1-on-1 TV foam roll = just the titled clips'],
+  ['tv', "sec(1, 'Warm-Up', rest1)", '1-on-1 TV shows the whole warm-up'],
   ['tv', 'if (is1on1(p)) return clientRows(p);', '1-on-1 casts to the Coach Board TV (their own program)'],
   ['tv', 'empwr1on1Mids', '1-on-1 TV shows only the client numbers'],
   ['tv', 'pickSlot', 'TV never switches session on its own; a pick holds all day'],
@@ -35,6 +38,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', 'data-g="pbox"', 'elevated pushup box height (24 18 12 6 3, stackable)'],
   ['coach', 'modbar', '1-on-1: Progress Or Modify bar under every exercise'],
   ['coach', 'wuCard', '1-on-1 Coach Log shows the whole workout (rolling, warm-up tick cards)'],
   ['coach', 'mids: picked.map(p => p.id)', '1-on-1 sends its section and client to the TV'],
