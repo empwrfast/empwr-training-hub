@@ -10,6 +10,7 @@ const F = {
 const MUST = [
   // TV
   ['fw', 'METRONOME', 'tap-to-play 60 BPM metronome where a tempo says Metronome'],
+  ['member', 'mqgDraw', 'member app: Quick Grid (every lift in the section on one screen)'],
   ['member', "['Ancore X', 'Cable Machine (Atlantis)', 'Ancore Pro']", 'member app: cable machine pick'],
   ['member', 'data-g="pbox"', 'member app: elevated pushup box height'],
   ['fw', 'boxTag', 'box height shows in history'],
