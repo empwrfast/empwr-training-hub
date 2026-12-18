@@ -897,7 +897,7 @@ function openMod(row){
     alt: m.alt || null, q: '', sets: m.sets || row.querySelectorAll('.st').length, reps: m.reps || (row.querySelector('[data-r]') || {}).value || '', note: m.note || '' };
   row.insertAdjacentHTML('beforeend', `<div class="mp">
     <div><div class="lab">Tool Used</div><div class="pills" data-g="tool">${TOOLS.map(t => pill('v', t, st.tool === t)).join('')}</div></div>
-    <div><div class="lab">Why The Change</div><div class="pills" data-g="why">${WHY.map(t => pill('v', t, st.why === t)).join('')}</div></div>
+    <div><div class="lab">Why The Change</div><div class="pills" data-g="why">${(is1on1(curSlot) ? ['Progression', 'Regression', ...WHY.filter(x => !/gression$/.test(x))] : WHY).map(t => pill('v', t, st.why === t)).join('')}</div></div>
     <div><div class="lab">Swap Exercise (optional)</div>
       <div class="pills" data-g="fam">${FAMS.filter(f => !/Sprint/i.test(f.name)).map(f => pill('v', f.name, st.fam === f.name)).join('')}${Object.keys(ARM_FAM).map(g => pill('v', g, st.fam === g)).join('')}</div>
       <div class="pills" data-g="side" style="margin-top:6px">${['Bilateral', 'Unilateral', 'Both'].map(t => pill('v', t, st.side === t)).join('')}</div>
@@ -1245,5 +1245,16 @@ document.addEventListener('click', async e => { const b = e.target.closest('.pmu
 (() => { const st = document.createElement('style'); st.textContent = '.tmpbar{display:inline-block;background:#EB5345;color:#fff;border-radius:8px;padding:6px 12px;margin:2px 0 8px;font:800 15px Montserrat,sans-serif;letter-spacing:.02em}.mtag{white-space:normal}'; document.head.appendChild(st); })();
 setInterval(() => document.querySelectorAll('#board .ex[data-idx]').forEach(c => { if (c.querySelector(':scope > .tmpbar')) return; const t = tmpOf(items[+c.dataset.idx]); const h = c.querySelector(':scope > .exhead');
   if (t && h) h.insertAdjacentHTML('afterend', `<div class="tmpbar">⏱ Tempo: ${esc(t)}</div>`); }), 600);
+</script>
+<script>
+// 1-on-1: an open-up bar under every exercise to progress or modify it (swap, sets x reps, tool, note). Same panel as ✎ Modify (Rich, Dec 18)
+(function(){ const st = document.createElement('style');
+  st.textContent = 'body.oo .mrow .mod:not(.modbar){display:none}.modbar{display:block;width:100%;margin-top:10px;padding:12px 14px!important;text-align:left;font-size:15px!important;border:1px dashed var(--red,#EB5345)!important;color:var(--red,#EB5345)!important;background:#fff}.modbar.open{border-style:solid!important;background:#fff5f4}';
+  document.head.appendChild(st);
+  setInterval(() => { const one = typeof curSlot !== 'undefined' && is1on1(curSlot); document.body.classList.toggle('oo', one); if (!one) return;
+    document.querySelectorAll('#board .ex .mrow:not(.crow)').forEach(r => { let b = r.querySelector(':scope > .modbar');
+      if (!b) { b = document.createElement('button'); b.className = 'mod modbar'; const mp = r.querySelector(':scope > .mp'); mp ? mp.before(b) : r.appendChild(b); }
+      const open = !!r.querySelector(':scope > .mp'), t = (open ? '▴ ' : '▾ ') + (r._mod ? 'Modified · Tap To Change' : 'Progress Or Modify This Exercise');
+      if (b.textContent !== t) b.textContent = t; b.classList.toggle('open', open); }); }, 400); })();
 </script>
 </body></html>
