@@ -736,6 +736,7 @@ async function loadSession(){
   updVol();
   show('stepSession');
   regP();
+  try { mqgDraw(); } catch (e) {}
 }
 
 // quiet = autosave in the background (people walk up one set at a time and swipe away), only sets they actually touched (Rich, Dec 8)
@@ -1061,5 +1062,63 @@ document.addEventListener('click', async e => { const b = e.target.closest('.pmu
 // demo clips start closed; tap Watch Demo to open (loads + plays only then), close pauses it (Rich, Dec 17)
 document.addEventListener('toggle', e => { const d = e.target; if (!d.classList || !d.classList.contains('vdet')) return;
   d.querySelectorAll('video').forEach(v => { if (d.open) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }); }, true);
+</script>
+<script>
+// ===== MEMBER QUICK GRID (Rich, Dec 18): every lift in this section on one screen, one box each =====
+// Same typing as the Coach Board grid: 135 = every set, 135 145 155 = one per set, 155x5 = weight x reps.
+// It fills the normal set boxes underneath, so saving, autosave, volume and Full View all keep working.
+let MQG = (() => { try { return localStorage.getItem('empwrMQG') === '1'; } catch (e) { return false; } })();
+const mqgSets = c => [...c.querySelectorAll('.set')].filter(x => !x.closest('.wus'));
+function mqgRead(c){ const st = mqgSets(c); if (!st.length) return '';
+  const v = st.map(x => { const w = x.querySelector('[data-w]'), r = x.querySelector('[data-r]'); const wv = (w && w.value || '').trim(), rv = (r && r.value || '').trim(), def = r ? r.getAttribute('value') || '' : '';
+    return wv === '' && rv === def ? '' : (wv || 'bw') + (rv && rv !== def && r.type !== 'hidden' ? 'x' + rv : ''); });
+  if (v.every(x => x === '')) return ''; if (v.every(x => x === v[0])) return v[0]; return v.join(' ').trim(); }
+function mqgSum(c){ const out = mqgSets(c).map(x => { const w = x.querySelector('[data-w]'), r = x.querySelector('[data-r]'), r2 = x.querySelector('[data-r2]');
+    const wv = (w && w.value || '').trim(), rv = r && r.value || '', rv2 = r2 ? r2.value : ''; if (!wv) return '';
+    return r && r.type === 'hidden' ? wv : `${wv === '0' ? 'BW' : wv}×${rv2 && rv2 !== rv ? rv + '/' + rv2 : rv || '<em>reps?</em>'}`; }).filter(Boolean);
+  return out.length ? `<b>✓</b> ${out.length} set${out.length > 1 ? 's' : ''}: ${out.join(', ')}` : ''; }
+function mqgWrite(c, txt){ const toks = String(txt || '').trim().toLowerCase().split(/[\s,\/]+/).filter(Boolean);
+  let st = mqgSets(c); const plus = c.querySelector('.addset');
+  while (toks.length > st.length && plus) { plus.click(); st = mqgSets(c); }
+  st.forEach((x, i) => { const w = x.querySelector('[data-w]'), r = x.querySelector('[data-r]'), r2 = x.querySelector('[data-r2]'), def = r ? r.getAttribute('value') || '' : '';
+    const tk = !toks.length ? null : toks[Math.min(i, toks.length - 1)];
+    let wv = '', rv = def; if (tk) { const m = tk.match(/^(bw|\d*\.?\d+)?(?:x(\d+))?$/); if (m) { wv = m[1] === 'bw' ? '0' : (m[1] || ''); if (m[2] && r && r.type !== 'hidden') rv = m[2]; } }
+    if (w) w.value = wv; if (r) r.value = rv; if (r2) r2.value = rv; x.dataset.t = '1';
+    [w, r, r2].forEach(el => el && el.dispatchEvent(new Event('input', { bubbles: true }))); });
+  try { updVol(); } catch (e) {} }
+function mqgDraw(){ const L = $('exList'); if (!L || !$('tabs')) return;
+  if (!$('mqgT')) { $('tabs').insertAdjacentHTML('beforebegin', '<div class="mqgbar"><button id="mqgT" type="button"></button></div>');
+    $('mqgT').onclick = () => { MQG = !MQG; try { localStorage.setItem('empwrMQG', MQG ? '1' : '0'); } catch (e) {} mqgDraw(); scrollTo(0, 0); }; }
+  $('mqgT').textContent = MQG ? '☰ Full View' : '▦ Quick Grid';
+  L.querySelectorAll('.mqgw').forEach(x => x.remove()); L.querySelectorAll('.mqgin').forEach(x => x.classList.remove('mqgin'));
+  L.classList.toggle('mqg', MQG); if (!MQG) return;
+  const blk = [...L.querySelectorAll('.blk')].find(x => !x.classList.contains('hidden')); if (!blk) return;
+  const cards = [...blk.querySelectorAll('.card.ex')].filter(c => !c.classList.contains('cardioex') && mqgSets(c).length);
+  if (!cards.length) return;
+  const rows = cards.map(c => { c.classList.add('mqgin'); const it = items[+c.dataset.idx] || {}, on = c.querySelector('.optp button.on'), ln = c.querySelector('.lastln');
+    const ph = ((mqgSets(c)[0].querySelector('[data-w]') || {}).placeholder || '').replace(/^lb$/, ''), v = mqgRead(c);
+    return `<tr><th>${it.tempo ? `<span class="lbl">${escS(it.tempo)}</span>` : ''}${escS(on ? on.textContent : it.exercise || '')}<small>${escS(((c.querySelector('.exhead b') || {}).textContent) || '')}</small>${ln ? `<small class="ml">${escS(ln.textContent)}</small>` : ''}</th>
+      <td><input data-qi="${c.dataset.idx}" value="${escS(v)}" placeholder="${escS(ph === 'BW' || ph === '0' ? 'BW' : ph ? 'Last ' + ph : 'lb')}" inputmode="text" autocomplete="off" class="${v ? 'ok' : ''}"><div class="qs">${mqgSum(c)}</div></td></tr>`; }).join('');
+  blk.querySelector('.band').insertAdjacentHTML('afterend', `<div class="mqgw"><div class="qgh">One number = every set. 135 145 155 = one per set. 155x5 = weight x reps. Enter = next lift.</div><table class="qgt"><thead><tr><th>Lift</th><th>Your Sets</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  const ins = [...blk.querySelectorAll('.mqgw input')];
+  ins.forEach((inp, i) => { inp.addEventListener('input', () => { const c = blk.querySelector(`.card.ex[data-idx="${inp.dataset.qi}"]`); if (!c) return;
+      mqgWrite(c, inp.value); inp.classList.toggle('ok', !!inp.value.trim()); inp.nextElementSibling.innerHTML = mqgSum(c); });
+    inp.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const nx = ins[i + 1]; if (nx) nx.focus(); else inp.blur(); }); }); }
+document.addEventListener('click', e => { if (e.target.closest('#tabs button, .blknav button')) setTimeout(() => { try { mqgDraw(); } catch (x) {} }, 0); });
+(() => { const st = document.createElement('style'); st.textContent = `
+.mqgbar{display:flex;justify-content:flex-end;margin:6px 0 -2px}
+#mqgT{font-family:'Bebas Neue';font-size:18px;letter-spacing:.05em;padding:6px 12px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--fg);cursor:pointer;width:auto}
+#exList.mqg .card.ex.mqgin{display:none}
+.mqgw{margin:6px 0 14px}.mqgw .qgh{font-size:13px;opacity:.7;margin:2px 0 8px}
+.mqgw table.qgt{border-collapse:separate;border-spacing:0;width:100%;background:var(--card);border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.mqgw .qgt th,.mqgw .qgt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;color:var(--fg)}
+.mqgw .qgt thead th{background:var(--ink);color:#fff;font-family:'Bebas Neue';font-size:18px;letter-spacing:.04em;font-weight:400}
+.mqgw .qgt tbody th{font-family:'Bebas Neue';font-size:20px;letter-spacing:.03em;font-weight:400;line-height:1.05;width:46%}
+.mqgw .qgt tbody th small{display:block;font-family:Montserrat,sans-serif;font-size:12px;letter-spacing:0;color:var(--red);font-weight:700;margin-top:2px}
+.mqgw .qgt tbody th small.ml{color:inherit;opacity:.65;font-weight:600}
+.mqgw .qgt .lbl{color:var(--red);margin-right:4px}
+.mqgw .qgt input{width:100%;box-sizing:border-box;font:700 18px Montserrat,sans-serif;padding:10px 8px;border:2px solid var(--line);border-radius:8px;color:var(--fg);background:var(--bg)}
+.mqgw .qgt input:focus{border-color:var(--red);outline:0}.mqgw .qgt input.ok{border-color:#2FA84F}
+.mqgw .qgt .qs{font-size:12px;opacity:.75;margin-top:4px;min-height:15px}.mqgw .qgt .qs b{color:#2FA84F}.mqgw .qgt .qs em{color:var(--red);font-style:normal;font-weight:800}`; document.head.appendChild(st); })();
 </script>
 </body></html>
