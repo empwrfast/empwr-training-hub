@@ -4,11 +4,12 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const F = {
-  tv: 'tv-workout.html', ipadres: 'ipad-resiliency.html', phoneres: 'phone-resiliency.html', coach: 'coach-session-log.html', member: 'ipad-log-lifts.html', prog: 'my-progress.html', fw: 'fw.js'
+  tv: 'tv-workout.html', ipadres: 'ipad-resiliency.html', phoneres: 'phone-resiliency.html', coach: 'coach-session-log.html', builder: 'client-builder.html', member: 'ipad-log-lifts.html', prog: 'my-progress.html', fw: 'fw.js'
 };
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
+  ['fw', 'METRONOME', 'tap-to-play 60 BPM metronome where a tempo says Metronome'],
   ['member', "['Ancore X', 'Cable Machine (Atlantis)', 'Ancore Pro']", 'member app: cable machine pick'],
   ['member', 'data-g="pbox"', 'member app: elevated pushup box height'],
   ['fw', 'boxTag', 'box height shows in history'],
@@ -39,6 +40,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['builder', 'bestMatches', '1-on-1 builder: any name, matched to the closest library exercise or added new'],
   ['coach', "['Ancore X', 'Cable Machine (Atlantis)', 'Ancore Pro']", 'every cable row: Ancore X, Cable Machine (Atlantis), Ancore Pro'],
   ['coach', 'data-g="pbox"', 'elevated pushup box height (24 18 12 6 3, stackable)'],
   ['coach', 'modbar', '1-on-1: Progress Or Modify bar under every exercise'],
