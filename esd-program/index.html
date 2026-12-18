@@ -1597,7 +1597,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-17b';
+const APPV='2026-12-17c';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1675,6 +1675,9 @@ function shareOpen(e){if(!e)return;shE=e;S('shBody').innerHTML='<div class="shHd
  S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.onclick=()=>{shF=b.dataset.shf;shRender()});S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.onclick=()=>{shS=b.dataset.shs;shRender()});
  S('shGo').onclick=async()=>{const c=S('shPrev').querySelector('canvas');if(!c)return;const png=shS==='sticker',ty=png?'image/png':'image/jpeg',blob=await new Promise(r=>c.toBlob(r,ty,.92)),name='EMPWR-ESD-'+shE.d+'-'+shS+'.'+(png?'png':'jpg'),file=new File([blob],name,{type:ty});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});S('shMsg').textContent='✓ Done.'}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();S('shMsg').textContent='✓ Saved.'}try{track('share',shF)}catch(x){}}catch(x){if(!x||x.name!=='AbortError')S('shMsg').textContent='Couldn\'t share. Try again.'}}}
+
+/* Learn video: switch audio to normal playback so it plays with sound even when the silent switch is on; back to mix mode after */
+document.querySelectorAll('video').forEach(v=>{v.addEventListener('play',()=>{asSet('playback');v.muted=false});['pause','ended'].forEach(ev=>v.addEventListener(ev,()=>asSet('ambient')))});
 
 }
 </script>
