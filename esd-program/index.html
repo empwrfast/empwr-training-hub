@@ -1637,7 +1637,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19h';
+const APPV='2026-12-19i';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1774,11 +1774,11 @@ function linkPair(ia,ib){if(!ia||!ib)return;const m=cur.mach||ls.get('bpMach','b
  ia.oninput=()=>{ia.dataset.au='';ia.classList.remove('auto');conv(ia,ib,true)};ib.oninput=()=>{ib.dataset.au='';ib.classList.remove('auto');conv(ib,ia,false)}}
 function qLinkOn(){const U=qUnits();return U[0]==='RPM'&&U[1]==='Speed'}
 
-/* Screen readings (Rich, Dec 19): on longer reps, log the distance and calories on the machine screen right before and right after.
+/* Screen readings (Rich, Dec 19): on reps of 30 sec or more (shorter is too small to trust), log the distance and calories on the machine screen right before and right after.
    The app works out the rep's distance, calories, average speed and approx cadence. Voice + flash prompt 6 sec before each rep. */
 let qMode=null,odo={};
 const ODO_M=['bike','berg','row','ski'];
-function odoOn(nx){const m=cur.mach||ls.get('bpMach','bike');return !!nx&&nx.t==='work'&&nx.s>=45&&ODO_M.includes(m)&&sysOf(cur.key)!=='battery'&&!isSprint()}
+function odoOn(nx){const m=cur.mach||ls.get('bpMach','bike');return !!nx&&nx.t==='work'&&nx.s>=30&&ODO_M.includes(m)&&sysOf(cur.key)!=='battery'&&!isSprint()}
 function odoDU(){const m=cur.mach||ls.get('bpMach','bike');return m==='bike'?(units==='mi'?'mi':'km'):'m'}
 function odoAsk(mode,sg){qMode=mode;const du=odoDU(),r=sg.r||'';S('qpT').textContent=(mode==='start'?'Rep '+r+' Starts Soon · Screen Now':'Rep '+r+' Done · Screen Now');
  const pv=mode==='end'?odo[r]:null;S('qpRow').innerHTML=['Distance ('+du+')','Calories'].map((l,j)=>'<label class="qpF"><span>'+(mode==='start'?'':'End ')+l+'</span><input id="qp'+j+'" type="number" inputmode="decimal" step="any"'+(pv?' placeholder="'+(j?pv.c:pv.d)+'"':'')+'></label>').join('')+(mode==='start'?'<p class="note" style="margin:4px 0 0;width:100%">Type what the screen shows now. After the rep you type it again and we do the math.</p>':'');
