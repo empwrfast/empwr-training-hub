@@ -1678,7 +1678,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19v';
+const APPV='2026-12-19w';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1718,7 +1718,7 @@ async function shHeroDraw(e,fmt){const W=1080,H=fmt==='story'?1920:1350,c=docume
  g.font='64px sans-serif';g.fillText(S0.ic||'',P,y-10);g.fillStyle=shP().fg;const tt=stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,'').toUpperCase();let fs=92;g.font=fs+'px "Bebas Neue", Impact, sans-serif';while(fs>44&&g.measureText(tt).width>W-P*2-90){fs-=4;g.font=fs+'px "Bebas Neue", Impact, sans-serif'}g.fillText(tt,P+90,y);
  g.fillStyle=shP().a+'.6)';g.font='600 30px Montserrat, sans-serif';const wl=shWkLine(e);g.fillStyle='#E0483B';let fz=30;g.font='800 '+fz+'px Montserrat, sans-serif';const wt=wl||(S0.nm?S0.nm+' bout · '+S0.how:'');while(fz>18&&g.measureText(wt).width>W-2*P){fz-=2;g.font='800 '+fz+'px Montserrat, sans-serif'}g.fillText(wt,P,y+52);
  y+=fmt==='story'?250:240;g.fillStyle=shP().a+'.55)';g.font='800 28px Montserrat, sans-serif';g.fillText(h.lab.toUpperCase(),P,y-160<0?y:y-150);
- g.fillStyle=shP().fg;g.font='300px "Bebas Neue", Impact, sans-serif';g.fillText(String(h.v),P-6,y+80);const hw=g.measureText(String(h.v)).width;g.fillStyle='#E0483B';g.font='80px "Bebas Neue", Impact, sans-serif';g.fillText(h.u,P+hw+10,y+80);
+ g.fillStyle=shP().fg;g.font='300px "Bebas Neue", Impact, sans-serif';g.fillText(String(h.v),P-6,y+80);const hw=g.measureText(String(h.v)).width;g.fillStyle='#E0483B';g.font='80px "Bebas Neue", Impact, sans-serif';g.fillText(h.u,P+hw+10,y+80);{const uw=g.measureText(h.u).width,free=W-P-(P+hw+uw+30);if(free>=230){const sz=Math.min(260,free);shIcon(g,e.m||'bike',W-P-sz,y-150,sz);g.fillStyle=shP().a+'.7)';g.font='800 24px Montserrat, sans-serif';g.textAlign='center';g.fillText(((MACH[e.m||'bike']||{}).n||'').toUpperCase(),W-P-sz/2,y+130);g.textAlign='left'}}
  if(d){y+=150;g.font='800 34px Montserrat, sans-serif';const tw=g.measureText(d.t).width+(d.pr?170:0)+48;g.fillStyle='rgba(224,72,59,.18)';g.beginPath();g.roundRect(P,y-44,tw,64,32);g.fill();g.fillStyle=shP().fg;g.fillText(d.t,P+24,y);if(d.pr){g.fillStyle='#E9B949';g.fillText('🏆 PR',P+24+g.measureText(d.t).width+24,y)}}
  if(h.reps.length>1){y+=fmt==='story'?110:80;const ch=fmt==='story'?260:170,mx=Math.max(...h.reps),mn=Math.min(...h.reps)*.85,bw=(W-2*P)/h.reps.length;g.fillStyle=shP().a+'.55)';g.font='800 24px Montserrat, sans-serif';g.fillText('EVERY REP',P,y);y+=20;
   h.reps.forEach((v,j)=>{const bh=Math.max(10,(v-mn)/(mx-mn||1)*ch);g.fillStyle=v===mx?'#E0483B':shP().a+'.28)';g.beginPath();g.roundRect(P+j*bw+6,y+ch-bh,bw-12,bh,10);g.fill();g.fillStyle=shP().a+'.7)';g.font='700 24px Montserrat, sans-serif';g.textAlign='center';g.fillText(String(v),P+j*bw+bw/2,y+ch+34);g.textAlign='left'});y+=ch+60}
@@ -1995,13 +1995,24 @@ function pgMore(){const el=S('pgMore');if(!el)return;const all=ls.get('bpLog',[]
  el.innerHTML=be+'<div class="pg2">'+gl+tl+'</div>'}
 
 /* Workout line on share cards and the Post To Strava flow (Rich, Dec 19). */
-function shWkLine(e){try{const p=partsGuess(e),r=p.rep||{};const main=+r.n?r.n+' x '+r.on+' min on'+(+r.off?' / '+r.off+' min easy':''):'';
+function shWkLine(e){const mn=((MACH[e.m||'bike']||{}).n)||'';return [mn,shWkLine0(e)].filter(Boolean).join('  ·  ')}
+function shWkLine0(e){try{const p=partsGuess(e),r=p.rep||{};const main=+r.n?r.n+' x '+r.on+' min on'+(+r.off?' / '+r.off+' min easy':''):'';
  return [p.wu&&+p.wu.m?p.wu.m+' min warm up':null,main||null,p.cd&&+p.cd.m?p.cd.m+' min cool down':null].filter(Boolean).join('  ·  ')}catch(x){return ''}}
 async function shStrava(){const c=S('shPrev').querySelector('canvas');if(!c||!shE)return;const txt=stTitle(shE)+'\n\n'+stDesc(shE);
  let ok=false;try{const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();t.setSelectionRange(0,txt.length);ok=document.execCommand('copy');t.remove()}catch(x){}
  const st=S('shStvSteps');st.hidden=false;st.innerHTML='<b>'+(ok?'✓ Title and description copied.':'Copy the description from History first.')+'</b><br>1. Tap <b>Save Image</b> in the sheet that pops up.<br>2. Tap <b>Open Strava</b> below, open today\'s activity, tap <b>Edit</b>.<br>3. Add the photo, then paste into the description.<br><a class="go" href="strava://" style="display:block;text-align:center;margin-top:8px;background:#FC5200;border-color:#FC5200;text-decoration:none">Open Strava</a>';
  try{const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),file=new File([blob],'EMPWR-ESD-'+shE.d+'.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click()}}catch(x){}
  if(!ok)try{await navigator.clipboard.writeText(txt);st.querySelector('b').textContent='✓ Title and description copied.'}catch(x){}}
+
+/* Simple line drawings of each machine for share cards (generic shapes, no brand art). */
+function shIcon(g,m,x,y,s){g.save();g.translate(x,y);g.scale(s/100,s/100);g.strokeStyle='#E0483B';g.fillStyle='#E0483B';g.lineWidth=3.2;g.lineCap='round';g.lineJoin='round';const L=(a)=>{g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.stroke()},C=(cx,cy,r)=>{g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke()};
+ if(m==='bike'){C(30,62,20);for(let k=0;k<8;k++){const a=k*Math.PI/4;L([30,62,30+Math.cos(a)*20,62+Math.sin(a)*20])}L([10,90,90,90]);L([30,62,62,78,74,90]);L([62,78,58,40]);L([50,36,68,36]);L([58,40,44,28,36,14]);L([44,28,52,58]);C(62,78,6)}
+ else if(m==='berg'){C(34,58,22);L([34,58,62,74]);L([62,74,60,38]);L([52,34,70,34]);L([60,40,48,22,40,18]);L([14,90,86,90]);L([34,80,34,90]);L([62,74,70,90])}
+ else if(m==='row'){L([6,78,94,78]);C(18,62,14);L([18,62,40,62]);g.fillRect(54,70,18,6);L([28,58,40,62]);L([12,90,12,78]);L([88,90,88,78])}
+ else if(m==='ski'){L([44,10,44,90]);L([30,90,70,90]);g.strokeRect(36,18,16,22);L([44,12,26,44]);L([44,12,62,44]);L([22,44,30,44]);L([58,44,66,44])}
+ else if(m==='versa'){L([50,8,50,92]);L([30,92,72,92]);L([50,30,34,40]);L([50,52,66,62]);L([50,40,34,30]);L([50,62,66,72]);C(50,8,3)}
+ else{g.beginPath();g.moveTo(10,74);g.quadraticCurveTo(50,94,90,74);g.stroke();L([10,74,10,90]);L([90,74,90,90]);L([76,74,76,30,66,30]);L([10,90,90,90])}
+ g.restore()}
 
 }
 </script>
