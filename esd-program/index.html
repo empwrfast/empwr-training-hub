@@ -504,6 +504,7 @@ body.qpOn .qLog{visibility:hidden}
 
 #shareSheet .askBox{max-height:92vh;overflow:auto}
 #shareSheet{z-index:96}
+body.nohr .hrOnly{display:none!important}
 @keyframes qpFl{0%{box-shadow:0 0 0 0 rgba(224,72,59,.9)}50%{box-shadow:0 0 0 14px rgba(224,72,59,0)}100%{box-shadow:0 0 0 0 rgba(224,72,59,0)}}
 #qPop.flash .qpBox{animation:qpFl .6s ease-out 3}
 input.auto{color:#9aa0a8!important;font-style:italic}
@@ -536,6 +537,8 @@ input.auto{color:#9aa0a8!important;font-style:italic}
   <div class="shead"><h2 style="margin:0">Settings</h2><button class="go" id="setDone" type="button">Done</button></div>
   <p class="eyebrow">Your Modality</p>
   <div class="chips mch" id="mchips"></div>
+  <p class="eyebrow">Heart Rate</p>
+  <label class="hour"><input type="checkbox" id="hrOn"> I wear a heart rate monitor (watch or strap). Off hides every heart rate box</label>
   <p class="eyebrow">Long Days</p>
   <label class="hour"><input type="checkbox" id="hourOn"> Add steady work so every bout lasts an hour</label>
   <p class="eyebrow">Privacy</p>
@@ -581,7 +584,7 @@ input.auto{color:#9aa0a8!important;font-style:italic}
     <label>Energy</label>
     <div class="chips" id="rdEn"><button data-v="1">Low</button><button data-v="2">OK</button><button data-v="3">Good</button></div>
     <p class="warn" id="rdWarn" hidden>Pain above 3. Swap to an easy recovery spin today, or skip it.</p>
-    <div class="ringTip" style="margin:10px 0;padding:10px 12px;border-radius:12px;border:2px solid var(--red);font-weight:700">🔔 Want the voice cues? Turn your ringer on (silent switch off) before you start. Cues play over your music.</div><div class="hrTip"><p><b>Tracking heart rate?</b> Start it now so it records the whole bout.</p><ul><li><b>Apple Watch:</b> open Workout and pick <span id="hrType">Indoor Cycle</span>.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> start an activity in its app.</li><li><b>Chest strap:</b> pair it to the machine or your watch.</li></ul><p class="hrNo">No wearable? No problem. Go by feel and leave heart rate blank.</p></div>
+    <div class="hrAsk" id="hrAsk" style="margin:10px 0"><label style="font-weight:800">Heart rate monitor today?</label><div class="chips" id="hrChips"><button type="button" data-h="1">Yes</button><button type="button" data-h="0">Not today</button></div></div><div class="ringTip" style="margin:10px 0;padding:10px 12px;border-radius:12px;border:2px solid var(--red);font-weight:700">🔔 Want the voice cues? Turn your ringer on (silent switch off) before you start. Cues play over your music.</div><div class="hrTip hrOnly"><p><b>Tracking heart rate?</b> Start it now so it records the whole bout.</p><ul><li><b>Apple Watch:</b> open Workout and pick <span id="hrType">Indoor Cycle</span>.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> start an activity in its app.</li><li><b>Chest strap:</b> pair it to the machine or your watch.</li></ul><p class="hrNo">No wearable? No problem. Go by feel and leave heart rate blank.</p></div>
     <div class="row" style="margin-top:12px"><button id="rdSkip">Skip</button><button class="go" id="rdGo">Go</button></div>
   </div>
   <div id="ctrls"><button class="go startBig" id="start">Start</button>
@@ -618,10 +621,10 @@ input.auto{color:#9aa0a8!important;font-style:italic}
     <div><label for="f_maxw">Max watts</label><input id="f_maxw" type="number" inputmode="numeric"></div>
     <div id="rpmWrap"><label for="f_rpm" id="l_rpm">Avg cadence (RPM)</label><input id="f_rpm" type="number" inputmode="numeric"></div>
     <div><label for="f_rpmx" id="l_rpmx">Max cadence (RPM)</label><input id="f_rpmx" type="number" inputmode="numeric"></div>
-    <div><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
-    <div><label for="f_hrmax">Max heart rate</label><input id="f_hrmax" type="number" inputmode="numeric"></div>
-    <div><label for="f_hrend">Heart rate at the end (optional)</label><input id="f_hrend" type="number" inputmode="numeric"></div>
-    <details class="how hrWhere" style="grid-column:1/-1;margin-top:0"><summary>Where do I find my heart rate?</summary><ul><li><b>Apple Watch:</b> end the workout on the watch. On your iPhone open Fitness, tap the workout, then Heart Rate. Average is listed there. For the end number, drag your finger to the far right of the graph.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> open the activity in its app. Average heart rate is on the summary. For the end number, check the last point on the graph.</li><li><b>Chest strap on the machine:</b> read both off the machine screen before it resets.</li><li><b>No wearable:</b> leave these blank. That's fine.</li></ul></details>
+    <div class="hrOnly"><label for="f_hr">Avg heart rate</label><input id="f_hr" type="number" inputmode="numeric"></div>
+    <div class="hrOnly"><label for="f_hrmax">Max heart rate</label><input id="f_hrmax" type="number" inputmode="numeric"></div>
+    <div class="hrOnly"><label for="f_hrend">Heart rate at the end (optional)</label><input id="f_hrend" type="number" inputmode="numeric"></div>
+    <details class="how hrWhere hrOnly" style="grid-column:1/-1;margin-top:0"><summary>Where do I find my heart rate?</summary><ul><li><b>Apple Watch:</b> end the workout on the watch. On your iPhone open Fitness, tap the workout, then Heart Rate. Average is listed there. For the end number, drag your finger to the far right of the graph.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> open the activity in its app. Average heart rate is on the summary. For the end number, check the last point on the graph.</li><li><b>Chest strap on the machine:</b> read both off the machine screen before it resets.</li><li><b>No wearable:</b> leave these blank. That's fine.</li></ul></details>
     <div id="repwWrap"><label for="f_repw" id="l_repw">Watts on the hard reps (about)</label><input id="f_repw" type="number" inputmode="numeric"></div>
     <div id="repspWrap"><label for="f_repsp" id="l_repsp">Speed on the hard reps (about)</label><input id="f_repsp" type="number" inputmode="decimal"></div>
     <div id="partsWrap" style="grid-column:1/-1;display:none"></div>
@@ -1258,7 +1261,7 @@ let lastT=0;
 function tickFn(){const now=Date.now();let miss=Math.round((now-lastT)/1000)-1;lastT=now;
  while(miss>0&&tick){if(left>1){const k=Math.min(miss,left-1);left-=k;miss-=k;continue}if(i>=segs.length-1)break;i++;left=segs[i].s;miss--}
  if(tick)step()}
-function step(){left--;if(left===6&&segs[i+1]&&odoOn(segs[i+1])&&segs[i].s>12)try{odoAsk('start',segs[i+1])}catch(e){}if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work'){if(voice&&cueBuf)say(String(left));else beep(660,.08)}
+function step(){left--;if(segs[i+1]&&odoOn(segs[i+1])&&segs[i].s>12&&left===Math.min(15,Math.max(6,Math.floor(segs[i].s/2))))try{odoAsk('start',segs[i+1])}catch(e){}if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work'){if(voice&&cueBuf)say(String(left));else beep(660,.08)}
  if(left<=0){i++;if(i>=segs.length){flashOff();say('Done. Punch in your numbers.');finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3);draw();cueStart();return}cueTick();draw()}
 function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}try{cueLoad()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;lastT=Date.now();tick=setInterval(tickFn,1000);try{track('start',cur.key)}catch(e){}beep(700,.15);wakeOn();try{cueLoad()}catch(e){}if(fresh)cueStart()}focusOn();document.body.classList.add('running');S('start').textContent='Start'}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();cueLoad()}catch(e){}return}run()};
@@ -1637,7 +1640,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19j';
+const APPV='2026-12-19k';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1781,7 +1784,7 @@ const ODO_M=['bike','berg','row','ski'];
 function odoOn(nx){const m=cur.mach||ls.get('bpMach','bike');return !!nx&&nx.t==='work'&&nx.s>=30&&ODO_M.includes(m)&&sysOf(cur.key)!=='battery'&&!isSprint()}
 function odoDU(){const m=cur.mach||ls.get('bpMach','bike');return m==='bike'?(units==='mi'?'mi':'km'):'m'}
 function odoAsk(mode,sg){qMode=mode;const du=odoDU(),r=sg.r||'';S('qpT').textContent=(mode==='start'?'Rep '+r+' Starts Soon · Screen Now':'Rep '+r+' Done · Screen Now');
- const pv=mode==='end'?odo[r]:null;S('qpRow').innerHTML=['Distance ('+du+')','Calories','Heart rate (watch)'].map((l,j)=>'<label class="qpF"><span>'+(mode==='start'?'':'End ')+l+'</span><input id="qp'+j+'" type="number" inputmode="decimal" step="any"'+(pv&&j<2?' placeholder="'+(j?pv.c:pv.d)+'"':'')+'></label>').join('')+(mode==='start'?'<p class="note" style="margin:4px 0 0;width:100%">Type what the screen and your watch show now. After the rep you type them again and we do the math.</p>':'');
+ const pv=mode==='end'?odo[r]:null;S('qpRow').innerHTML=['Distance ('+du+')','Calories'].concat(hrOn()?['Heart rate (watch)']:[]).map((l,j)=>'<label class="qpF"><span>'+(mode==='start'?'':'End ')+l+'</span><input id="qp'+j+'" type="number" inputmode="decimal" step="any"'+(pv&&j<2?' placeholder="'+(j?pv.c:pv.d)+'"':'')+'></label>').join('')+(mode==='start'?'<p class="note" style="margin:4px 0 0;width:100%">Type what '+(hrOn()?'the screen and your watch show':'the screen shows')+' now. After the rep you type it again and we do the math.</p>':'');
  S('qpSave').textContent=mode==='start'?'Save, Then Go':'Save Rep';const q=S('qPop');q.hidden=false;document.body.classList.add('qpOn');q.classList.remove('flash');void q.offsetWidth;q.classList.add('flash');if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(x){}
  try{if(voice&&cueBuf)say('log distance and calories')}catch(x){}setTimeout(()=>{const a=S('qp0');if(a)a.focus()},50)}
 function odoSave(){const d=S('qp0').value,c=S('qp1').value,h=S('qp2')?S('qp2').value:'',sg=qMode==='start'?segs[i+1]&&segs[i+1].t==='work'?segs[i+1]:segs[i]:segs[i-1];if(!sg){qPopClose();return}const r=sg.r;
@@ -1792,6 +1795,11 @@ function odoSave(){const d=S('qp0').value,c=S('qp1').value,h=S('qp2')?S('qp2').v
  const p='Rep '+r;ql=ql.filter(x=>x.p!==p);const hpre=st.h!=null?st.h:null,hpost=h!==''?+h:null;ql.push({p,a:rpm,b:sp,ua:'RPM',ub:'Speed',su:units,au:1,dist:dd,du,cal:dc,hrPre:hpre,hrPost:hpost});qPaint();beep(1200,.05);
  S('qpRow').innerHTML='<p style="margin:0;font-weight:800;font-size:18px">'+p+': '+[dd!=null?dd+' '+du:null,dc!=null?dc+' cal':null,sp!=null?sp+(units==='mi'?' mph':' km/h')+' avg':null,rpm!=null?'about '+rpm+' RPM':null,hpost!=null?'HR '+(hpre!=null?hpre+' → '+hpost+' (+'+(hpost-hpre)+')':hpost):null].filter(Boolean).join(' · ')+'</p>';
  qMode=null;delete odo[r];setTimeout(qPopClose,2200)}
+
+/* Heart rate on/off (Rich, Dec 19): asked on Before You Start, remembered, changeable in Settings. Off hides every HR box. */
+function hrOn(){return ls.get('bpHR',null)!==false}
+function hrPaint(){const v=ls.get('bpHR',null);document.body.classList.toggle('nohr',v===false);const c=S('hrChips');if(c)c.querySelectorAll('button').forEach(b=>b.classList.toggle('on',v!==null&&String(+v)===b.dataset.h));if(S('hrOn'))S('hrOn').checked=v!==false}
+try{S('hrChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;ls.set('bpHR',b.dataset.h==='1');hrPaint()};S('hrOn').onchange=()=>{ls.set('bpHR',S('hrOn').checked);hrPaint()};hrPaint()}catch(e){}
 
 }
 </script>
