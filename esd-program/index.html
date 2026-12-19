@@ -504,6 +504,9 @@ body.qpOn .qLog{visibility:hidden}
 
 #shareSheet .askBox{max-height:92vh;overflow:auto}
 #shareSheet{z-index:96}
+@keyframes qpFl{0%{box-shadow:0 0 0 0 rgba(224,72,59,.9)}50%{box-shadow:0 0 0 14px rgba(224,72,59,0)}100%{box-shadow:0 0 0 0 rgba(224,72,59,0)}}
+#qPop.flash .qpBox{animation:qpFl .6s ease-out 3}
+input.auto{color:#9aa0a8!important;font-style:italic}
 .poPh{margin:14px 0 6px;display:flex;flex-direction:column;gap:2px}.poPh b{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.04em;color:var(--red)}.poPh span{font-size:13px;opacity:.75}
 .poWk{display:flex;gap:10px;padding:9px 10px;border-radius:12px;border:1.5px solid var(--line,#e5e7eb);margin:6px 0;align-items:flex-start}.poWk.cu{border-color:var(--red);box-shadow:0 0 0 2px rgba(224,72,59,.15)}.poWk.past{opacity:.55}
 .poL{display:flex;flex-direction:column;min-width:64px}.poL b{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.03em}.poL span{font-size:12px;opacity:.7}.poL em{font-style:normal;font-size:11px;font-weight:800;color:var(--red)}
@@ -1055,7 +1058,7 @@ function duck(){clearTimeout(duckT);asSet('transient')}function unduck(){clearTi
    The phone's built-in speech voice takes over the audio and pauses other music, so it is only a fallback for phrases with no clip. */
 let cueBuf=null,cueMap=null,cueLoading=null,cueSrcs=[];
 document.addEventListener('pointerdown',function pre(){document.removeEventListener('pointerdown',pre);asSet('ambient');try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();cueLoad()}catch(e){}},{passive:true});
-function cueLoad(){if(cueBuf||cueLoading||!ctx)return cueLoading;cueLoading=Promise.all([fetch('cues.json').then(x=>x.json()),fetch('cues.mp3').then(x=>x.arrayBuffer())]).then(([m,ab])=>new Promise((res,rej)=>{ctx.decodeAudioData(ab,b=>{cueBuf=b;cueMap={};Object.entries(m).forEach(([k,v])=>cueMap[k.replace(/[.,!]+$/,'').trim()]=v);res()},rej)})).catch(()=>{cueLoading=null});return cueLoading}
+function cueLoad(){if(cueBuf||cueLoading||!ctx)return cueLoading;cueLoading=Promise.all([fetch('cues.json?v=20261219g').then(x=>x.json()),fetch('cues.mp3?v=20261219g').then(x=>x.arrayBuffer())]).then(([m,ab])=>new Promise((res,rej)=>{ctx.decodeAudioData(ab,b=>{cueBuf=b;cueMap={};Object.entries(m).forEach(([k,v])=>cueMap[k.replace(/[.,!]+$/,'').trim()]=v);res()},rej)})).catch(()=>{cueLoading=null});return cueLoading}
 function cuePlan(t){const parts=t.split(/(?<=[.,])\s+/).filter(Boolean),key=a=>a.join(' ').replace(/[.,!]+$/,'').trim().toLowerCase(),out=[];let i0=0;
  while(i0<parts.length){let hit=null;for(let j=parts.length;j>i0;j--){const k=key(parts.slice(i0,j));if(cueMap[k]){hit=[k,j];break}}if(!hit)return null;out.push(cueMap[hit[0]]);i0=hit[1]}return out}
 function say(t){if(!voice)return;asSet('ambient');
@@ -1066,7 +1069,7 @@ const spokenLbl=n=>n.replace(/(\d+)-(\d+)\/10/,'$1 to $2 out of 10').replace(/(\
 const MIND=['Easy now. Let your breathing settle.','Relax your hands and your face. Nothing to fix.','Let that rep go. Just this moment.','Notice the breath coming in and going out.','Thoughts come and go. Come back to the breath.','Soft shoulders, slow breath. The next one will come to you.'];let mindI=0;const MOT=['Stay smooth','Hold your pace','Tall and strong','Breathe and drive','You have got this','Stay with it','Strong and steady','Keep the rhythm'];let motI=Math.floor(Math.random()*8);
 function flash(big,label,sub,work,until){if(voice&&cueBuf)return;S('fN').textContent=big;S('fL').textContent=label;S('fS').textContent=sub||'';S('flash').className='flash'+(work?' work':'');S('flash').hidden=false;fl={seg:i,until}}
 function flashOff(){S('flash').hidden=true;fl=null}
-function cueStart(){const sg=segs[i];if(!sg)return;const nx=sg.t==='work';try{if(nx)qPopClose();else{const pv=segs[i-1];if(pv&&pv.t==='work'&&pv.r)qPopOpen()}}catch(e){}
+function cueStart(){const sg=segs[i];if(!sg)return;const nx=sg.t==='work';try{if(nx){if(qMode!=='start')qPopClose()}else{const pv=segs[i-1];if(pv&&pv.t==='work'&&pv.r){if(odo[pv.r])odoAsk('end',pv);else qPopOpen()}}}catch(e){}
  flash(nx?'GO':sg.n==='Cool Down'?'DONE SOON':sg.n==='Warm Up'?'WARM UP':'EASY',sg.n,dt(sg.s)+(sg.r&&nx?' · Rep '+sg.r+' of '+sg.of:''),nx,Math.max(0,sg.s-2));
  if(nx)say('Go. '+dt(sg.s)+', '+spokenLbl(sg.n));
  else if(cur.mind&&sg.t==='rest')say(dt(sg.s)+' easy. '+MIND[mindI++%MIND.length]);
@@ -1099,11 +1102,11 @@ function focusDraw(){if(!document.body.classList.contains('focus'))return;const 
  const n=X.of||(segs.find(x=>x.of)||{}).of||0;const cr=X.cr;
  S('fReps').innerHTML=n?Array.from({length:n},(_,k)=>{const done=k+1<cr||(k+1===cr&&!work);return '<i class="'+(done?'d':k+1===cr&&work?'c':'')+'"></i>'}).join(''):'';
  S('fTxt').textContent=n?((X.tot>1?'Set '+Math.max(1,X.cs)+' of '+X.tot+' · ':'')+(cr?(work?'Rep '+cr+' of '+n:(n-cr)+' rep'+(n-cr===1?'':'s')+' left'):n+' reps ahead')):(sg?sg.n:'');
- const U=qUnits();S('qA').placeholder=U[0];S('qB').placeholder=U[1];{const L=qLbl();S('qSave').textContent=/^Rep /.test(L)?'Log '+L:'Log'}}
+ const U=qUnits(),lng=segs&&segs[i]&&(segs[i].s>=45||(segs[i-1]&&segs[i-1].s>=45));S('qA').placeholder=(lng&&U[0]==='RPM'?'Approx ':'')+U[0];S('qB').placeholder=(lng&&U[1]==='Speed'?'Approx ':'')+U[1];if(qLinkOn())linkPair(S('qA'),S('qB'));else{S('qA').oninput=null;S('qB').oninput=null};{const L=qLbl();S('qSave').textContent=/^Rep /.test(L)?'Log '+L:'Log'}}
 function focusOn(){document.body.classList.add('focus');focusDraw()}
 function focusOff(){document.body.classList.remove('focus','running');try{knobDraw()}catch(e){}}
 function qPaint(){S('qChips').innerHTML=ql.map(x=>'<span>'+esc(x.p)+': '+[x.a!=null?x.a+' '+(x.ua==='Watts'?'W':x.ua==='Speed'?'':x.ua==='Top speed'?(units==='mi'?'mph':'km/h'):x.ua):null,x.b!=null?x.b+' '+(x.ub==='Speed'?((x.su||units)==='mi'?'mph':'km/h'):x.ub.toLowerCase()):null].filter(v=>v).join(' · ')+'</span>').join('');const c=S('qChips');c.scrollLeft=c.scrollWidth}
-S('qSave').onclick=()=>{const a=S('qA').value,b=S('qB').value;if(a===''&&b==='')return;const p=qLbl(),U=qUnits();ql=ql.filter(x=>x.p!==p);ql.push({p,a:a===''?null:+a,b:b===''?null:+b,ua:U[0],ub:U[1],su:units});S('qA').value='';S('qB').value='';S('qA').blur();S('qB').blur();qPaint();beep(1200,.05)};
+S('qSave').onclick=()=>{const a=S('qA').value,b=S('qB').value;if(a===''&&b==='')return;const p=qLbl(),U=qUnits();ql=ql.filter(x=>x.p!==p);ql.push({p,a:a===''?null:+a,b:b===''?null:+b,ua:U[0],ub:U[1],su:units,au:S('qA').dataset.au==='1'||S('qB').dataset.au==='1'?1:undefined});S('qA').value='';S('qB').value='';S('qA').dataset.au='';S('qB').dataset.au='';S('qA').classList.remove('auto');S('qB').classList.remove('auto');S('qA').blur();S('qB').blur();qPaint();beep(1200,.05)};
 S('fX').onclick=()=>{focusOff();setTimeout(()=>S('pause').scrollIntoView({block:'center'}),50)};
 function qFill(){const r=ql.filter(x=>/^Rep /.test(x.p));if(isSprint()&&r.length){const a=r.map(x=>x.a).filter(x=>x!=null);if(a.length&&S('f_tops').value==='')S('f_tops').value=Math.max(...a);const b=r.map(x=>x.b).filter(x=>x!=null);if(b.length&&S('f_rpmx').value==='')S('f_rpmx').value=Math.max(...b);return}const av=k=>{const v=r.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};const U=qUnits();
  if(r.length&&U[0]==='RPM'){const A=av('a'),B=av('b');if(A!=null&&S('f_rpm').value==='')S('f_rpm').value=A;const ax=Math.max(...r.map(x=>x.a).filter(x=>x!=null));if(isFinite(ax)&&S('f_rpmx').value==='')S('f_rpmx').value=ax;if(B!=null&&S('f_spd').value==='')S('f_spd').value=B;return}
@@ -1255,7 +1258,7 @@ let lastT=0;
 function tickFn(){const now=Date.now();let miss=Math.round((now-lastT)/1000)-1;lastT=now;
  while(miss>0&&tick){if(left>1){const k=Math.min(miss,left-1);left-=k;miss-=k;continue}if(i>=segs.length-1)break;i++;left=segs[i].s;miss--}
  if(tick)step()}
-function step(){left--;if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work'){if(voice&&cueBuf)say(String(left));else beep(660,.08)}
+function step(){left--;if(left===6&&segs[i+1]&&odoOn(segs[i+1])&&segs[i].s>12)try{odoAsk('start',segs[i+1])}catch(e){}if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work'){if(voice&&cueBuf)say(String(left));else beep(660,.08)}
  if(left<=0){i++;if(i>=segs.length){flashOff();say('Done. Punch in your numbers.');finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3);draw();cueStart();return}cueTick();draw()}
 function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}try{cueLoad()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;lastT=Date.now();tick=setInterval(tickFn,1000);try{track('start',cur.key)}catch(e){}beep(700,.15);wakeOn();try{cueLoad()}catch(e){}if(fresh)cueStart()}focusOn();document.body.classList.add('running');S('start').textContent='Start'}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();cueLoad()}catch(e){}return}run()};
@@ -1634,19 +1637,19 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19e';
+const APPV='2026-12-19g';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
 /* big after-rep log pop-up: easy to hit while out of breath */
-function qPopOpen(){const U=qUnits(),p=qLbl(),pv=segs[i-1],sprint=pv&&pv.s<=15,su=units==='mi'?'mph':'km/h';
- const lab=u=>u==='Top speed'?'Top speed ('+su+')':u==='Speed'?'Speed ('+su+')':u==='Watts'?'Watts':u==='HR'?'Heart rate':u;
+function qPopOpen(){qMode=null;S('qpSave').textContent='Save Rep';const U=qUnits(),p=qLbl(),pv=segs[i-1],sprint=pv&&pv.s<=15,su=units==='mi'?'mph':'km/h';
+ const apx=pv&&pv.s>=45&&(U[0]==='RPM'),lab=u=>u==='Top speed'?'Top speed ('+su+')':u==='Speed'?(apx?'Approx speed (':'Speed (')+su+')':u==='RPM'&&apx?'Approx RPM':u==='Watts'?'Watts':u==='HR'?'Heart rate':u;
  S('qpT').textContent=p+(pv&&pv.of?' of '+pv.of:'');
  S('qpRow').innerHTML=U.map((u,j)=>'<label class="qpF'+(j&&sprint?' small':'')+'"><span>'+lab(u)+(j&&sprint?' (optional)':'')+'</span><input id="qp'+j+'" type="number" inputmode="decimal""></label>').join('');
- S('qPop').hidden=false;document.body.classList.add('qpOn')}
+ if(qLinkOn())linkPair(S('qp0'),S('qp1'));S('qPop').hidden=false;document.body.classList.add('qpOn')}
 function qPopClose(){const q=S('qPop');if(q&&!q.hidden){q.hidden=true;document.body.classList.remove('qpOn')}}
-S('qpSave').onclick=()=>{const a=S('qp0')?S('qp0').value:'',b=S('qp1')?S('qp1').value:'';if(a===''&&b===''){qPopClose();return}S('qA').value=a;S('qB').value=b;S('qSave').onclick();qPopClose()};
-S('qpSkip').onclick=qPopClose;
+S('qpSave').onclick=()=>{if(qMode){odoSave();return}const a=S('qp0')?S('qp0').value:'',b=S('qp1')?S('qp1').value:'';if(a===''&&b===''){qPopClose();return}S('qA').value=a;S('qB').value=b;S('qA').dataset.au=(S('qp0')||{dataset:{}}).dataset.au||'';S('qB').dataset.au=(S('qp1')||{dataset:{}}).dataset.au||'';S('qSave').onclick();qPopClose()};
+S('qpSkip').onclick=()=>{qMode=null;qPopClose()};
 
 /* ===== Share card: branded stats for Strava and IG ===== */
 function shHero(e){const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null),su=hSpdU();
@@ -1759,6 +1762,36 @@ function aimText(){const t=aimText0(),sg=segs[i];if(!sg)return t;const s=sysOf(c
  if(s==='battery')return tx;const nx=t.replace(/^Easy\. /,'');return /^Bout done/.test(t)?t+' '+tx+'.':(nx!==t?tx+'. '+nx:tx+(t&&sg.n!=='Warm Up'&&sg.n!=='Cool Down'?'. '+t:''))}
 function easyLine(k,m){const s=sysOf(k);if(s==='battery'&&!isRecov())return '';const f=s==='battery'?.7:s==='power'?.65:.75,e=easyAim(m,f);
  return '<p class="eff" style="margin-top:6px">😮‍💨 <b>'+(s==='battery'?'Recovery pace':'Easy parts between reps')+'</b>: '+(e?'<b>'+e+'</b>, about '+Math.round(f*100)+'% of your Zone 2 '+(e.includes(' W')?'watts':'pace')+'. Warm up a touch higher, cool down lower.':'2 to 3 out of 10, legs just turning. Log a Zone 2 ride and this turns into a number.')+'</p>'}
+
+/* Approx cadence <-> speed (Rich, Dec 19): on longer reps you can't log exact numbers, so type one and the other fills in.
+   The ratio is learned from reps where you typed both; until then a rough Echo Bike / Bike Erg default is used. */
+function spdPerRpm(m){const P=[];ls.get('bpLog',[]).filter(e=>(e.m||'bike')===m).forEach(e=>(e.ql||[]).forEach(x=>{if(!x.au&&x.ua==='RPM'&&x.ub==='Speed'&&x.a>0&&x.b>0)P.push((x.su==='mi'?x.b*1.609344:x.b)/x.a)}));
+ ql.forEach(x=>{if(!x.au&&x.ua==='RPM'&&x.ub==='Speed'&&x.a>0&&x.b>0)P.push((x.su==='mi'?x.b*1.609344:x.b)/x.a)});
+ if(P.length){P.sort((a,b)=>a-b);return {k:P[Math.floor(P.length/2)],own:true}}return {k:m==='berg'?0.5:0.53,own:false}}
+function linkPair(ia,ib){if(!ia||!ib)return;const m=cur.mach||ls.get('bpMach','bike');ia.dataset.au='';ib.dataset.au='';
+ const conv=(from,to,toSpeed)=>{if(from.value===''){if(to.dataset.au==='1'){to.value='';to.dataset.au='';to.classList.remove('auto')}return}if(to.value!==''&&to.dataset.au!=='1')return;const K=spdPerRpm(m).k,v=+from.value;
+  let r=toSpeed?v*K:v/K;if(toSpeed&&units==='mi')r=r/1.609344;if(!toSpeed&&units==='mi')r=v*1.609344/K;to.value=toSpeed?Math.round(r*10)/10:Math.round(r);to.dataset.au='1';to.classList.add('auto')};
+ ia.oninput=()=>{ia.dataset.au='';ia.classList.remove('auto');conv(ia,ib,true)};ib.oninput=()=>{ib.dataset.au='';ib.classList.remove('auto');conv(ib,ia,false)}}
+function qLinkOn(){const U=qUnits();return U[0]==='RPM'&&U[1]==='Speed'}
+
+/* Screen readings (Rich, Dec 19): on longer reps, log the distance and calories on the machine screen right before and right after.
+   The app works out the rep's distance, calories, average speed and approx cadence. Voice + flash prompt 6 sec before each rep. */
+let qMode=null,odo={};
+const ODO_M=['bike','berg','row','ski'];
+function odoOn(nx){const m=cur.mach||ls.get('bpMach','bike');return !!nx&&nx.t==='work'&&nx.s>=45&&ODO_M.includes(m)&&sysOf(cur.key)!=='battery'&&!isSprint()}
+function odoDU(){const m=cur.mach||ls.get('bpMach','bike');return m==='bike'?(units==='mi'?'mi':'km'):'m'}
+function odoAsk(mode,sg){qMode=mode;const du=odoDU(),r=sg.r||'';S('qpT').textContent=(mode==='start'?'Rep '+r+' Starts Soon · Screen Now':'Rep '+r+' Done · Screen Now');
+ const pv=mode==='end'?odo[r]:null;S('qpRow').innerHTML=['Distance ('+du+')','Calories'].map((l,j)=>'<label class="qpF"><span>'+(mode==='start'?'':'End ')+l+'</span><input id="qp'+j+'" type="number" inputmode="decimal" step="any"'+(pv?' placeholder="'+(j?pv.c:pv.d)+'"':'')+'></label>').join('')+(mode==='start'?'<p class="note" style="margin:4px 0 0;width:100%">Type what the screen shows now. After the rep you type it again and we do the math.</p>':'');
+ S('qpSave').textContent=mode==='start'?'Save, Then Go':'Save Rep';const q=S('qPop');q.hidden=false;document.body.classList.add('qpOn');q.classList.remove('flash');void q.offsetWidth;q.classList.add('flash');if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(x){}
+ try{if(voice&&cueBuf)say('log distance and calories')}catch(x){}setTimeout(()=>{const a=S('qp0');if(a)a.focus()},50)}
+function odoSave(){const d=S('qp0').value,c=S('qp1').value,sg=qMode==='start'?segs[i+1]&&segs[i+1].t==='work'?segs[i+1]:segs[i]:segs[i-1];if(!sg){qPopClose();return}const r=sg.r;
+ if(qMode==='start'){if(d!==''||c!=='')odo[r]={d:d===''?null:+d,c:c===''?null:+c};qMode=null;qPopClose();return}
+ const st=odo[r]||{},dd=d!==''&&st.d!=null?Math.round((+d-st.d)*1000)/1000:null,dc=c!==''&&st.c!=null?Math.round(+c-st.c):null,m=cur.mach||ls.get('bpMach','bike'),du=odoDU();
+ let sp=null;if(dd!=null&&dd>0){const km=du==='m'?dd/1000:du==='mi'?dd*1.609344:dd;const kmh=km/(sg.s/3600);sp=Math.round((units==='mi'?kmh/1.609344:kmh)*10)/10}
+ let rpm=null;if(sp!=null&&(m==='bike'||m==='berg')){const kmh=units==='mi'?sp*1.609344:sp;rpm=Math.round(kmh/spdPerRpm(m).k)}
+ const p='Rep '+r;ql=ql.filter(x=>x.p!==p);ql.push({p,a:rpm,b:sp,ua:'RPM',ub:'Speed',su:units,au:1,dist:dd,du,cal:dc});qPaint();beep(1200,.05);
+ S('qpRow').innerHTML='<p style="margin:0;font-weight:800;font-size:18px">'+p+': '+[dd!=null?dd+' '+du:null,dc!=null?dc+' cal':null,sp!=null?sp+(units==='mi'?' mph':' km/h')+' avg':null,rpm!=null?'about '+rpm+' RPM':null].filter(Boolean).join(' · ')+'</p>';
+ qMode=null;delete odo[r];setTimeout(qPopClose,2200)}
 
 }
 </script>
