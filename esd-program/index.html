@@ -1603,10 +1603,10 @@ function hReps(e){return hSecs(e).concat((e.ql||[]).map(x=>{const v=[x.a!=null?x
 function stTitle(e){const S0=SYS[sysOf(e.k)],ic=S0?S0.ic+' ':'',rp=(e.ql||[]).filter(x=>/^Rep /.test(x.p)).length,mins=e.time!=null?Math.round(e.time/60):null;let t;
  if(e.cu&&e.nm)t=e.nm;else if(e.k==='tue')t=(mins?mins+' Min ':'')+'Long Ride';else if(e.k==='fri')t=(mins?mins+' Min ':'')+'Recovery Ride';else if(e.k==='satf')t=(rp?rp+' Rep ':'')+'Long Intervals';else if(e.k==='sat')t=(e.reps!=null?e.reps+' ':'')+'Short Bursts';else t=hName(e);
  return ic+t.replace(/\b([a-z])(?=[a-z])/g,c=>c.toUpperCase())+' | EMPWR ESD'}
-function stDesc(e){const S0=SYS[sysOf(e.k)],L=[],nm=hName(e);L.push((S0?S0.ic+' ':'')+nm.replace(/\b([a-z])(?=[a-z])/g,c=>c.toUpperCase()));if(S0)L.push(S0.nm+' bout: '+S0.how+'.');L.push('');
+function stDesc(e){const S0=SYS[sysOf(e.k)],L=[],nm=hName(e);L.push((S0?S0.ic+' ':'')+nm.replace(/\b([a-z])(?=[a-z])/g,c=>c.toUpperCase()));if(S0)L.push(S0.nm+' bout: '+S0.how+'.');const PL=partsLines(e);if(PL.length){L.push('');PL.forEach(x=>L.push(x))}L.push('');
  const ln=(ic,a)=>{a=a.filter(Boolean);if(a.length)L.push(ic+' '+a.join(' · '))};
  ln('⏱',[e.time!=null?mss(e.time)+' min':null]);ln('📏',[hDist(e),e.spd!=null?hSpd(e.spd)+' '+hSpdU()+' avg':null,e.tops!=null?hSpd(e.tops)+' '+hSpdU()+' top':null]);
- ln('⚡',[e.avgw!=null?e.avgw+' W avg':null,e.maxw!=null?e.maxw+' W max':null]);ln('🔄',[e.rpm!=null?e.rpm+' '+hCad(e)+' avg':null,e.rpmx!=null?e.rpmx+' max':null]);
+ ln('⚡',[e.avgw!=null?e.avgw+' W avg':null,e.maxw!=null?e.maxw+' W max':null]);ln('🔄',[e.rpm!=null?(e.parts?'~':'')+e.rpm+' '+hCad(e)+' avg':null,e.rpmx!=null?e.rpmx+' max':null]);
  ln('❤️',[e.hr!=null?e.hr+' bpm avg':null,e.hrmax!=null?e.hrmax+' max':null]);ln('🔥',[e.cal!=null?e.cal+' cal':null]);
  const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p));if(R.length){L.push('');L.push('Reps');R.forEach(x=>{const v=[x.dist!=null?x.dist+' '+(x.du||''):null,x.cal!=null?x.cal+' cal':null,x.b!=null?x.b+' '+hUnit(x,'b'):null,x.a!=null?(x.au?'~':'')+x.a+' '+hUnit(x,'a'):null,x.hrPost!=null?'HR '+(x.hrPre!=null?x.hrPre+'→':'')+x.hrPost:null,x.hrDrop!=null?'↓'+x.hrDrop+' in rest':null].filter(Boolean);if(v.length)L.push(x.p+': '+v.join(' · '))})}
  const f=[e.rpe!=null?'Effort '+e.rpe+'/10':null,e.rit!=null?e.rit+(e.ritU==='min'?' min':' reps')+' left in the tank':null].filter(Boolean);if(f.length){L.push('');L.push(f.join(' · '))}
@@ -1622,7 +1622,7 @@ function hCard(e,k){const ic=SYS[sysOf(e.k)]?SYS[sysOf(e.k)].ic:'',d=new Date(e.
  +(R.length?'<p class="hbH">Parts</p><ul class="hbR">'+R.map(r=>'<li><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></li>').join('')+'</ul>':'')
  +(meta.length?'<p class="hbH">How It Felt</p><p class="hbP">'+esc(meta.join(' · '))+'</p>':'')
  +(e.note?'<p class="hbH">Notes</p><p class="hbP"><i>'+esc(e.note)+'</i></p>':'')
- +'<div class="stv"><p class="hbH">Strava Post</p><p class="stvT">'+esc(stTitle(e))+'</p><pre class="stvD">'+esc(stDesc(e))+'</pre><div class="stvB"><button type="button" data-st="t" data-k="'+k+'">Copy Title</button><button type="button" data-st="d" data-k="'+k+'">Copy Description</button><button type="button" data-st="i" data-k="'+k+'">Share Card</button><button type="button" data-ed="'+k+'">✏️ Change Workout</button><a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener">Open Strava</a></div><p class="note stvMsg" id="stvMsg'+k+'"></p></div>'
+ +(e.parts?'<div class="hbParts"><p class="hbH">The Workout</p>'+partsLines(e).map(x=>'<p style="margin:2px 0">'+esc(x)+'</p>').join('')+'</div>':'')+'<div class="stv"><p class="hbH">Strava Post</p><p class="stvT">'+esc(stTitle(e))+'</p><pre class="stvD">'+esc(stDesc(e))+'</pre><div class="stvB"><button type="button" data-st="t" data-k="'+k+'">Copy Title</button><button type="button" data-st="d" data-k="'+k+'">Copy Description</button><button type="button" data-st="i" data-k="'+k+'">Share Card</button><button type="button" data-ed="'+k+'">✏️ Edit Bout</button><a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener">Open Strava</a></div><p class="note stvMsg" id="stvMsg'+k+'"></p></div>'
  +'<p class="hbH">Edit Date And Time</p><div class="hbDt"><input type="date" data-edd="'+k+'" value="'+esc(e.d)+'" max="'+dKey(new Date())+'"><input type="time" data-edt="'+k+'" value="'+esc(e.tm||'')+'"><button type="button" data-ed="'+k+'">Save</button></div>'
  +'<button type="button" class="hbDel" data-x="'+k+'">Delete Bout</button></details></li>'}
 async function stCopy(txt,k,lbl){try{await navigator.clipboard.writeText(txt);S('stvMsg'+k).textContent='✓ '+lbl+' copied. Paste it into your Strava activity.'}catch(x){S('stvMsg'+k).textContent='Copy blocked. Press and hold the text above to copy.'}}
@@ -1661,7 +1661,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19m';
+const APPV='2026-12-19n';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1888,9 +1888,37 @@ function wkPickRead(id,m){const v=S(id+'_k').value;if(v.startsWith('p:'))return 
  if(v.startsWith('L:')){const o=swapSession(v.slice(2),m);return {k:o.key,nm:o.name+(o.sub?' · '+o.sub:''),cu:null}}
  const sb=S(id+'_cs').querySelector('.on'),sy=sb?sb.dataset.s:'fire',nm=(S(id+'_cn').value||'').trim()||'Custom bout';return {k:({battery:'tue',fire:'satf',power:'sat'})[sy],nm,cu:1}}
 function editWk(k){const log=ls.get('bpLog',[]),e=log[k];if(!e)return;const s=S('pastSheet');
- S('pastBody').innerHTML='<h2 style="margin:0 0 4px">Change Workout</h2><p class="note" style="margin:0 0 12px">'+esc(hName(e))+' on '+new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'. Your numbers stay the same.</p><div class="pg">'+wkPickHTML('ew')+'</div><button class="go" id="ew_save" type="button" style="width:100%;margin-top:12px">Save</button><button id="ew_x" type="button" style="width:100%;margin-top:8px">Cancel</button>';
- wkPickWire('ew');s.hidden=false;S('ew_x').onclick=()=>s.hidden=true;
- S('ew_save').onclick=()=>{const t=wkPickRead('ew',e.m||'bike'),L=ls.get('bpLog',[]),x=L[k];if(!x)return;x.k=t.k;x.nm=t.nm;x.cu=t.cu;x.edited=Date.now();ls.set('bpLog',L);s.hidden=true;render();}}
+ S('pastBody').innerHTML='<h2 style="margin:0 0 4px">Edit Bout</h2><p class="note" style="margin:0 0 12px">'+esc(hName(e))+' on '+new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'. Your logged numbers stay the same.</p><div class="pg">'+wkPickHTML('ew')+'</div>'+partsHTML(e)+'<button class="go" id="ew_save" type="button" style="width:100%;margin-top:12px">Save</button><button id="ew_x" type="button" style="width:100%;margin-top:8px">Cancel</button>';
+ wkPickWire('ew');wkPickSet('ew',e);const prd=partsWire();s.hidden=false;S('ew_x').onclick=()=>s.hidden=true;
+ S('ew_save').onclick=()=>{const t=wkPickRead('ew',e.m||'bike'),L=ls.get('bpLog',[]),x=L[k];if(!x)return;x.k=t.k;x.nm=t.nm;x.cu=t.cu;x.edited=Date.now();const pp=prd(),tt=partsTot(pp);if(tt){x.parts=pp;x.time=Math.round(tt*100)/100;const segs2=[[pp.wu.m,pp.wu.r],[(pp.rep.n||0)*(pp.rep.on||0),pp.rep.rw],[Math.max(0,(pp.rep.n||0)-1)*(pp.rep.off||0),pp.rep.re],[pp.cd.m,pp.cd.r]].filter(a=>a[0]&&a[1]);const sm=segs2.reduce((a,b)=>a+b[0],0);if(sm)x.rpm=Math.round(segs2.reduce((a,b)=>a+b[0]*b[1],0)/sm)}ls.set('bpLog',L);s.hidden=true;render();}}
+
+/* Bout parts (Rich, Dec 19): warm up, main set, easy between, cool down, with rough cadence for each. Shows in History and Strava. */
+function partsGuess(e){const p=JSON.parse(JSON.stringify(e.parts||{}));p.wu=p.wu||{};p.rep=p.rep||{};p.cd=p.cd||{};
+ if(p.rep.n==null){const mm=String(e.nm||'').match(/(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*min[^\d]*(\d+(?:\.\d+)?)\s*min/i);
+  if(mm){p.rep.n=+mm[1];p.rep.on=+mm[2];p.rep.off=+mm[3]}else{try{let sg=null;const j=String(e.k).match(/^rs_(.+)_([a-z]+)$/);if(j)sg=swapSession(j[1],j[2]).segs;else if(['tue','fri','sat','satf'].includes(e.k)){const w=e.w?wIdx(e.w-1):wkIdx,S2=sessions(w);sg=(e.k==='satf'?S2.sat:e.k==='sat'?(S2.bur||S2.sat):S2[e.k]).segs}
+   if(sg){if(typeof sg==='function')sg=sg();const W=sg.filter(x=>x.t==='work'),R=sg.filter(x=>x.t==='rest'),U=sg.find(x=>x.n==='Warm Up'),C=sg.find(x=>x.n==='Cool Down');
+    if(W.length){p.rep.n=W.length;p.rep.on=Math.round(W[0].s/6)/10;p.rep.off=R.length?Math.round(R[0].s/6)/10:0}if(U&&p.wu.m==null)p.wu.m=Math.round(U.s/60);if(C&&p.cd.m==null)p.cd.m=Math.round(C.s/60)}}catch(x){}}}
+ if(p.rep.rw==null){const Q=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null&&x.ua==='RPM');if(Q.length)p.rep.rw=Math.round(Q.reduce((a,x)=>a+x.a,0)/Q.length);else if(e.rpm!=null&&sysOf(e.k)!=='battery')p.rep.rw=e.rpm}
+ return p}
+function partsTot(p){const n=+p.rep.n||0;return (+p.wu.m||0)+n*(+p.rep.on||0)+Math.max(0,n-1)*(+p.rep.off||0)+(+p.cd.m||0)}
+function partsLines(e){const p=e.parts;if(!p)return [];const L=[],r=v=>v!=null&&v!==''?' @ ~'+v+' RPM':'';
+ if(p.wu&&+p.wu.m)L.push('Warm up: '+p.wu.m+' min steady'+r(p.wu.r));
+ if(p.rep&&+p.rep.n)L.push('Main: '+p.rep.n+' x '+p.rep.on+' min on'+r(p.rep.rw)+(+p.rep.off?' / '+p.rep.off+' min easy'+r(p.rep.re):''));
+ if(p.cd&&+p.cd.m)L.push('Cool down: '+p.cd.m+' min steady'+r(p.cd.r));
+ const t=partsTot({wu:p.wu||{},rep:p.rep||{},cd:p.cd||{}});if(t)L.push('Total: '+Math.round(t*10)/10+' min');return L}
+function partsHTML(e){const p=partsGuess(e),R=rangeOf('battery',e.m||'bike'),zc=R&&R.cad?R.cad:'',f=(id,v,ph,lab)=>'<div><label for="pt_'+id+'">'+lab+'</label><input id="pt_'+id+'" type="number" inputmode="decimal" step="any" value="'+(v==null?'':v)+'" placeholder="'+(ph||'')+'"></div>';
+ return '<p class="eyebrow" style="margin:16px 0 4px">What You Did</p><p class="note" style="margin:0 0 8px">Rough numbers are fine. This becomes your History and Strava write-up.</p>'
+ +'<div class="pg"><p class="hbH" style="grid-column:1/-1;margin:4px 0 0">🔋 Warm Up</p>'+f('wum',p.wu.m,'10','Minutes')+f('wur',p.wu.r,zc,'Cadence (RPM)')
+ +'<p class="hbH" style="grid-column:1/-1;margin:8px 0 0">🔥 Main Set</p>'+f('n',p.rep.n,'5','Reps')+f('on',p.rep.on,'3','Minutes on')+f('off',p.rep.off,'2','Minutes easy')+f('rw',p.rep.rw,'','Cadence on reps')+f('re',p.rep.re,zc?Math.round(zc*.9):'','Cadence when easy')
+ +'<p class="hbH" style="grid-column:1/-1;margin:8px 0 0">🧊 Cool Down</p>'+f('cdm',p.cd.m,'','Minutes')+f('cdr',p.cd.r,zc,'Cadence (RPM)')
+ +'<div style="grid-column:1/-1"><label for="pt_tot">Round up the total to (minutes)</label><input id="pt_tot" type="number" inputmode="decimal" placeholder="e.g. 60"><p class="note" id="pt_sum" style="margin:6px 0 0"></p></div></div>'}
+function partsWire(){const g=id=>{const v=S('pt_'+id).value;return v===''?null:+v},rd=()=>({wu:{m:g('wum'),r:g('wur')},rep:{n:g('n'),on:g('on'),off:g('off'),rw:g('rw'),re:g('re')},cd:{m:g('cdm'),r:g('cdr')}});
+ const paint=()=>{const p=rd(),t=partsTot(p);S('pt_sum').textContent=t?'Adds up to '+Math.round(t*10)/10+' min.':''};
+ S('pt_tot').oninput=()=>{const T=g('tot');if(T==null)return paint();const p=rd();p.cd.m=null;const rest=partsTot(p),c=Math.round((T-rest)*10)/10;S('pt_cdm').value=c>0?c:'';paint()};
+ ['wum','n','on','off','cdm'].forEach(id=>S('pt_'+id).addEventListener('input',paint));paint();return rd}
+
+function wkPickSet(id,e){const sel=S(id+'_k');let v=e.cu?'cu':['tue','fri','sat','satf'].includes(e.k)?'p:'+e.k:null;if(!v){const j=String(e.k).match(/^rs_(.+)_([a-z]+)$/);if(j)v='L:'+j[1]}
+ if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;if(sel.value==='cu'){S(id+'_cn').value=e.nm||'';const sy=sysOf(e.k);S(id+'_cs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===sy))}sel.onchange()}
 
 }
 </script>
