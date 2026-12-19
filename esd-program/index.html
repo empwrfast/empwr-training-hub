@@ -525,6 +525,13 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 .shPh{display:flex;gap:8px;margin-top:10px}.shPhB{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .shPhC{margin-top:8px}.shPhC label{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;margin:6px 0}.shPhC input[type=range]{flex:1}
 #shPrev.ph{touch-action:none}
+.cpSheet{position:fixed;inset:0;z-index:300;background:rgba(10,12,16,.72);display:flex;align-items:flex-start;justify-content:center;padding:10vh 16px 16px}
+.cpBox{width:100%;max-width:440px;background:var(--bg);color:var(--ink);border-radius:20px;padding:20px;border:2px solid #E0483B}.cpE{margin:0;font-weight:800;letter-spacing:.08em;color:#E0483B;font-size:13px;text-transform:uppercase}
+.cpBox h3{margin:4px 0 6px;font-size:26px}.cpS{margin:0 0 12px;font-size:14px;opacity:.75}.cpF{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}.cpF label{font-size:12px;font-weight:800}
+.cpF input{width:100%;font-size:22px;padding:10px;margin-top:4px}.cpB{display:flex;gap:10px;margin-top:14px}.cpB .go{flex:2}.cpSkip{flex:1;border:1px solid var(--line);background:transparent;color:inherit;border-radius:12px;font:inherit;font-weight:700}
+.drBan{display:flex;flex-direction:column;gap:4px;background:rgba(224,72,59,.12);border:1px solid #E0483B;border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px}.drBan b{font-size:16px}.drBan .drBtns{display:flex;gap:8px;margin-top:6px}.drBan button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:700}.drBan button.go{background:#E0483B;color:#fff;border-color:#E0483B}
+.secT{font-weight:800;font-size:14px;margin:6px 0 4px}.secRow{display:grid;grid-template-columns:92px repeat(auto-fit,minmax(70px,1fr));gap:8px;align-items:end;margin-bottom:6px}.secRow b{font-size:13px;padding-bottom:10px}.secRow label{font-size:11px;font-weight:700}.secRow input{width:100%}
+.linkBtn{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;font-weight:700;padding:0;min-height:0;width:auto}
 .shImg.clear{background:repeating-conic-gradient(#cfd3d8 0 25%,#9aa0a8 0 50%) 0 0/40px 40px}
 </style>
 </head>
@@ -599,11 +606,11 @@ input.auto{color:#9aa0a8!important;font-style:italic}
   <div class="testEnd" id="testEnd" hidden><label for="testPeak" style="color:#fff">Your best max watts today</label><div class="peak"><input id="testPeak" type="number" inputmode="numeric" placeholder="e.g. 900"><button class="go" id="testSave">Save Peak</button></div><button id="testExit" style="margin-top:10px;width:100%">Exit Test</button></div>
   <p class="wake" id="wake"></p>
   <div class="vrow"><button class="vbtn" id="voice">Voice Cues: On</button><button class="vbtn" id="vTest" type="button">Test Over Music</button><select id="vPick" aria-label="Coach voice" hidden></select></div><p class="note" id="vStat" style="margin:6px 0 0"></p>
-  <div class="flash" id="flash" hidden><div class="fN" id="fN"></div><div class="fL" id="fL"></div><div class="fS" id="fS"></div></div>
+  <div class="cpSheet" id="cpSheet" hidden><div class="cpBox"><p class="cpE">📟 Read Your Screen</p><h3 id="cpT">End Of Warm-Up</h3><p class="cpS">Type the totals the machine shows right now, before they change. Keep going while you type.</p><div class="cpF" id="cpF"></div><div class="cpB"><button type="button" class="go" id="cpOk">Save Split</button><button type="button" class="cpSkip" id="cpSkip">Skip For Now</button></div></div></div><div class="flash" id="flash" hidden><div class="fN" id="fN"></div><div class="fL" id="fL"></div><div class="fS" id="fS"></div></div>
 </section>
 
 <section class="card" id="logCard" data-tab="train">
-  <button class="logOpen" id="logOpen" type="button"><span><b>Log This Bout</b><small>Copy the numbers off the screen when you finish</small></span><span class="chev">+</span></button>
+  <div id="drBan" class="drBan" hidden></div><div id="lvBan" class="drBan" hidden><b>Log It Before You Leave The Machine</b><span>The screen still shows your totals. Type them in now, then Save.</span></div><button class="logOpen" id="logOpen" type="button"><span><b>Log This Bout</b><small>Copy the numbers off the screen when you finish</small></span><span class="chev">+</span></button>
   <div id="logBody" hidden>
   <p class="note" style="margin-top:12px">Leave blank anything the screen doesn't show. Miles get saved as km so the chart stays apples to apples.</p>
   <div id="snapWrap" hidden>
@@ -630,14 +637,14 @@ input.auto{color:#9aa0a8!important;font-style:italic}
     <details class="how hrWhere hrOnly" style="grid-column:1/-1;margin-top:0"><summary>Where do I find my heart rate?</summary><ul><li><b>Apple Watch:</b> end the workout on the watch. On your iPhone open Fitness, tap the workout, then Heart Rate. Average is listed there. For the end number, drag your finger to the far right of the graph.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> open the activity in its app. Average heart rate is on the summary. For the end number, check the last point on the graph.</li><li><b>Chest strap on the machine:</b> read both off the machine screen before it resets.</li><li><b>No wearable:</b> leave these blank. That's fine.</li></ul></details>
     <div id="repwWrap"><label for="f_repw" id="l_repw">Watts on the hard reps (about)</label><input id="f_repw" type="number" inputmode="numeric"></div>
     <div id="repspWrap"><label for="f_repsp" id="l_repsp">Speed on the hard reps (about)</label><input id="f_repsp" type="number" inputmode="decimal"></div>
-    <div id="partsWrap" style="grid-column:1/-1;display:none"></div>
+    <div id="secWrap" style="grid-column:1/-1" hidden></div><div id="partsWrap" style="grid-column:1/-1;display:none"></div>
     <div id="repsWrap" style="grid-column:1/-1"><label for="f_reps" id="l_reps">Hard reps that hit target</label><input id="f_reps" type="number" inputmode="numeric"><p class="note" id="repsHint" style="margin:4px 0 0"></p></div>
   </div>
   <label id="l_rit">Left in the tank</label><div class="ritRow" id="ritRow"></div><input type="hidden" id="f_rit" value="">
   <label for="f_rpe">How hard was the whole bout? (1 to 10)</label><select id="f_rpe"></select><p class="note" id="rpeHint" style="margin:4px 0 8px"></p>
   <div class="painOnly"><label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select></div>
   <label for="f_note">Notes</label><textarea id="f_note" placeholder="Anything worth remembering. Seat height, how it felt, what you changed."></textarea>
-  <button class="go" id="save" style="width:100%;margin-top:14px">Save Bout</button>
+  <p class="note" id="needNums" style="color:var(--red);font-weight:700" hidden>Add your total distance or calories first. <button type="button" id="noNums" class="linkBtn">I Don't Have It, Save Anyway</button></p><button class="go" id="save" style="width:100%;margin-top:14px">Save Bout</button>
   </div>
   <p class="note" id="saved"></p>
 </section>
@@ -1095,7 +1102,7 @@ function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(tick&&document.visibilityState==='visible'){wakeOn();tickFn()}});
 let skipped=0,started=false,rd={p:null,en:null};
 function withHour(a){a=a.slice();if(!ls.get('bpHour',false))return a;const tot=a.reduce((x,y)=>x+y.s,0);if(tot>=3300)return a;const add={n:'Steady 4/10',s:3600-tot,t:'easy'};if(a.length&&a[a.length-1].n==='Cool Down')a.splice(a.length-1,0,add);else a.push(add);return a}
-function load(){clearInterval(tick);tick=null;try{document.body.classList.remove('armed');setTimeout(()=>{try{renderToday()}catch(e){}},0);focusOff();ql=[];qPaint();S('start').textContent='Start'}catch(e){}flashOff();try{speechSynthesis.cancel()}catch(e){}wakeOff();started=false;skipped=0;segs=withHour(cur.segs);i=0;left=segs[0].s;draw();S('repsWrap').style.display=(cur.key==='sat'||isSprint())?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI();partsUI()}
+function load(){clearInterval(tick);tick=null;try{document.body.classList.remove('armed');setTimeout(()=>{try{renderToday()}catch(e){}},0);focusOff();ql=[];qPaint();S('start').textContent='Start'}catch(e){}flashOff();try{speechSynthesis.cancel()}catch(e){}wakeOff();started=false;skipped=0;segs=withHour(cur.segs);i=0;left=segs[0].s;try{cpReset()}catch(e){}draw();S('repsWrap').style.display=(cur.key==='sat'||isSprint())?'':'none';if(cur.key==='sat'){const n=segs.filter(x=>x.t==='work').length,tg=tgtW();S('l_reps').textContent='Hard reps that hit target (out of '+n+')';S('repsHint').textContent=tg?'Count the hard reps where your max watts reached '+tg+' W or more.':'Count the hard reps you did at a true 7 out of 10 effort. Once you save a peak watts number, this becomes reps at your target watts.'}S('ready').hidden=true;S('ctrls').hidden=false;fillLast();machUI();partsUI()}
 
 /* focus mode: full screen while riding, sets and reps as dots, quick log per rep */
 let ql=[];
@@ -1256,17 +1263,17 @@ function calWire(){const cal=S('plan');cal.onclick=e=>{const n=e.target.closest(
   const b=e.target.closest('.scD');if(!b)return;calSel=b.dataset.d;cal.querySelectorAll('.scD').forEach(x=>x.classList.toggle('sel',x===b));calDetail(calSel)};
  if(!calSel){const T=dKey(new Date(t0));let id=T;for(let i=0;i<8;i++){const d=new Date(new Date(T+'T12:00').getTime()+i*DAY);if(planOn(d)){id=dKey(d);break}}calSel=id;const b=cal.querySelector('[data-d="'+id+'"]');if(b)b.classList.add('sel')}
  calDetail(calSel)}
-function finish(){try{track('finish',cur.key)}catch(e){}document.body.classList.remove('armed');clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();focusOff();qFill();
+function finish(){try{cpFinish()}catch(e){}try{track('finish',cur.key)}catch(e){}document.body.classList.remove('armed');clearInterval(tick);tick=null;wakeOff();beep(880,.6);draw();focusOff();qFill();
  if(S('f_time').value==='')S('f_time').value=mss((segs.reduce((a,b)=>a+b.s,0)-skipped)/60);
  setTimeout(()=>{logOpen(true);S('logCard').scrollIntoView({behavior:'smooth',block:'start'})},700)}
 /* clock based: if the phone sleeps or you swipe away, the timer catches up when you come back */
 let lastT=0;
 function tickFn(){const now=Date.now();let miss=Math.round((now-lastT)/1000)-1;lastT=now;
  while(miss>0&&tick){if(left>1){const k=Math.min(miss,left-1);left-=k;miss-=k;continue}if(i>=segs.length-1)break;i++;left=segs[i].s;miss--}
- if(tick)step()}
+ if(tick){step();try{cpWatch()}catch(e){}}}
 function step(){left--;if(segs[i+1]&&odoOn(segs[i+1])&&segs[i].s>12&&left===Math.min(15,Math.max(6,Math.floor(segs[i].s/2))))try{odoAsk('start',segs[i+1])}catch(e){}if(left<=3&&left>0&&segs[i+1]&&segs[i+1].t==='work'){if(voice&&cueBuf)say(String(left));else beep(660,.08)}
- if(left<=0){i++;if(i>=segs.length){flashOff();say('Done. Punch in your numbers.');finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3);draw();cueStart();return}cueTick();draw()}
-function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}try{cueLoad()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;lastT=Date.now();tick=setInterval(tickFn,1000);try{track('start',cur.key)}catch(e){}beep(700,.15);wakeOn();try{cueLoad()}catch(e){}if(fresh)cueStart()}focusOn();document.body.classList.add('running');S('start').textContent='Start'}
+ if(left<=0){i++;if(i>=segs.length){flashOff();say('Done. Punch in your numbers.');finish();return}left=segs[i].s;beep(segs[i].t==='work'?1000:500,.3);draw();cueStart();try{cpWatch()}catch(e){}return}cueTick();draw()}
+function run(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume&&ctx.resume()}catch(e){}try{cueLoad()}catch(e){}if(i>=segs.length)load();started=true;S('ready').hidden=true;S('ctrls').hidden=false;if(!tick){const fresh=segs[i]&&left===segs[i].s;try{if(fresh&&i===0)drStart()}catch(e){}lastT=Date.now();tick=setInterval(tickFn,1000);try{track('start',cur.key)}catch(e){}beep(700,.15);wakeOn();try{cueLoad()}catch(e){}if(fresh)cueStart()}focusOn();document.body.classList.add('running');S('start').textContent='Start'}
 S('start').onclick=()=>{if(!started&&!tick){S('ready').hidden=false;S('ctrls').hidden=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();cueLoad()}catch(e){}return}run()};
 /* skip warm up: 5 sec countdown, then straight into rep 1 */
 S('skipWu').onclick=()=>{if(segs[i]&&left>5&&i<segs.length-1){skipped+=left-5;left=5;draw();if(!tick)run()}};
@@ -1317,8 +1324,8 @@ S('snapIn').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.t
   snapSay(n?'Got '+n+' number'+(n>1?'s':'')+' (outlined in red). Check them against the screen, fix anything off, then save.'+(d.confidence==='low'?' Hard to read, check closely.':''):'Couldn\'t read any numbers. Try again closer, straight on, no glare.',!n);
  }catch(e){snapSay('Couldn\'t read it. Try again, or type the numbers in.',true)}
  S('snapBtn').disabled=false};
-S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||ls.get('bpMach','bike'),du:cur.du||duOf(cur.mach||ls.get('bpMach','bike'))||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null,rpe:S('f_rpe').value===''?null:+S('f_rpe').value,rit:S('f_rit').value===''?null:+S('f_rit').value,ritU:sysOf(cur.key)==='battery'?'min':'reps'};S('f_rit').value='';
- F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:f==='time'?tParse(v):+v});if(units==='mi'&&!e.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10;if(e.repsp!=null)e.repsp=Math.round(e.repsp*1.609344*10)/10;if(e.tops!=null)e.tops=Math.round(e.tops*1.609344*10)/10}if(cur.parts){const pw={};S('partsWrap').querySelectorAll('input').forEach(x=>{if(x.value!=='')pw[x.dataset.p]=+x.value});if(Object.keys(pw).length){e.pw=pw;if(e.avgw==null){const a=Object.values(pw);e.avgw=Math.round(a.reduce((x,y)=>x+y,0)/a.length)}}}{const mm=cur.mach||ls.get('bpMach','bike');if(/^rs_jj_mas6_/.test(e.k)&&e.avgw!=null&&!SPDT.has(mm)){const P=ls.get('bpMAP',{})||{};P[mm]=e.avgw;ls.set('bpMAP',P)}if(/^rs_jj_mas6_/.test(e.k)&&e.dist!=null&&SPDT.has(mm)){const M=ls.get('bpMAS',{})||{};M[mm]=Math.round(e.dist/0.1*10)/10;ls.set('bpMAS',M)}if(/^rs_jj_spr6_/.test(e.k)&&e.repsp!=null){const T=ls.get('bpTop',{})||{};T[mm]=e.repsp;ls.set('bpTop',T)}}if(ql.length)e.ql=ql.slice();ql=[];qPaint();log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent=owner?'Saved. Tomorrow morning, add your morning pain in History.':'Saved. Your ranges and checkpoints just updated.';render();renderToday();fillLast();try{ritPaint()}catch(e){}partsUI();logOpen(false);try{renderRing();track('save',e.k);openDone(ls.get('bpLog',[])[0])}catch(x){console.error(x)}};
+S('save').onclick=()=>{const log=ls.get('bpLog',[]);const e={d:t0.toISOString().slice(0,10),k:cur.key,nm:cur.mach?cur.name:undefined,m:cur.mach||ls.get('bpMach','bike'),du:cur.du||duOf(cur.mach||ls.get('bpMach','bike'))||undefined,w:wkIdx+1,p:owner?+S('f_pain').value:null,am:null,rp:rd.p,en:rd.en,note:S('f_note').value.trim()||null,rpe:S('f_rpe').value===''?null:+S('f_rpe').value,rit:S('f_rit').value===''?null:+S('f_rit').value,ritU:sysOf(cur.key)==='battery'?'min':'reps'};S('f_rit').value='';if(drO){e.d=drO.d;e.k=drO.k;e.m=drO.m;if(drO.nm)e.nm=drO.nm}
+ F.forEach(f=>{const v=S('f_'+f).value;e[f]=v===''?null:f==='time'?tParse(v):+v});if(units==='mi'&&!e.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10;if(e.repsp!=null)e.repsp=Math.round(e.repsp*1.609344*10)/10;if(e.tops!=null)e.tops=Math.round(e.tops*1.609344*10)/10}if(cur.parts){const pw={};S('partsWrap').querySelectorAll('input').forEach(x=>{if(x.value!=='')pw[x.dataset.p]=+x.value});if(Object.keys(pw).length){e.pw=pw;if(e.avgw==null){const a=Object.values(pw);e.avgw=Math.round(a.reduce((x,y)=>x+y,0)/a.length)}}}{const mm=cur.mach||ls.get('bpMach','bike');if(/^rs_jj_mas6_/.test(e.k)&&e.avgw!=null&&!SPDT.has(mm)){const P=ls.get('bpMAP',{})||{};P[mm]=e.avgw;ls.set('bpMAP',P)}if(/^rs_jj_mas6_/.test(e.k)&&e.dist!=null&&SPDT.has(mm)){const M=ls.get('bpMAS',{})||{};M[mm]=Math.round(e.dist/0.1*10)/10;ls.set('bpMAS',M)}if(/^rs_jj_spr6_/.test(e.k)&&e.repsp!=null){const T=ls.get('bpTop',{})||{};T[mm]=e.repsp;ls.set('bpTop',T)}}if(ql.length)e.ql=ql.slice();try{const sc=cpBuild(e);if(sc)e.secs=sc}catch(x){}try{drClear()}catch(x){}ql=[];qPaint();log.unshift(e);ls.set('bpLog',log);F.forEach(f=>{S('f_'+f).value='';S('f_'+f).classList.remove('snapped')});S('f_note').value='';S('f_rpe').value='';rd={p:null,en:null};rdPaint();S('saved').textContent=owner?'Saved. Tomorrow morning, add your morning pain in History.':'Saved. Your ranges and checkpoints just updated.';render();renderToday();fillLast();try{ritPaint()}catch(e){}partsUI();logOpen(false);try{renderRing();track('save',e.k);openDone(ls.get('bpLog',[])[0])}catch(x){console.error(x)}};
 
 const MET=[['avgw','Avg watts'],['maxw','Max watts'],['spd','Speed'],['rpm','Avg cadence'],['rpmx','Max cadence'],['hrend','End HR'],['rpe','Effort'],['dist','Distance'],['cal','Calories'],['hr','Avg HR']];
 let met='avgw',metK='all';
@@ -1587,7 +1594,7 @@ function hMets(e){const s=hSpdU();return [
  ['Avg HR',e.hr!=null?e.hr+' bpm':null],['Max HR',e.hrmax!=null?e.hrmax+' bpm':null],['End HR',e.hrend!=null?e.hrend+' bpm':null],['Calories',e.cal!=null?e.cal:null],['Reps On Target',e.reps!=null?e.reps:null],
  ['Effort',e.rpe!=null?e.rpe+'/10':null],['In The Tank',e.rit!=null?e.rit+(e.ritU==='min'?' min':' reps'):null]].filter(x=>x[1]!=null)}
 function hUnit(x,which){const u=which==='a'?x.ua:x.ub;if(!u)return '';if(u==='Speed')return (x.su||units)==='mi'?'mph':'km/h';return u==='Watts'?'W':u}
-function hReps(e){return (e.ql||[]).map(x=>{const v=[x.a!=null?x.a+' '+hUnit(x,'a'):null,x.b!=null?x.b+' '+hUnit(x,'b'):null].filter(Boolean).join(' · ');return v?[String(x.p).replace(/\s0 min$/,''),v]:null}).filter(Boolean)}
+function hReps(e){return hSecs(e).concat((e.ql||[]).map(x=>{const v=[x.a!=null?x.a+' '+hUnit(x,'a'):null,x.b!=null?x.b+' '+hUnit(x,'b'):null].filter(Boolean).join(' · ');return v?[String(x.p).replace(/\s0 min$/,''),v]:null}).filter(Boolean))}
 function stTitle(e){const S0=SYS[sysOf(e.k)],ic=S0?S0.ic+' ':'',rp=(e.ql||[]).filter(x=>/^Rep /.test(x.p)).length,mins=e.time!=null?Math.round(e.time/60):null;let t;
  if(e.k==='tue')t=(mins?mins+' Min ':'')+'Long Ride';else if(e.k==='fri')t=(mins?mins+' Min ':'')+'Recovery Ride';else if(e.k==='satf')t=(rp?rp+' Rep ':'')+'Long Intervals';else if(e.k==='sat')t=(e.reps!=null?e.reps+' ':'')+'Short Bursts';else t=hName(e);
  return ic+t.replace(/\b\w/g,c=>c.toUpperCase())+' | EMPWR ESD'}
@@ -1643,7 +1650,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19l';
+const APPV='2026-12-19m';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1817,6 +1824,48 @@ function odoSave(){const d=S('qp0').value,c=S('qp1').value,h=S('qp2')?S('qp2').v
 function hrOn(){return ls.get('bpHR',null)!==false}
 function hrPaint(){const v=ls.get('bpHR',null);document.body.classList.toggle('nohr',v===false);const c=S('hrChips');if(c)c.querySelectorAll('button').forEach(b=>b.classList.toggle('on',v!==null&&String(+v)===b.dataset.h));if(S('hrOn'))S('hrOn').checked=v!==false}
 try{S('hrChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;ls.set('bpHR',b.dataset.h==='1');hrPaint()};S('hrOn').onchange=()=>{ls.set('bpHR',S('hrOn').checked);hrPaint()};hrPaint()}catch(e){}
+
+/* ===== Section splits + never lose a bout (Rich, Dec 19). Bikes like the Echo don't split a bout, so the timer asks for the
+   screen totals at the end of the Warm-Up and the main set; the log form takes the final totals and works out each part's own
+   distance, calories and watts. A draft is kept from Start until Save, so closing the app can't lose the bout. */
+let cps=[],cpG=null,cpOpenN=null,drO=null;
+function grpOf(k){const sg=segs[k];if(!sg)return null;if(sg.n==='Warm Up'&&!segs.slice(0,k).some(x=>x.n!=='Warm Up'))return 'Warm-Up';if(sg.n==='Cool Down'&&!segs.slice(k).some(x=>x.n!=='Cool Down'))return 'Recovery';return segs.some(x=>x.t==='work')?'Intervals':'Main Ride'}
+function cpMach(){return cur.mach||ls.get('bpMach','bike')}
+function cpFields(){const m=cpMach(),du=duOf(m),F0=[['dist','Distance ('+(du||(units==='mi'?'mi':'km'))+')']];F0.push(['cal','Calories']);if(!SPDT.has(m))F0.push(['w','Avg Watts']);return F0}
+function cpReset(){cps=[];cpG=grpOf(0);cpOpenN=null;try{S('cpSheet').hidden=true}catch(e){}}
+function cpWatch(){const g=grpOf(i);if(g==null||g===cpG)return;const ended=cpG;cpG=g;if(ended&&!cps.some(x=>x.n===ended))cpAsk(ended)}
+function cpAsk(n){const at=elapsedNow()-(segs[i]&&segs[i].s>left?segs[i].s-left:0);cps.push({n,at,skip:true});drSave();cpOpenN=n;
+ S('cpT').textContent='End Of '+n;S('cpF').innerHTML=cpFields().map(f=>'<label>'+f[1]+'<input type="number" inputmode="decimal" data-cf="'+f[0]+'"></label>').join('');S('cpSheet').hidden=false;
+ try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}beep(1300,.12);setTimeout(()=>beep(1300,.12),220);say('Read your screen')}
+S('cpOk').onclick=()=>{const c=cps.find(x=>x.n===cpOpenN);if(c){let any=false;S('cpF').querySelectorAll('input').forEach(x=>{if(x.value!==''){c[x.dataset.cf]=+x.value;any=true}});c.skip=!any;c.su=units}S('cpSheet').hidden=true;cpOpenN=null;drSave();beep(1200,.05)};
+S('cpSkip').onclick=()=>{S('cpSheet').hidden=true;cpOpenN=null};
+function cpFinish(){S('cpSheet').hidden=true;cpOpenN=null;drSave(true);secUI();S('lvBan').hidden=false}
+function secUI(){const w=S('secWrap');if(!w)return;const L=cps.slice();if(!L.length){w.hidden=true;w.innerHTML='';return}const F0=cpFields();
+ w.innerHTML='<p class="secT">Your Splits (the screen totals at the end of each part)</p>'+L.map((c,j)=>'<div class="secRow"><b>End Of '+esc(c.n)+'</b>'+F0.map(f=>'<label>'+f[1].replace(/ \(.*\)/,'')+'<input type="number" inputmode="decimal" data-si="'+j+'" data-sf="'+f[0]+'" value="'+(c[f[0]]!=null?c[f[0]]:'')+'"'+(c[f[0]]==null?' placeholder="Skipped"':'')+'></label>').join('')+'</div>').join('')+'<p class="note" style="margin:2px 0 0">Your last part comes from the totals below.</p>';w.hidden=false;
+ w.oninput=ev=>{const x=ev.target;if(x.dataset.si==null)return;const c=cps[+x.dataset.si];if(!c)return;c[x.dataset.sf]=x.value===''?null:+x.value;c.su=units;drSave()}}
+function cpBuild(e){if(!cps.length)return null;const mi=units==='mi'&&!e.du,cv=v=>v==null?null:mi?Math.round(v*1.609344*100)/100:v;
+ const last=(drO&&drO.last)||grpOf(segs.length-1)||'Main Ride',tot=e.time!=null?e.time*60:null;
+ const P=cps.map(c=>({n:c.n,at:c.at,dist:cv(c.dist),cal:c.cal==null?null:c.cal,w:c.w==null?null:c.w})).concat([{n:last,at:tot,dist:e.dist,cal:e.cal,w:e.avgw}]);
+ const out=[];let pv={at:0,dist:0,cal:0,w:null};const r1=v=>Math.round(v*100)/100;
+ P.forEach((c,j)=>{const o={n:c.n,t:c.at!=null&&pv.at!=null?Math.round(c.at-pv.at):null};
+  if(c.dist!=null&&pv.dist!=null)o.dist=r1(c.dist-pv.dist);if(c.cal!=null&&pv.cal!=null)o.cal=Math.round(c.cal-pv.cal);
+  if(c.w!=null){if(j===0)o.w=Math.round(c.w);else if(pv.w!=null&&c.at&&pv.at!=null&&c.at>pv.at)o.w=Math.round((c.w*c.at-pv.w*pv.at)/(c.at-pv.at))}
+  out.push(o);pv={at:c.at,dist:c.dist,cal:c.cal,w:c.w}});
+ return out.some(o=>o.dist!=null||o.cal!=null||o.w!=null)?out:null}
+function hSecs(e){return (e.secs||[]).map(o=>{const v=[o.dist!=null?o.dist+' '+(e.du||'km'):null,o.cal!=null?o.cal+' cal':null,o.w!=null?o.w+' W':null,o.t?mss(o.t/60)+' min':null].filter(Boolean).join(' · ');return v?[o.n,v]:null}).filter(Boolean)}
+/* draft: kept from the first Start until Save */
+function drStart(){ls.set('bpDraft',{k:cur.key,nm:cur.mach?cur.name:undefined,name:cur.name,m:cpMach(),d:dKey(new Date()),t0:Date.now(),cps:[],segsN:segs.length,last:grpOf(segs.length-1)});S('drBan').hidden=true}
+function drSave(done){const D=ls.get('bpDraft',null);if(!D)return;D.cps=cps;if(done){D.done=Date.now();D.time=S('f_time').value}ls.set('bpDraft',D)}
+function drClear(){ls.set('bpDraft',null);drO=null;cps=[];S('drBan').hidden=true;S('lvBan').hidden=true;S('needNums').hidden=true;S('save').dataset.ok='';secUI()}
+function drBanner(){const D=ls.get('bpDraft',null),b=S('drBan');if(!D||tick){b.hidden=true;return}if(!D.done&&Date.now()-D.t0<10*60000){b.hidden=true;return}if(Date.now()-D.t0>3*864e5){ls.set('bpDraft',null);b.hidden=true;return}
+ const when=new Date(D.t0).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+ b.innerHTML='<b>You Have A Bout To Log</b><span>'+esc(D.name||'Your bout')+', started '+esc(when)+'. Add the numbers so it counts.</span><div class="drBtns"><button type="button" class="go" id="drGo">Log It Now</button><button type="button" id="drNo">I Don\'t Have It</button></div>';b.hidden=false;
+ S('drGo').onclick=()=>{drO=D;cps=(D.cps||[]).slice();if(S('f_time').value===''&&D.time)S('f_time').value=D.time;else if(S('f_time').value===''&&!D.done)S('f_time').value=mss(Math.min(180,(Date.now()-D.t0)/60000));logOpen(true);secUI();b.hidden=true;S('lvBan').hidden=false;S('logCard').scrollIntoView({behavior:'smooth',block:'start'})};
+ S('drNo').onclick=()=>{ls.set('bpDraft',null);b.hidden=true}}
+/* Save needs at least distance or calories (or watts), unless they say they don't have it */
+{const sv0=S('save').onclick;S('save').onclick=function(ev){const has=['dist','cal','avgw','tops','repw','repsp'].some(f=>S('f_'+f)&&S('f_'+f).value!=='');if(!has&&S('save').dataset.ok!=='1'){S('needNums').hidden=false;S('needNums').scrollIntoView({block:'center'});return}S('save').dataset.ok='';S('needNums').hidden=true;return sv0.call(this,ev)}}
+S('noNums').onclick=()=>{S('save').dataset.ok='1';S('save').click()};
+try{drBanner();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')try{drBanner()}catch(e){}})}catch(e){}
 
 }
 </script>
