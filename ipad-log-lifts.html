@@ -993,7 +993,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
     }
     // number pad like a calculator (Rich, Dec 7): no chips, no full keyboard
-    const kg = !!el.closest('[data-kg="1"]'), reps = isReps(el), iso = reps && !!el.closest('.iso'), step = iso ? 5 : reps ? 1 : kg ? 2 : 5;
+    const kg = !!el.closest('[data-kg="1"]'), reps = isReps(el), msc = el.closest('[data-ms="1"]'), sec = !reps && !!msc && /second|time|hold|\bsec/i.test((msc.querySelector('.sethdr') || {}).textContent || ''), iso = (reps && !!el.closest('.iso')) || sec, step = sec ? 1 : iso ? 5 : reps ? 1 : kg ? 2 : 5;   // rower / ski: seconds, not lb (Rich, Dec 19)
     const lastV = reps ? (/^\d+$/.test(el.placeholder || '') ? el.placeholder : '') : last;
     let v = cur, fresh = true;
     const box = document.createElement('div'); box.id = 'wchips';

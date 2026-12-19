@@ -1186,14 +1186,14 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
         if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
     }
-    const kg = !!el.closest('[data-kg="1"]');
-    const draw = () => { const vals = []; if (kg) vals.push(...KGV); else for (let v = 10; v <= hi; v += 5) vals.push(String(v));
+    const kg = !!el.closest('[data-kg="1"]'), sec = !!(el.nextElementSibling && el.nextElementSibling.textContent === 's');   // rower / ski / holds: seconds, not lb (Rich, Dec 19)
+    const draw = () => { const vals = []; if (kg) vals.push(...KGV); else for (let v = sec ? 5 : 10; v <= (sec ? 60 : hi); v += sec ? 1 : 5) vals.push(String(v));
       const g = [bw ? '<button data-v="0" class="sp">BW</button>' : '', last && !vals.includes(last) ? `<button data-v="${last}" class="lt">${last}</button>` : '',
         ...vals.map(v => `<button data-v="${v}" class="${v === cur ? 'on' : v === last ? 'lt' : ''}">${v}</button>`),
-        !kg && hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
+        !kg && !sec && hi < 300 ? '<button data-more="1" class="sp">More ▸</button>' : ''].join('');
       box.querySelector('.g').innerHTML = g; };
     const box = document.createElement('div'); box.id = 'wchips';
-    box.innerHTML = `<div class="sh"><div class="hd"><b>Weight (${kg ? 'kg' : 'lb'})</b><span><button data-type="1" style="color:#fff">⌨ Type It</button>${el.closest('.st') ? '<button data-all="1" style="color:#fff">Apply To All</button>' : ''}<button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
+    box.innerHTML = `<div class="sh"><div class="hd"><b>${sec ? 'Seconds' : 'Weight (' + (kg ? 'kg' : 'lb') + ')'}</b><span><button data-type="1" style="color:#fff">⌨ Type It</button>${el.closest('.st') ? '<button data-all="1" style="color:#fff">Apply To All</button>' : ''}<button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g"></div></div>`;
     box.addEventListener('click', e => { const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.x)) return box.remove();
       if (!b) return;
