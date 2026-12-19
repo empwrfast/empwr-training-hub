@@ -581,7 +581,7 @@ input.auto{color:#9aa0a8!important;font-style:italic}
     <label>Energy</label>
     <div class="chips" id="rdEn"><button data-v="1">Low</button><button data-v="2">OK</button><button data-v="3">Good</button></div>
     <p class="warn" id="rdWarn" hidden>Pain above 3. Swap to an easy recovery spin today, or skip it.</p>
-    <div class="hrTip"><p><b>Tracking heart rate?</b> Start it now so it records the whole bout.</p><ul><li><b>Apple Watch:</b> open Workout and pick <span id="hrType">Indoor Cycle</span>.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> start an activity in its app.</li><li><b>Chest strap:</b> pair it to the machine or your watch.</li></ul><p class="hrNo">No wearable? No problem. Go by feel and leave heart rate blank.</p></div>
+    <div class="ringTip" style="margin:10px 0;padding:10px 12px;border-radius:12px;border:2px solid var(--red);font-weight:700">🔔 Want the voice cues? Turn your ringer on (silent switch off) before you start. Cues play over your music.</div><div class="hrTip"><p><b>Tracking heart rate?</b> Start it now so it records the whole bout.</p><ul><li><b>Apple Watch:</b> open Workout and pick <span id="hrType">Indoor Cycle</span>.</li><li><b>WHOOP, Oura, Garmin or another wearable:</b> start an activity in its app.</li><li><b>Chest strap:</b> pair it to the machine or your watch.</li></ul><p class="hrNo">No wearable? No problem. Go by feel and leave heart rate blank.</p></div>
     <div class="row" style="margin-top:12px"><button id="rdSkip">Skip</button><button class="go" id="rdGo">Go</button></div>
   </div>
   <div id="ctrls"><button class="go startBig" id="start">Start</button>
@@ -1637,7 +1637,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19g';
+const APPV='2026-12-19h';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
