@@ -524,6 +524,7 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 .mdl{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#1b1b1b;background:#E9B949;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}.mdl.m1{background:#A9B1BC}.mdl.m2{background:#C98A5A}
 .pg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .tlR{margin:8px 0}.tlH{display:flex;justify-content:space-between;font-size:13px}.tlD{display:flex;justify-content:space-between;align-items:center;height:26px;margin-top:4px}.tlD i{display:block;border-radius:50%}.tlD.tlL{height:auto;margin-top:6px}.tlD.tlL b{font-size:8px;font-weight:800;opacity:.6;width:20px;text-align:center}.tlD .tc{width:20px;display:flex;justify-content:center;align-items:center}.tlD i{flex:0 0 auto}
+.pickT{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:inherit;font-weight:800;font-size:16px;padding:4px 0;cursor:pointer}.tdMore{margin-top:10px}
 .poTips{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.poTips b{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.04em}
 
 .shHd{display:flex;align-items:center;justify-content:space-between}.shHd h2{margin:0}
@@ -579,17 +580,19 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 <div class="ask sheet" id="doneSheet" hidden><div class="askBox sbox doneBox"><div id="confetti" aria-hidden="true"></div><div id="doneBody"></div></div></div>
 <div class="ask" id="quiz" hidden><div class="askBox qz"><div id="qBody"></div></div></div>
 <div class="ask" id="peakAsk" hidden><div class="askBox"><h2 style="margin:0 0 6px">Peak Watts Test</h2><p id="askTxt" style="margin:0 0 12px"></p><div class="row"><button class="go" id="askToday">Do It Today</button><button id="askLater">Another Day</button></div></div></div>
+
+<section class="card today" id="today" data-tab="train"></section>
 <section class="card wkRing" id="wkCard" data-tab="train"></section>
 <section class="card pickC" id="pickCard" data-tab="train">
-  <p class="eyebrow">Choose Your Bout</p>
+  <button type="button" class="pickT" id="pickT">🔀 Do a different bout <span>▾</span></button>
+  <div class="pickB" id="pickB" hidden>
   <div class="ptabs" id="ptabs"></div>
   <div class="plist" id="plist"></div>
   <select id="pick" hidden></select>
   <div id="machWrap" hidden><select id="mach"><option value="run">Indoor Treadmill Run</option><option value="road">Outdoor Run</option><option value="curve">Curved Treadmill</option><option value="row">Row Erg</option><option value="berg">Bike Erg</option><option value="ski">Ski Erg</option><option value="bike">Echo Bike</option><option value="versa">VersaClimber</option></select></div>
   <div class="swapInfo" id="swapInfo" hidden></div>
+  </div>
 </section>
-
-<section class="card today" id="today" data-tab="train"></section>
 <button class="mvGo" id="mvGo" data-tab="train" type="button"><span>🧘</span><b>Prep Before You Start</b><em id="mvGoTxt">Self-tests, then your drills</em><i>›</i></button>
 
 <section class="card timer" data-tab="train">
@@ -983,7 +986,7 @@ function aimText0(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';i
  const s=sysOf(cur.key);if(s==='power'){const T=spdTarget(m);if(T&&isSprint())return sg.t==='work'?'Hit '+T.txt+' or faster':'Easy. Next rep: '+T.txt+' or faster'}{const RT=repTgt(s,m);if(RT&&(RT.cad||RT.spd))return sg.t==='work'?'Hold '+repTxt(RT,m):'Easy. Next rep: '+repTxt(RT,m);if(s!=='battery'&&(m==='bike'||m==='berg')&&!RT&&sg.t==='work'&&sg.r)return 'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10. Log cadence and speed below.'}if(s==='power'&&peakFor(m)&&!SPDT.has(m)){const t=Math.round(peakFor(m)*.8/5)*5;const Rp=rangeOf(s,m),cp=cadHold(Rp,s,m,true);return sg.t==='work'?'Hit '+t+' W or more'+cp:'Easy. Next rep: '+t+' W'+cp}const R=rangeOf(s,m);if(!R){const E=estOf(s,m);if(E)return (s==='battery'||sg.t==='work'?'Rough start: about ':'Easy. Next rep, rough start: about ')+(E.sp?fv(E.v,{sp:true}):E.v+' W')+' (estimate'+(E.sp||E.src==='map'?'':' from your '+MACHN[E.src])+')';return sg.t==='work'?'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10':''}
  if(s==='battery')return 'Aim for about '+fv(R.next,R)+' average'+cadHold(R,s,m,false);const c=cadHold(R,s,m,true);return sg.t==='work'?'Aim for about '+fv(R.next,R)+c:'Easy. Next hard rep: about '+fv(R.next,R)+c}
 /* checkpoints: process markers, not outcomes */
-function wkStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function wkStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime()}
 /* ===== Trophy Cabinet (replaces the checkpoint list) ===== */
 function troStats(){const log=ls.get('bpLog',[]),PL=ls.get('bpPlan',null),goal=PL?PL.days:3,now=Date.now(),W=7*864e5,ts=e=>new Date(e.d+'T12:00').getTime();
  const wk=a=>log.filter(e=>{const t=ts(e);return t>=a&&t<a+W});let streak=0,best=0,run=0,full=0,three=false;
@@ -1060,9 +1063,8 @@ function tgtLine(k){if(k!=='sat')return '';const tg=tgtW(),l=lastOf('sat');
  return '<span class="tgt">'+(tg?'Target every rep: '+tg+' W (80% of '+peakW()+' W peak)':'Target: 7 out of 10'+(l&&l.maxw!=null?'. Last best '+l.maxw+' W':''))+'</span>'}
 function renderToday(){const s=sessions(wkIdx),k=cur.key,m=cur.mach||ls.get('bpMach','bike'),sy=sysOf(k),isToday=!cur.mach&&(k===todayKey||(todayKey==='sat'&&k==='satf')||(todayKey==='bur'&&k==='sat'));
  const nm=String(cur.name||'').replace(/ · .*$/,'');
- S('today').innerHTML='<span class="tag">'+(isToday?'Today · Week '+(wkIdx+1):SYS[sy].ic+' '+SYS[sy].nm+' Bout')+'</span><h2 style="margin:4px 0">'+esc(nm)+'</h2><p style="margin:0 0 8px;font-weight:700">'+esc(cur.sub||'')+'</p>'+effLine(k,m)+easyLine(k,m)
-  +chaseHTML(k,m)+(cur.steps&&cur.steps.length?'<details class="how"><summary>How It Works</summary><ol>'+cur.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>':'')+tgtLine(k)+lastLine(k)
-  +'<button class="go startBig" id="goToday">Start Bout</button>'+'<div id="todayAlts"></div>';if(isToday&&todayKey)setTimeout(()=>{const t=S('todayAlts');if(t)t.innerHTML=calAlts({k:todayKey})},0);
+ S('today').innerHTML='<span class="tag">'+(isToday?'Today · Week '+(wkIdx+1):SYS[sy].ic+' '+SYS[sy].nm+' Bout')+'</span><h2 style="margin:4px 0">'+esc(nm)+'</h2><p style="margin:0 0 8px;font-weight:700">'+esc(cur.sub||'')+'</p>'+'<button class="go startBig" id="goToday">Start Bout</button>'+effLine(k,m)
+  +'<details class="how tdMore"><summary>Targets, last time and how it works</summary>'+easyLine(k,m)+chaseHTML(k,m)+(cur.steps&&cur.steps.length?'<ol>'+cur.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+tgtLine(k)+lastLine(k)+'</details>'+'<div id="todayAlts"></div>';
  try{ritPaint()}catch(e){} S('goToday').onclick=()=>{document.body.classList.add('armed');S('start').click();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),60)};
  setTimeout(renderPicker,0);S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat','bur'].filter(k=>s[k]).map(k=>'<option value="'+k+'"'+(s[k].key===cur.key?' selected':'')+'>'+SYS[sysOf(s[k].key)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="EMPWR Originals">'+OG_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Methods">'+JJ_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
 S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
@@ -1678,7 +1680,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19w';
+const APPV='2026-12-19y';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1959,10 +1961,10 @@ function shPrewarm(e){try{shE=e;shFonts();setTimeout(shWarm,300)}catch(x){}}
 
 /* Strava-style progress top card (Rich, Dec 19): this week, past 12 weeks, week streak with this month's days. Weeks start Sunday. */
 let wkF='all',wkSel=null;
-function wkStart(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-x.getDay());return x}
-function pgTop(){const el=S('pgTop');if(!el)return;const all=ls.get('bpLog',[]),L=all.filter(e=>wkF==='all'||sysOf(e.k)===wkF),now=wkStart(new Date()),W7=7*864e5,mi=units==='mi';
+function wkStartS(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-x.getDay());return x}
+function pgTop(){const el=S('pgTop');if(!el)return;const all=ls.get('bpLog',[]),L=all.filter(e=>wkF==='all'||sysOf(e.k)===wkF),now=wkStartS(new Date()),W7=7*864e5,mi=units==='mi';
  const wk=[];for(let i=11;i>=0;i--){const s0=new Date(now.getTime()-i*W7);wk.push({s:s0,min:0,km:0,n:0})}
- L.forEach(e=>{const d=new Date(e.d+'T12:00'),i=Math.floor((wkStart(d)-wk[0].s)/W7+.5);if(i>=0&&i<12){wk[i].min+=+e.time||0;wk[i].km+=+e.dist||0;wk[i].n++}});
+ L.forEach(e=>{const d=new Date(e.d+'T12:00'),i=Math.floor((wkStartS(d)-wk[0].s)/W7+.5);if(i>=0&&i<12){wk[i].min+=+e.time||0;wk[i].km+=+e.dist||0;wk[i].n++}});
  const cur=wkSel!=null?wk[wkSel]:wk[11],hm=m=>{m=Math.round(m);return Math.floor(m/60)+'h '+(m%60)+'m'},dist=k=>(mi?Math.round(k/1.609344*10)/10+' mi':Math.round(k*10)/10+' km');
  const days=new Set(all.map(e=>e.d));let st=0;for(let i=0;i<520;i++){const s0=new Date(now.getTime()-i*W7),e0=new Date(s0.getTime()+W7);const has=all.some(e=>{const d=new Date(e.d+'T12:00');return d>=s0&&d<e0});if(has)st++;else if(i===0)continue;else break}
  const mx=Math.max(60,...wk.map(w=>w.min)),top=Math.ceil(mx/60)*60,Wd=300,Hd=120,px=i=>20+i*(Wd-28)/11,py=m=>Hd-8-(m/top)*(Hd-20);
@@ -1978,7 +1980,7 @@ function pgTop(){const el=S('pgTop');if(!el)return;const all=ls.get('bpLog',[]),
  el.querySelectorAll('[data-wf]').forEach(b=>b.onclick=()=>{wkF=b.dataset.wf;wkSel=null;pgTop();try{pgMore()}catch(x){}});el.querySelectorAll('[data-wi]').forEach(r=>r.onclick=()=>{const i=+r.dataset.wi;wkSel=wkSel===i?null:i;pgTop()})}
 
 /* Strava-style Best Efforts, Weekly Goal and Training Log (Rich, Dec 19). */
-function pgMore(){const el=S('pgMore');if(!el)return;const all=ls.get('bpLog',[]),now=wkStart(new Date()),W7=7*864e5;
+function pgMore(){const el=S('pgMore');if(!el)return;const all=ls.get('bpLog',[]),now=wkStartS(new Date()),W7=7*864e5;
  const best=sy=>{const V=[];all.filter(e=>sysOf(e.k)===sy).forEach(e=>{let v=null,u='',ic=SYS[sy].ic;
    if(sy==='battery'){v=+e.time||null;u='min'}else if(sy==='fire'){const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null&&x.ua==='RPM');v=R.length?Math.max(...R.map(x=>x.a)):(e.parts&&e.parts.rep&&e.parts.rep.rw)||e.rpmx||e.rpm||null;u='rpm'}else{const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null);v=e.tops!=null?hSpd(e.tops):(R.length?Math.max(...R.map(x=>x.a)):null);u=e.tops!=null?hSpdU():(R[0]?hUnit(R[0],'a'):'')}
    if(v)V.push({v:+v,u,d:e.d,ic})});return V.sort((a,b)=>b.v-a.v)};
@@ -2013,6 +2015,8 @@ function shIcon(g,m,x,y,s){g.save();g.translate(x,y);g.scale(s/100,s/100);g.stro
  else if(m==='versa'){L([50,8,50,92]);L([30,92,72,92]);L([50,30,34,40]);L([50,52,66,62]);L([50,40,34,30]);L([50,62,66,72]);C(50,8,3)}
  else{g.beginPath();g.moveTo(10,74);g.quadraticCurveTo(50,94,90,74);g.stroke();L([10,74,10,90]);L([90,74,90,90]);L([76,74,76,30,66,30]);L([10,90,90,90])}
  g.restore()}
+
+try{S('pickT').onclick=()=>{const b=S('pickB');b.hidden=!b.hidden;S('pickT').querySelector('span').textContent=b.hidden?'▾':'▴'}}catch(x){}
 
 }
 </script>
