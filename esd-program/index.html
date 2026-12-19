@@ -943,7 +943,7 @@ S('plist').onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.v)re
 function lastParts(){const l=lastOf(cur.key);return l&&l.pw||{}}
 function partsUI(){const P=cur.parts;S('partsWrap').style.display=P?'':'none';if(!P){S('partsWrap').innerHTML='';return}const L=lastParts();
  S('partsWrap').innerHTML='<label style="margin-top:0">Average watts for each part</label><div class="grid3">'+P.map((p,k)=>'<div><label for="pw'+k+'">'+esc(p.replace(/ \d.*$/,''))+'</label><input id="pw'+k+'" data-p="'+esc(p)+'" type="number" inputmode="numeric" placeholder="'+(L[p]!=null?'Last: '+L[p]:'')+'"></div>').join('')+'</div>'}
-function aimText(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';if(sg.t!=='work'&&!segs.slice(i+1).some(x=>x.t==='work')&&segs.some(x=>x.r))return sg.n==='Cool Down'?'Bout done. Easy spin and let your breathing settle.':'';
+function aimText0(){const sg=segs[i];if(!sg)return '';const m=cur.mach||'bike';if(sg.t!=='work'&&!segs.slice(i+1).some(x=>x.t==='work')&&segs.some(x=>x.r))return sg.n==='Cool Down'?'Bout done. Easy spin and let your breathing settle.':'';
  if(cur.parts&&cur.parts.includes(sg.n)){const L=lastParts();return L[sg.n]!=null?'Last time this part: '+L[sg.n]+' W':'First time. Note your watts for this part.'}
  const s=sysOf(cur.key);if(s==='power'){const T=spdTarget(m);if(T&&isSprint())return sg.t==='work'?'Hit '+T.txt+' or faster':'Easy. Next rep: '+T.txt+' or faster'}{const RT=repTgt(s,m);if(RT&&(RT.cad||RT.spd))return sg.t==='work'?'Hold '+repTxt(RT,m):'Easy. Next rep: '+repTxt(RT,m);if(s!=='battery'&&(m==='bike'||m==='berg')&&!RT&&sg.t==='work'&&sg.r)return 'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10. Log cadence and speed below.'}if(s==='power'&&peakFor(m)&&!SPDT.has(m)){const t=Math.round(peakFor(m)*.8/5)*5;const Rp=rangeOf(s,m),cp=cadHold(Rp,s,m,true);return sg.t==='work'?'Hit '+t+' W or more'+cp:'Easy. Next rep: '+t+' W'+cp}const R=rangeOf(s,m);if(!R){const E=estOf(s,m);if(E)return (s==='battery'||sg.t==='work'?'Rough start: about ':'Easy. Next rep, rough start: about ')+(E.sp?fv(E.v,{sp:true}):E.v+' W')+' (estimate'+(E.sp||E.src==='map'?'':' from your '+MACHN[E.src])+')';return sg.t==='work'?'Go by feel: '+SYS[s].lo+' to '+SYS[s].hi+' out of 10':''}
  if(s==='battery')return 'Aim for about '+fv(R.next,R)+' average'+cadHold(R,s,m,false);const c=cadHold(R,s,m,true);return sg.t==='work'?'Aim for about '+fv(R.next,R)+c:'Easy. Next hard rep: about '+fv(R.next,R)+c}
@@ -1025,7 +1025,7 @@ function tgtLine(k){if(k!=='sat')return '';const tg=tgtW(),l=lastOf('sat');
  return '<span class="tgt">'+(tg?'Target every rep: '+tg+' W (80% of '+peakW()+' W peak)':'Target: 7 out of 10'+(l&&l.maxw!=null?'. Last best '+l.maxw+' W':''))+'</span>'}
 function renderToday(){const s=sessions(wkIdx),k=cur.key,m=cur.mach||ls.get('bpMach','bike'),sy=sysOf(k),isToday=!cur.mach&&(k===todayKey||(todayKey==='sat'&&k==='satf')||(todayKey==='bur'&&k==='sat'));
  const nm=String(cur.name||'').replace(/ · .*$/,'');
- S('today').innerHTML='<span class="tag">'+(isToday?'Today · Week '+(wkIdx+1):SYS[sy].ic+' '+SYS[sy].nm+' Bout')+'</span><h2 style="margin:4px 0">'+esc(nm)+'</h2><p style="margin:0 0 8px;font-weight:700">'+esc(cur.sub||'')+'</p>'+effLine(k,m)
+ S('today').innerHTML='<span class="tag">'+(isToday?'Today · Week '+(wkIdx+1):SYS[sy].ic+' '+SYS[sy].nm+' Bout')+'</span><h2 style="margin:4px 0">'+esc(nm)+'</h2><p style="margin:0 0 8px;font-weight:700">'+esc(cur.sub||'')+'</p>'+effLine(k,m)+easyLine(k,m)
   +chaseHTML(k,m)+(cur.steps&&cur.steps.length?'<details class="how"><summary>How It Works</summary><ol>'+cur.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>':'')+tgtLine(k)+lastLine(k)
   +'<button class="go startBig" id="goToday">Start Bout</button>'+'<div id="todayAlts"></div>';if(isToday&&todayKey)setTimeout(()=>{const t=S('todayAlts');if(t)t.innerHTML=calAlts({k:todayKey})},0);
  try{ritPaint()}catch(e){} S('goToday').onclick=()=>{document.body.classList.add('armed');S('start').click();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),60)};
@@ -1634,7 +1634,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19d';
+const APPV='2026-12-19e';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1745,6 +1745,20 @@ function calAlts(pl){try{const sy=pl.k==='sat'?'fire':pl.k==='bur'?'power':'batt
  return '<p class="eyebrow" style="margin:14px 0 6px">Or swap for another '+SYS[sy].ic+' '+SYS[sy].nm+' bout ('+top.length+') · scroll →</p><div class="altW">'+top.map(x=>'<button type="button" class="altB" data-alt="'+x.v+'"><b>'+esc(x.nm)+'</b><span>'+esc(x.sub)+'</span></button>').join('')+'</div><p class="note" style="margin:6px 0 0">All '+SYS[sy].ic+' options are on the Train tab under '+SYS[sy].nm+'.</p>'}catch(e){return ''}}
 
 document.addEventListener('click',e=>{const b=e.target.closest('#today [data-alt]');if(!b)return;const p=S('pick');p.value=b.dataset.alt;p.onchange();pTab=null;renderPicker();setTimeout(()=>S('today').scrollIntoView({behavior:'smooth',block:'start'}),80)});
+
+/* Easy-part targets (Rich, Dec 19): rest, warm up, cool down and recovery rides get a number too, scaled off your Zone 2 (🔋) bouts.
+   Joel Jamieson: rest between sprints = middle of blue, rest between harder reps = top of blue, recovery = below Zone 2. */
+function easyFrac(sg){const s=sysOf(cur.key);if(sg.n==='Cool Down')return .6;if(sg.n==='Warm Up')return .7;if(s==='battery')return .7;return s==='power'?.65:.75}
+function easyAim(m,f){const R=rangeOf('battery',m);if(!R)return null;const cad=R.cad?Math.round(R.cad*Math.cbrt(f)):null;
+ if(R.sp)return 'about '+fv(Math.round(R.next*(1-(1-f)/2)*10)/10,R);return 'about '+Math.round(R.next*f/5)*5+' W'+(cad?' at '+cad+' '+cu(m):'')}
+function isRecov(){return cur.key==='fri'||/recover|nose/i.test((cur.type||'')+' '+(cur.name||''))}
+function aimText(){const t=aimText0(),sg=segs[i];if(!sg)return t;const s=sysOf(cur.key),m=cur.mach||'bike';
+ if(s==='battery'&&!isRecov()&&sg.n!=='Warm Up'&&sg.n!=='Cool Down')return t;if(s!=='battery'&&sg.t==='work')return t;
+ const e=easyAim(m,easyFrac(sg)),lab=sg.n==='Cool Down'?'Cool down':sg.n==='Warm Up'?'Warm up':s==='battery'?'Recovery':'Easy';
+ const tx=e?lab+': '+e:lab+': 2 to 3 out of 10, legs just turning';
+ if(s==='battery')return tx;const nx=t.replace(/^Easy\. /,'');return /^Bout done/.test(t)?t+' '+tx+'.':(nx!==t?tx+'. '+nx:tx+(t&&sg.n!=='Warm Up'&&sg.n!=='Cool Down'?'. '+t:''))}
+function easyLine(k,m){const s=sysOf(k);if(s==='battery'&&!isRecov())return '';const f=s==='battery'?.7:s==='power'?.65:.75,e=easyAim(m,f);
+ return '<p class="eff" style="margin-top:6px">😮‍💨 <b>'+(s==='battery'?'Recovery pace':'Easy parts between reps')+'</b>: '+(e?'<b>'+e+'</b>, about '+Math.round(f*100)+'% of your Zone 2 '+(e.includes(' W')?'watts':'pace')+'. Warm up a touch higher, cool down lower.':'2 to 3 out of 10, legs just turning. Log a Zone 2 ride and this turns into a number.')+'</p>'}
 
 }
 </script>
