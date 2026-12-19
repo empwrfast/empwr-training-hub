@@ -248,3 +248,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-g="p
     while (w.nextNode()) hits.push(w.currentNode);
     hits.forEach(n => { const p = n.parentElement; if (!p || SKIP.test(p.tagName) || p.closest('.mtr') || p.dataset.mtr) return; p.dataset.mtr = 1; p.insertAdjacentHTML('beforeend', `<button class="mtr" type="button">${timer ? '■ Stop' : `▶ ${BPM} BPM`}</button>`); }); }, 1000);
 })();
+
+// ===== KB defaults to KG (Rich, Dec 19): every kettlebell card starts on KG. Any weight already filled in (last time, suggested) is shown in kg; still saved in lb
+(function(){ const kgOf = v => String(Math.round(+v / 2.20462));
+  setInterval(() => document.querySelectorAll('.kgu:not([data-ini])').forEach(k => { k.dataset.ini = '1'; const host = k.closest('.mrow') || k.closest('.ex'); if (!host || host.dataset.kg === '1') return;
+    host.querySelectorAll('[data-w]').forEach(i => { if (/^\d+(\.\d+)?$/.test(i.value || '')) { i.value = kgOf(i.value); i.dispatchEvent(new Event('input', { bubbles: true })); } if (/^\d+(\.\d+)?$/.test(i.placeholder || '')) i.placeholder = kgOf(i.placeholder); });
+    const b = k.querySelector('[data-u="kg"]'); if (b) b.click(); }), 400); })();
