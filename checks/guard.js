@@ -9,6 +9,7 @@ const F = {
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
+  ['member', 'msc = el.closest', 'member app: rower / ski pad in seconds'],
   ['tv', 'prCelebrate', 'PR celebration: confetti + name + one of Rich lines on the TV'],
   ['fw', 'METRONOME', 'tap-to-play 60 BPM metronome where a tempo says Metronome'],
   ['member', 'mqgDraw', 'member app: Quick Grid (every lift in the section on one screen)'],
@@ -42,6 +43,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', "sec ? 'Seconds'", 'rower / ski pad in seconds, not lb'],
   ['builder', 'bestMatches', '1-on-1 builder: any name, matched to the closest library exercise or added new'],
   ['coach', "['Ancore X', 'Cable Machine (Atlantis)', 'Ancore Pro']", 'every cable row: Ancore X, Cable Machine (Atlantis), Ancore Pro'],
   ['coach', 'data-g="pbox"', 'elevated pushup box height (24 18 12 6 3, stackable)'],
