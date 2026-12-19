@@ -44,6 +44,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', 'LOAD GOES IN ✎ MODIFY', 'reverse lunge: setting on card, load in Modify'],
   ['coach', "sec ? 'Seconds'", 'rower / ski pad in seconds, not lb'],
   ['builder', 'bestMatches', '1-on-1 builder: any name, matched to the closest library exercise or added new'],
   ['coach', "['Ancore X', 'Cable Machine (Atlantis)', 'Ancore Pro']", 'every cable row: Ancore X, Cable Machine (Atlantis), Ancore Pro'],
@@ -72,7 +73,7 @@ const MUST = [
   ['member', 'tmpb', 'tempo badge'],
   ['member', 'tempo: ((String(it.reps', 'tempo saved with modifications'],
   ['member', 'Instead Of', 'swapped lift becomes the title'],
-  ['member', 'SSB (Holding Rack)', 'glider reverse lunge load picker'],
+  ['member', "g('lset'", 'glider reverse lunge setting (load in Modify)'],
   ['member', 'exvids', 'two labelled clips'],
   ['member', '<details class="vdet"><summary>▶ Watch Demo</summary>', 'demo clips start closed, tap to open'],
   ['member', 'height:260px', 'bigger demo clip'],
