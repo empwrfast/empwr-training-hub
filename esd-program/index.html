@@ -513,6 +513,7 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 .poL{display:flex;flex-direction:column;min-width:64px}.poL b{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.03em}.poL span{font-size:12px;opacity:.7}.poL em{font-style:normal;font-size:11px;font-weight:800;color:var(--red)}
 .poR{display:flex;flex-wrap:wrap;gap:6px}.poR span{font-size:13px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(127,127,127,.12)}.poR .poB{opacity:.7;border:1px dashed currentColor;background:none}
 .altW{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.altB{flex:0 0 72%;text-align:left;border-radius:12px;border:1.5px solid var(--line,#e5e7eb);background:none;padding:10px;color:inherit;display:flex;flex-direction:column;gap:3px}.altB b{font-size:14px}.altB span{font-size:12px;opacity:.7}
+.progL p{margin:6px 0;font-size:15px}.rgD summary,.trD summary{cursor:pointer;list-style:none}.rgD summary::-webkit-details-marker{display:none}
 .poTips{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.poTips b{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.04em}
 
 .shHd{display:flex;align-items:center;justify-content:space-between}.shHd h2{margin:0}
@@ -652,22 +653,31 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 </section>
 
 <section class="card sinceC" id="sinceCard" data-tab="progress" hidden><p class="eyebrow">Since You Started</p><p class="sinceL" id="sinceL"></p><div class="sinceDots" id="sinceDots"></div></section>
-<section class="card" id="cpCard" data-tab="progress">
-  <h2>Trophy Cabinet</h2>
-  <p class="note" style="margin-top:0">Every trophy is earned by showing up and getting fitter. Tap one to see it up close.</p>
-  <div id="cps"></div>
-</section>
-<section class="card" id="rangeCard" data-tab="progress">
-  <h2>Your Working Ranges</h2>
-  <p class="note" style="margin-top:0">Built from what you log, not a test. Each bout updates your range and the effort to aim for next time.</p>
-  <div id="ranges"></div>
+<section class="card" data-tab="progress">
+  <div class="hHd"><h2>History</h2><button type="button" class="sm" id="pastAdd">+ Add A Past Bout</button></div>
+  <p class="bkNote" id="bkNote"></p>
+  <ul class="hist" id="hist"></ul>
 </section>
 <section class="card" data-tab="progress">
-  <h2>Your Trend</h2>
+  <h2>How You're Trending</h2>
+  <div id="progLines" class="progL"></div>
+  <details class="trD"><summary class="note" style="cursor:pointer;font-weight:700">See the chart</summary>
   <p class="selL">Show</p><div class="sel" id="metSel"></div>
   <p class="selL">Session</p><div class="sel" id="kSel"></div>
   <div class="fig" id="fig"><svg id="chart"></svg></div>
   <p class="note" id="trend"></p>
+  </details>
+</section>
+<section class="card" id="rangeCard" data-tab="progress">
+  <details class="rgD"><summary><h2 style="display:inline">Your Working Ranges</h2> <span class="note">What sets your targets. Tap to open</span></summary>
+  <p class="note" style="margin-top:0">Built from what you log, not a test. Each bout updates your range and the effort to aim for next time.</p>
+  <div id="ranges"></div>
+  </details>
+</section>
+<section class="card" id="cpCard" data-tab="progress">
+  <h2>Trophy Cabinet</h2>
+  <p class="note" style="margin-top:0">Every trophy is earned by showing up and getting fitter. Tap one to see it up close.</p>
+  <div id="cps"></div>
 </section>
 
 
@@ -687,11 +697,6 @@ input.auto{color:#9aa0a8!important;font-style:italic}
   <button class="startBig" id="syncOut" type="button" hidden>Sign Out</button>
 </section>
 
-<section class="card" data-tab="progress">
-  <div class="hHd"><h2>History</h2><button type="button" class="sm" id="pastAdd">+ Add A Past Bout</button></div>
-  <p class="bkNote" id="bkNote"></p>
-  <ul class="hist" id="hist"></ul>
-</section>
 
 <section class="card" data-tab="plan" data-ord="2">
   <h2>The Rules</h2>
@@ -1033,7 +1038,7 @@ function troOpen(id){const t=troAll.find(x=>x[0]===id);if(!t)return;const got=ls
 function renderRanges(){let out='';Object.keys(MACH).forEach(m=>{const rows=Object.keys(SYS).map(s=>[s,rangeOf(s,m)]).filter(x=>x[1]);if(!rows.length)return;
  out+='<p class="rgM">'+MACHN[m]+'</p>'+rows.map(([s,R])=>{const cad=[R.cad?R.cad+' avg':'',R.rcad?R.rcad+' on reps':'',R.cmax?R.cmax+' max':''].filter(Boolean).join(' · ');
   return '<div class="rgRow"><div class="rgT"><span>'+SYS[s].ic+' '+SYS[s].nm+'</span><b>'+fv(R.next,R)+'</b></div><p class="rgS">Next target · your range '+fv(R.lo,R).replace(/ \(.*/,'')+' to '+fv(R.hi,R).replace(/ \(.*/,'')+'</p><div class="rgC">'+(cad?'<span>🌀 '+cad+' '+cu(m)+'</span>':'')+'<span>Felt '+(R.rpe!=null?R.rpe+'/10':'?')+'</span>'+(R.hr||R.hrend?'<span>❤️ '+(R.hr||'?')+' avg / '+(R.hrend||'?')+' end</span>':'')+'</div></div>'}).join('')});
- S('ranges').innerHTML=out||'<p class="note">Nothing yet. Log a few bouts with your watts and how hard each one felt, and your ranges show up here.</p>'}
+ try{S('progLines').innerHTML=progLines()}catch(x){}S('ranges').innerHTML=out||'<p class="note">Nothing yet. Log a few bouts with your watts and how hard each one felt, and your ranges show up here.</p>'}
 const kmOut=v=>units==='mi'?Math.round(v/1.609344*10)/10:v;
 function lastLine(k){const l=lastOf(k);if(!l)return '<p class="last">First time on this one. Today sets your baseline.</p>';
  const b=[l.avgw!=null?'<b>'+l.avgw+' W</b> avg':'',l.maxw!=null?'<b>'+l.maxw+' W</b> max':'',l.rpm!=null?'<b>'+l.rpm+'</b> '+cu(l.m||'bike')+' avg':'',l.rpmx!=null?'<b>'+l.rpmx+'</b> '+cu(l.m||'bike')+' max':'',l.dist!=null?'<b>'+kmOut(l.dist)+'</b> '+(units==='mi'?'mi':'km'):'',l.reps!=null?'<b>'+l.reps+'</b> reps on target':''].filter(Boolean).join(' · ');
@@ -1661,7 +1666,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19n';
+const APPV='2026-12-19o';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1919,6 +1924,15 @@ function partsWire(){const g=id=>{const v=S('pt_'+id).value;return v===''?null:+
 
 function wkPickSet(id,e){const sel=S(id+'_k');let v=e.cu?'cu':['tue','fri','sat','satf'].includes(e.k)?'p:'+e.k:null;if(!v){const j=String(e.k).match(/^rs_(.+)_([a-z]+)$/);if(j)v='L:'+j[1]}
  if(v&&[...sel.options].some(o=>o.value===v))sel.value=v;if(sel.value==='cu'){S(id+'_cn').value=e.nm||'';const sy=sysOf(e.k);S(id+'_cs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===sy))}sel.onchange()}
+
+/* Plain-language trend lines (Rich, Dec 19): replaces reading the chart. */
+function progLines(){const log=ls.get('bpLog',[]).slice().sort((a,b)=>a.d<b.d?-1:1),out=[];
+ const M={battery:[e=>e.avgw,'watts','🔋 Battery'],fire:[e=>{const Q=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null&&x.ua==='RPM');return Q.length?Q.reduce((a,x)=>a+x.a,0)/Q.length:e.rpm},'rep cadence','🔥 Fire'],power:[e=>e.tops!=null?e.tops:e.maxw,'top end','🚀 Power']};
+ Object.entries(M).forEach(([sy,[fn,lab,nm]])=>{const V=log.filter(e=>sysOf(e.k)===sy).map(fn).filter(v=>v!=null&&v>0);const n=log.filter(e=>sysOf(e.k)===sy).length;if(!n)return;
+  if(V.length<2){out.push('<p><b>'+nm+'</b>: '+n+' bout'+(n>1?'s':'')+' logged. Log '+lab+' on 2 or more to see a trend.</p>');return}
+  const k=Math.min(3,Math.floor(V.length/2)),a=V.slice(0,k).reduce((x,y)=>x+y,0)/k,b=V.slice(-k).reduce((x,y)=>x+y,0)/k,pc=Math.round((b-a)/a*100);
+  out.push('<p><b>'+nm+'</b>: '+lab+' '+(pc>1?'up '+pc+'%':pc<-1?'down '+Math.abs(pc)+'%':'holding steady')+' since your first bouts ('+n+' logged).</p>')});
+ return out.length?out.join(''):'<p class="note">Log a few bouts and your trends show up here in plain words.</p>'}
 
 }
 </script>
