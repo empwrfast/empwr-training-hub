@@ -1678,7 +1678,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19s';
+const APPV='2026-12-19t';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1911,7 +1911,7 @@ function wkPickRead(id,m){const v=S(id+'_k').value;if(v.startsWith('p:'))return 
 function editWk(k){const log=ls.get('bpLog',[]),e=log[k];if(!e)return;const s=S('pastSheet');
  S('pastBody').innerHTML='<h2 style="margin:0 0 4px">Edit Bout</h2><p class="note" style="margin:0 0 12px">'+esc(hName(e))+' on '+new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'. Your logged numbers stay the same.</p><div class="pg">'+wkPickHTML('ew')+'</div>'+partsHTML(e)+'<button class="go" id="ew_save" type="button" style="width:100%;margin-top:12px">Save</button><button id="ew_x" type="button" style="width:100%;margin-top:8px">Cancel</button>';
  wkPickWire('ew');wkPickSet('ew',e);const prd=partsWire();s.hidden=false;S('ew_x').onclick=()=>s.hidden=true;
- S('ew_save').onclick=()=>{const t=wkPickRead('ew',e.m||'bike'),L=ls.get('bpLog',[]),x=L[k];if(!x)return;x.k=t.k;x.nm=t.nm;x.cu=t.cu;x.edited=Date.now();const pp=prd(),tt=partsTot(pp);if(tt){x.parts=pp;x.time=Math.round(tt*100)/100;const segs2=[[pp.wu.m,pp.wu.r],[(pp.rep.n||0)*(pp.rep.on||0),pp.rep.rw],[Math.max(0,(pp.rep.n||0)-1)*(pp.rep.off||0),pp.rep.re],[pp.cd.m,pp.cd.r]].filter(a=>a[0]&&a[1]);const sm=segs2.reduce((a,b)=>a+b[0],0);if(sm)x.rpm=Math.round(segs2.reduce((a,b)=>a+b[0]*b[1],0)/sm)}ls.set('bpLog',L);s.hidden=true;render();}}
+ S('ew_save').onclick=()=>{const t=wkPickRead('ew',e.m||'bike'),L=ls.get('bpLog',[]),x=L[k];if(!x)return;x.k=t.k;x.nm=t.nm;x.cu=t.cu;x.edited=Date.now();const pp=prd(),tt=partsTot(pp);if(pp.hr!=null)x.hr=pp.hr;if(pp.hrx!=null)x.hrmax=pp.hrx;delete pp.hr;delete pp.hrx;if(tt){x.parts=pp;x.time=Math.round(tt*100)/100;const segs2=[[pp.wu.m,pp.wu.r],[(pp.rep.n||0)*(pp.rep.on||0),pp.rep.rw],[Math.max(0,(pp.rep.n||0)-1)*(pp.rep.off||0),pp.rep.re],[pp.cd.m,pp.cd.r]].filter(a=>a[0]&&a[1]);const sm=segs2.reduce((a,b)=>a+b[0],0);if(sm)x.rpm=Math.round(segs2.reduce((a,b)=>a+b[0]*b[1],0)/sm)}ls.set('bpLog',L);s.hidden=true;render();}}
 
 /* Bout parts (Rich, Dec 19): warm up, main set, easy between, cool down, with rough cadence for each. Shows in History and Strava. */
 function partsGuess(e){const p=JSON.parse(JSON.stringify(e.parts||{}));p.wu=p.wu||{};p.rep=p.rep||{};p.cd=p.cd||{};
@@ -1923,17 +1923,17 @@ function partsGuess(e){const p=JSON.parse(JSON.stringify(e.parts||{}));p.wu=p.wu
  return p}
 function partsTot(p){const n=+p.rep.n||0;return (+p.wu.m||0)+n*(+p.rep.on||0)+Math.max(0,n-1)*(+p.rep.off||0)+(+p.cd.m||0)}
 function partsLines(e){const p=e.parts;if(!p)return [];const L=[],r=v=>v!=null&&v!==''?' @ ~'+v+' RPM':'';
- if(p.wu&&+p.wu.m)L.push('Warm up: '+p.wu.m+' min steady'+r(p.wu.r));
- if(p.rep&&+p.rep.n)L.push('Main: '+p.rep.n+' x '+p.rep.on+' min on'+r(p.rep.rw)+(+p.rep.off?' / '+p.rep.off+' min easy'+r(p.rep.re):''));
- if(p.cd&&+p.cd.m)L.push('Cool down: '+p.cd.m+' min steady'+r(p.cd.r));
+ const hh=v=>v!=null&&v!==''?' · HR '+v:'';if(p.wu&&+p.wu.m)L.push('Warm up: '+p.wu.m+' min steady'+r(p.wu.r)+hh(p.wu.h));
+ if(p.rep&&+p.rep.n)L.push('Main: '+p.rep.n+' x '+p.rep.on+' min on'+r(p.rep.rw)+(p.rep.h!=null?' · HR peak '+p.rep.h:'')+(+p.rep.off?' / '+p.rep.off+' min easy'+r(p.rep.re)+(p.rep.eh!=null?' · HR down to '+p.rep.eh:''):''));
+ if(p.cd&&+p.cd.m)L.push('Cool down: '+p.cd.m+' min steady'+r(p.cd.r)+hh(p.cd.h));
  const t=partsTot({wu:p.wu||{},rep:p.rep||{},cd:p.cd||{}});if(t)L.push('Total: '+Math.round(t*10)/10+' min');return L}
-function partsHTML(e){const p=partsGuess(e),R=rangeOf('battery',e.m||'bike'),zc=R&&R.cad?R.cad:'',f=(id,v,ph,lab)=>'<div><label for="pt_'+id+'">'+lab+'</label><input id="pt_'+id+'" type="number" inputmode="decimal" step="any" value="'+(v==null?'':v)+'" placeholder="'+(ph||'')+'"></div>';
+function partsHTML(e){const p=partsGuess(e),R=rangeOf('battery',e.m||'bike'),zc=R&&R.cad?R.cad:'',hf=(id,v,lab)=>'<div class="hrOnly"><label for="pt_'+id+'">'+lab+'</label><input id="pt_'+id+'" type="number" inputmode="numeric" value="'+(v==null?'':v)+'" placeholder="bpm"></div>',f=(id,v,ph,lab)=>'<div><label for="pt_'+id+'">'+lab+'</label><input id="pt_'+id+'" type="number" inputmode="decimal" step="any" value="'+(v==null?'':v)+'" placeholder="'+(ph||'')+'"></div>';
  return '<p class="eyebrow" style="margin:16px 0 4px">What You Did</p><p class="note" style="margin:0 0 8px">Rough numbers are fine. This becomes your History and Strava write-up.</p>'
- +'<div class="pg"><p class="hbH" style="grid-column:1/-1;margin:4px 0 0">🔋 Warm Up</p>'+f('wum',p.wu.m,'10','Minutes')+f('wur',p.wu.r,zc,'Cadence (RPM)')
- +'<p class="hbH" style="grid-column:1/-1;margin:8px 0 0">🔥 Main Set</p>'+f('n',p.rep.n,'5','Reps')+f('on',p.rep.on,'3','Minutes on')+f('off',p.rep.off,'2','Minutes easy')+f('rw',p.rep.rw,'','Cadence on reps')+f('re',p.rep.re,zc?Math.round(zc*.9):'','Cadence when easy')
- +'<p class="hbH" style="grid-column:1/-1;margin:8px 0 0">🧊 Cool Down</p>'+f('cdm',p.cd.m,'','Minutes')+f('cdr',p.cd.r,zc,'Cadence (RPM)')
+ +'<div class="pg"><p class="hbH" style="grid-column:1/-1;margin:4px 0 0">🔋 Warm Up</p>'+f('wum',p.wu.m,'10','Minutes')+f('wur',p.wu.r,zc,'Cadence (RPM)')+hf('wuh',p.wu.h,'Avg heart rate')
+ +'<p class="hbH" style="grid-column:1/-1;margin:8px 0 0">🔥 Main Set</p>'+f('n',p.rep.n,'5','Reps')+f('on',p.rep.on,'3','Minutes on')+f('off',p.rep.off,'2','Minutes easy')+f('rw',p.rep.rw,'','Cadence on reps')+f('re',p.rep.re,zc?Math.round(zc*.9):'','Cadence when easy')+hf('rh',p.rep.h,'Peak HR on reps')+hf('reh',p.rep.eh,'Low HR when easy')
+ +'<p class="hbH" style="grid-column:1/-1;margin:8px 0 0">🧊 Cool Down</p>'+f('cdm',p.cd.m,'','Minutes')+f('cdr',p.cd.r,zc,'Cadence (RPM)')+hf('cdh',p.cd.h,'Avg heart rate')+'<p class="hbH hrOnly" style="grid-column:1/-1;margin:8px 0 0">❤️ Whole Bout</p>'+hf('hr',e.hr,'Avg heart rate')+hf('hrx',e.hrmax,'Max heart rate')+'<details class="how hrOnly" style="grid-column:1/-1;margin:0"><summary>Where do I find it?</summary><p><b>Apple Watch:</b> iPhone Fitness app, tap the workout, then Heart Rate. Drag along the graph to read each part.</p><p><b>WHOOP, Garmin, Polar, Fitbit, Samsung:</b> open the workout in their app and read the heart rate graph the same way.</p></details>'
  +'<div style="grid-column:1/-1"><label for="pt_tot">Round up the total to (minutes)</label><input id="pt_tot" type="number" inputmode="decimal" placeholder="e.g. 60"><p class="note" id="pt_sum" style="margin:6px 0 0"></p></div></div>'}
-function partsWire(){const g=id=>{const v=S('pt_'+id).value;return v===''?null:+v},rd=()=>({wu:{m:g('wum'),r:g('wur')},rep:{n:g('n'),on:g('on'),off:g('off'),rw:g('rw'),re:g('re')},cd:{m:g('cdm'),r:g('cdr')}});
+function partsWire(){const g=id=>{const v=S('pt_'+id).value;return v===''?null:+v},rd=()=>({wu:{m:g('wum'),r:g('wur'),h:g('wuh')},rep:{n:g('n'),on:g('on'),off:g('off'),rw:g('rw'),re:g('re'),h:g('rh'),eh:g('reh')},cd:{m:g('cdm'),r:g('cdr'),h:g('cdh')},hr:g('hr'),hrx:g('hrx')});
  const paint=()=>{const p=rd(),t=partsTot(p);S('pt_sum').textContent=t?'Adds up to '+Math.round(t*10)/10+' min.':''};
  S('pt_tot').oninput=()=>{const T=g('tot');if(T==null)return paint();const p=rd();p.cd.m=null;const rest=partsTot(p),c=Math.round((T-rest)*10)/10;S('pt_cdm').value=c>0?c:'';paint()};
  ['wum','n','on','off','cdm'].forEach(id=>S('pt_'+id).addEventListener('input',paint));paint();return rd}
