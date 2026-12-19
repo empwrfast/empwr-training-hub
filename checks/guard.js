@@ -9,6 +9,7 @@ const F = {
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
+  ['fw', 'KB defaults to KG', 'kettlebell cards start on KG'],
   ['member', 'msc = el.closest', 'member app: rower / ski pad in seconds'],
   ['tv', 'prCelebrate', 'PR celebration: confetti + name + one of Rich lines on the TV'],
   ['fw', 'METRONOME', 'tap-to-play 60 BPM metronome where a tempo says Metronome'],
