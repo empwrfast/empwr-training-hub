@@ -797,7 +797,7 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
     "Who Is This?!", "Yes Yes Yes!", "That's A PR!", "Way To Go!", "Now We're Rolling!", "Different Level!", "Heck Yeah!", "That Moved!", "Proud Of You!", "Get In There!",
     "That's How It's Done!", "Love To See It!", "Stronger Than Last Time!", "All Ways Forward!", "Somebody's Been Training!", "Huge!", "That's The One!", "Built Different!",
     "Keep Stacking Those!", "Unreal!", "Making It Look Easy!", "Yessir!",
-    "No Big Deal.", "Booyah!", "Freakin' Rights!", "Ayyy!", "You're Kind Of A Big Deal!", "All Day!", "Baby!", "Look What You've Become!", "Big Freakin' W!", "Yeah Buddy! Light Weight!", "Ain't No Thing But A Chicken Wing!", "Winner Winner Chicken Dinner!"];   // Rich's own (Dec 19)
+    "No Big Deal.", "Booyah!", "Freakin' Rights!", "Ayyy!", "You're Kind Of A Big Deal!", "All Day!", "Baby!", "Look What You've Become!", "Big Freakin' W!", "Yeah Buddy! Light Weight!", "Ain't No Thing But A Chicken Wing!", "Winner Winner Chicken Dinner!", "Let Him Cook!", "Muy Fuego!"];   // Rich's own (Dec 19)
   const ADULT = ["Dang, Ain't Got $#!% On You!"];   // athletic adults (SGPT) only, never the athletes (Rich, Dec 19)
   let bag = []; const line = adult => { if (adult && Math.random() < 1 / 12) return ADULT[Math.floor(Math.random() * ADULT.length)]; if (!bag.length) bag = LINES.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return bag.pop(); };
   const st = document.createElement('style'); st.textContent = `#prx{position:fixed;inset:0;z-index:9999;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(18,22,31,.55)}
@@ -818,14 +818,14 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
     raf = parts.length ? requestAnimationFrame(frame) : 0; };
   const Q = []; let busy = false;
   const show = () => { if (busy || !Q.length) return; busy = true; const p = Q.shift();
-    box.querySelector('.pl').textContent = line(p.adult); box.querySelector('.pn').textContent = p.name; box.querySelector('.pt').textContent = p.kind === 'reps' ? 'MOST REPS EVER' : p.kind === 'weight' ? 'HEAVIEST EVER' : 'NEW PERSONAL BEST';
+    box.querySelector('.pl').textContent = line(p.adult).replace('Let Him Cook', p.sex === 'F' ? 'Let Her Cook' : 'Let Him Cook'); box.querySelector('.pn').textContent = p.name; box.querySelector('.pt').textContent = p.kind === 'reps' ? 'MOST REPS EVER' : p.kind === 'weight' ? 'HEAVIEST EVER' : 'NEW PERSONAL BEST';
     box.querySelector('.pw').innerHTML = `${p.w ? p.w + ' × ' : ''}${p.r}${p.w ? '' : ' Reps'}<small>${p.ex}</small>`;
     box.classList.add('on'); burst(); setTimeout(burst, 1400); setTimeout(() => { box.classList.remove('on'); busy = false; setTimeout(show, 700); }, 7000); };
   window.prCelebrate = p => { Q.push(p); show(); };
   const tcase = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Db|Kb|Ssb|Trx|Rdl|Bb|Mb|Esd|Ovr)\b/g, m => m.toUpperCase());
   // watch: every set logged since this screen opened
   const seen = new Set(), done = new Set(); let since = new Date(Date.now() - 2 * 60000).toISOString();
-  const nameCache = {}, exCache = {}, adultOf = {}, e1 = (w, r) => w * (1 + r / 30), NOX = /SLED|JUMP|THROW|SLAM|TOSS|SHOT PUT|\bMB\b|MED ?BALL|SPRINT|BIKE|ROWER|SKI|ERG|CARRY|HOLD|PLANK|HANG|WALK|ROLL/i;
+  const nameCache = {}, exCache = {}, adultOf = {}, sexOf = {}, e1 = (w, r) => w * (1 + r / 30), NOX = /SLED|JUMP|THROW|SLAM|TOSS|SHOT PUT|\bMB\b|MED ?BALL|SPRINT|BIKE|ROWER|SKI|ERG|CARRY|HOLD|PLANK|HANG|WALK|ROLL/i;
   async function check(){ if (typeof sb === 'undefined') return; try {
     const { data: sl } = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,created_at').gt('created_at', since).order('created_at').limit(200);
     for (const s of sl || []) { const key = s.member_id + '|' + s.exercise_id + '|' + s.created_at + '|' + s.weight + '|' + s.reps; if (seen.has(key)) continue; seen.add(key);
@@ -839,8 +839,8 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
       if (w > 0) { const pb = Math.max(...P.map(x => e1(+x.weight || 0, +x.reps))); if (pb > 0 && e1(w, r) > pb) kind = w > Math.max(...P.map(x => +x.weight || 0)) ? 'weight' : 'best'; }
       else { const mr = Math.max(0, ...P.filter(x => !(+x.weight)).map(x => +x.reps)); if (mr && r >= mr + 3) kind = 'reps'; }
       if (!kind) continue; const md = s.member_id + '|' + day; if (done.has(md)) continue; done.add(md);   // one party per person per day
-      if (!nameCache[s.member_id]) { const { data: m } = await sb.from('members').select('first_name,last_name,program').eq('id', s.member_id).single(); nameCache[s.member_id] = m ? `${m.first_name || ''} ${(m.last_name || '').slice(0, 1)}`.trim() : ''; adultOf[s.member_id] = !!m && m.program === 'SGPT'; }
-      prCelebrate({ name: tcase(nameCache[s.member_id]) || 'New PR', ex: exCache[s.exercise_id], w: w || 0, r, kind, adult: adultOf[s.member_id] }); }
+      if (!nameCache[s.member_id]) { const { data: m } = await sb.from('members').select('first_name,last_name,program,sex').eq('id', s.member_id).single(); nameCache[s.member_id] = m ? `${m.first_name || ''} ${(m.last_name || '').slice(0, 1)}`.trim() : ''; adultOf[s.member_id] = !!m && m.program === 'SGPT'; sexOf[s.member_id] = m && m.sex; }
+      prCelebrate({ name: tcase(nameCache[s.member_id]) || 'New PR', ex: exCache[s.exercise_id], w: w || 0, r, kind, adult: adultOf[s.member_id], sex: sexOf[s.member_id] }); }
     if (sl && sl.length) since = sl[sl.length - 1].created_at;
   } catch (e) {} }
   setInterval(check, 15000); setTimeout(check, 4000);
