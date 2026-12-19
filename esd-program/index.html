@@ -522,6 +522,9 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 .shStyles button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .shPrev{display:grid;place-items:center;min-height:200px}
 .shImg{display:block;max-width:100%;max-height:56vh;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.shPh{display:flex;gap:8px;margin-top:10px}.shPhB{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.shPhC{margin-top:8px}.shPhC label{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;margin:6px 0}.shPhC input[type=range]{flex:1}
+#shPrev.ph{touch-action:none}
 .shImg.clear{background:repeating-conic-gradient(#cfd3d8 0 25%,#9aa0a8 0 50%) 0 0/40px 40px}
 </style>
 </head>
@@ -1640,7 +1643,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19k';
+const APPV='2026-12-19l';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1668,7 +1671,7 @@ function shDelta(e){const L=ls.get('bpLog',[]),k0=L.findIndex(x=>(e.id&&x.id===e
  return {t:(pc>0?'↑ ':pc<0?'↓ ':'')+Math.abs(pc)+'% vs last time',pr:best&&pc>0}}
 async function shHeroDraw(e,fmt){const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),S0=SYS[sysOf(e.k)]||{ic:'',nm:''},h=shHero(e),d=shDelta(e);
  try{await document.fonts.load('80px "Bebas Neue"');await document.fonts.load('700 30px Montserrat')}catch(x){}
- g.fillStyle=shP().bg;g.fillRect(0,0,W,H);let gr=g.createRadialGradient(W*.8,H*.18,40,W*.8,H*.18,W);gr.addColorStop(0,'rgba(224,72,59,.30)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ if(!shPhoto(g,W,H)){g.fillStyle=shP().bg;g.fillRect(0,0,W,H);let gr=g.createRadialGradient(W*.8,H*.18,40,W*.8,H*.18,W);gr.addColorStop(0,'rgba(224,72,59,.30)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
  const top=fmt==='story'?150:80,P=80;
  const svg=document.querySelector('header .logo svg');if(svg){try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill=shP().fg});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();g.drawImage(im,P,top,230,126)}catch(x){}}
  g.textAlign='right';g.fillStyle=shP().a+'.6)';g.font='700 26px Montserrat, sans-serif';g.fillText(new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}).toUpperCase(),W-P,top+40);
@@ -1687,9 +1690,13 @@ async function shHeroDraw(e,fmt){const W=1080,H=fmt==='story'?1920:1350,c=docume
  try{const pp=new Image();pp.src='../pitter-patter-red.svg';await pp.decode();const pw=fmt==='story'?240:170,ph=pw*(pp.naturalHeight||1)/(pp.naturalWidth||1);g.drawImage(pp,W-P-pw,H-(fmt==='story'?120:50)-ph,pw,ph)}catch(x){}
  return c}
 
+/* Your own photo behind the card (Rich, Dec 19): picked on the phone, stays on the phone. Cover fit, drag to move, zoom, darken */
+let shPh=null,shPX=.5,shPY=.5,shPZ=1,shPD=.45;
+function shPhoto(g,W,H){if(!shPh)return false;const iw=shPh.naturalWidth,ih=shPh.naturalHeight,k=Math.max(W/iw,H/ih)*shPZ,dw=iw*k,dh=ih*k;
+ g.drawImage(shPh,(W-dw)*shPX,(H-dh)*shPY,dw,dh);g.fillStyle=(shC==='white'?'rgba(255,255,255,':'rgba(16,19,24,')+shPD+')';g.fillRect(0,0,W,H);return true}
 async function shBase(fmt,clear){const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  try{await document.fonts.load('80px "Bebas Neue"');await document.fonts.load('700 30px Montserrat')}catch(x){}
- if(!clear){g.fillStyle=shP().bg;g.fillRect(0,0,W,H);const gr=g.createRadialGradient(W*.5,H*.35,40,W*.5,H*.35,W);gr.addColorStop(0,'rgba(224,72,59,.26)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+ if(!shPhoto(g,W,H)&&!clear){g.fillStyle=shP().bg;g.fillRect(0,0,W,H);const gr=g.createRadialGradient(W*.5,H*.35,40,W*.5,H*.35,W);gr.addColorStop(0,'rgba(224,72,59,.26)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
  return {c,g,W,H}}
 async function shLogo(g,x,y,w,center){const svg=document.querySelector('header .logo svg');if(!svg)return;try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill=shP().fg});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();const h=w*840/1532;g.drawImage(im,center?x-w/2:x,y,w,h)}catch(x){}}
 async function shPP(g,x,y,w){try{const pp=new Image();pp.src='../pitter-patter-red.svg';await pp.decode();g.drawImage(pp,x,y,w,w*(pp.naturalHeight||1)/(pp.naturalWidth||1))}catch(x){}}
@@ -1726,9 +1733,19 @@ async function shBadgeDraw(e,fmt){const {c,g,W,H}=await shBase(fmt,true),P0=shP(
 async function shDraw(e,fmt,st){st=st||'hero';if(st==='stats')return shStatsDraw(e,fmt,false);if(st==='sticker')return shStatsDraw(e,fmt,true);if(st==='reps')return shRepsDraw(e,fmt);if(st==='badge')return shBadgeDraw(e,fmt);return shHeroDraw(e,fmt)}
 
 let shE=null,shF='story',shS='hero';
+function shPhUI(){const on=!!shPh;S('shPhX').hidden=!on;S('shPhC').hidden=!on;S('shPhB').firstChild.textContent=on?'📷 Change Photo':'📷 Add Your Photo';S('shPhD').value=Math.round(shPD*100);S('shPhZ').value=Math.round(shPZ*100);S('shPrev').classList.toggle('ph',on)}
+let shRT=0;function shSoon(){clearTimeout(shRT);shRT=setTimeout(shRender,90)}
+function shPhWire(){shPhUI();
+ S('shFile').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;S('shMsg').textContent='Adding your photo...';try{const b64=await shrink(f),im=new Image();im.src='data:image/jpeg;base64,'+b64;await im.decode();shPh=im;shPX=.5;shPY=.5;shPZ=1;S('shMsg').textContent='';shPhUI();shRender();try{track('share_photo',shF)}catch(x){}}catch(x){S('shMsg').textContent='Couldn\'t open that photo. Try another one.'}ev.target.value=''};
+ S('shPhX').onclick=()=>{shPh=null;shPhUI();shRender()};
+ S('shPhD').oninput=e=>{shPD=+e.target.value/100;shSoon()};S('shPhZ').oninput=e=>{shPZ=+e.target.value/100;shSoon()};
+ const pv=S('shPrev');let drag=null;
+ pv.onpointerdown=e=>{if(!shPh)return;const c=pv.querySelector('canvas');if(!c)return;drag={x:e.clientX,y:e.clientY,px:shPX,py:shPY,w:c.clientWidth,h:c.clientHeight};try{pv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()};
+ pv.onpointermove=e=>{if(!drag)return;shPX=Math.min(1,Math.max(0,drag.px-(e.clientX-drag.x)/drag.w));shPY=Math.min(1,Math.max(0,drag.py-(e.clientY-drag.y)/drag.h));shSoon()};
+ pv.onpointerup=pv.onpointercancel=()=>{drag=null}}
 async function shRender(){const box=S('shPrev');box.innerHTML='<p class="note">Making your card...</p>';const c=await shDraw(shE,shF,shS);c.className='shImg'+(shS==='sticker'||shS==='badge'?' clear':'');box.innerHTML='';box.appendChild(c);S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.classList.toggle('on',b.dataset.shf===shF));S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.classList.toggle('on',b.dataset.shs===shS));S('shBody').querySelectorAll('[data-shc]').forEach(b=>b.classList.toggle('on',b.dataset.shc===shC))}
-function shareOpen(e){if(!e)return;shE=e;S('shBody').innerHTML='<div class="shHd"><h2>Share Your Bout</h2><button type="button" class="shX" id="shX">✕</button></div><div class="shStyles">'+[['hero','Hero'],['reps','Reps'],['stats','Stats'],['sticker','Sticker'],['badge','Badge']].map(x=>'<button type="button" data-shs="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="seg" style="margin:0 0 10px"><button type="button" data-shc="onyx">Onyx</button><button type="button" data-shc="white">White</button></div><div class="seg" style="margin:0 0 10px"><button type="button" data-shf="story">Story 9:16</button><button type="button" data-shf="post">Post 4:5</button></div><div id="shPrev" class="shPrev"></div><button type="button" class="go" id="shGo" style="width:100%;margin-top:12px">Share Or Save</button><p class="note" style="margin:8px 0 0">Swipe styles above. Story fits Instagram, Post fits Strava and the IG feed. Sticker and Badge are see-through: add them on top of your own photo in an IG story.</p><p class="note" id="shMsg"></p>';
- S('shareSheet').hidden=false;shRender();S('shX').onclick=()=>S('shareSheet').hidden=true;
+function shareOpen(e){if(!e)return;shE=e;S('shBody').innerHTML='<div class="shHd"><h2>Share Your Bout</h2><button type="button" class="shX" id="shX">✕</button></div><div class="shStyles">'+[['hero','Hero'],['reps','Reps'],['stats','Stats'],['sticker','Sticker'],['badge','Badge']].map(x=>'<button type="button" data-shs="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="seg" style="margin:0 0 10px"><button type="button" data-shc="onyx">Onyx</button><button type="button" data-shc="white">White</button></div><div class="seg" style="margin:0 0 10px"><button type="button" data-shf="story">Story 9:16</button><button type="button" data-shf="post">Post 4:5</button></div><div id="shPrev" class="shPrev"></div><div class="shPh"><label class="shPhB" id="shPhB">📷 Add Your Photo<input type="file" accept="image/*" id="shFile" hidden></label><button type="button" class="shPhB" id="shPhX" hidden>Remove Photo</button></div><div id="shPhC" class="shPhC" hidden><label>Darken <input type="range" id="shPhD" min="0" max="85" step="1"></label><label>Zoom <input type="range" id="shPhZ" min="100" max="250" step="1"></label><p class="note" style="margin:2px 0 0">Drag the picture above to move your photo.</p></div><button type="button" class="go" id="shGo" style="width:100%;margin-top:12px">Share Or Save</button><p class="note" style="margin:8px 0 0">Swipe styles above. Story fits Instagram, Post fits Strava and the IG feed. Add Your Photo puts your own picture behind any style. Sticker and Badge stay see-through without one.</p><p class="note" id="shMsg"></p>';
+ S('shareSheet').hidden=false;shRender();S('shX').onclick=()=>S('shareSheet').hidden=true;shPhWire();
  S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.onclick=()=>{shF=b.dataset.shf;shRender()});S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.onclick=()=>{shS=b.dataset.shs;shRender()});S('shBody').querySelectorAll('[data-shc]').forEach(b=>b.onclick=()=>{shC=b.dataset.shc;try{localStorage.setItem('bpShC',shC)}catch(x){}shRender()});
  S('shGo').onclick=async()=>{const c=S('shPrev').querySelector('canvas');if(!c)return;const png=shS==='sticker'||shS==='badge',ty=png?'image/png':'image/jpeg',blob=await new Promise(r=>c.toBlob(r,ty,.92)),name='EMPWR-ESD-'+shE.d+'-'+shS+'.'+(png?'png':'jpg'),file=new File([blob],name,{type:ty});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});S('shMsg').textContent='✓ Done.'}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();S('shMsg').textContent='✓ Saved.'}try{track('share',shF)}catch(x){}}catch(x){if(!x||x.name!=='AbortError')S('shMsg').textContent='Couldn\'t share. Try again.'}}}
