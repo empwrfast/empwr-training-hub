@@ -503,6 +503,14 @@ body.focus .ring{touch-action:none}
 body.qpOn .qLog{visibility:hidden}
 
 #shareSheet .askBox{max-height:92vh;overflow:auto}
+#shareSheet{z-index:96}
+.poPh{margin:14px 0 6px;display:flex;flex-direction:column;gap:2px}.poPh b{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.04em;color:var(--red)}.poPh span{font-size:13px;opacity:.75}
+.poWk{display:flex;gap:10px;padding:9px 10px;border-radius:12px;border:1.5px solid var(--line,#e5e7eb);margin:6px 0;align-items:flex-start}.poWk.cu{border-color:var(--red);box-shadow:0 0 0 2px rgba(224,72,59,.15)}.poWk.past{opacity:.55}
+.poL{display:flex;flex-direction:column;min-width:64px}.poL b{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.03em}.poL span{font-size:12px;opacity:.7}.poL em{font-style:normal;font-size:11px;font-weight:800;color:var(--red)}
+.poR{display:flex;flex-wrap:wrap;gap:6px}.poR span{font-size:13px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(127,127,127,.12)}.poR .poB{opacity:.7;border:1px dashed currentColor;background:none}
+.altW{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.altB{flex:0 0 72%;text-align:left;border-radius:12px;border:1.5px solid var(--line,#e5e7eb);background:none;padding:10px;color:inherit;display:flex;flex-direction:column;gap:3px}.altB b{font-size:14px}.altB span{font-size:12px;opacity:.7}
+.poTips{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}.poTips b{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.04em}
+
 .shHd{display:flex;align-items:center;justify-content:space-between}.shHd h2{margin:0}
 .shX{width:36px;height:36px;min-height:0!important;border-radius:50%!important;border:1px solid var(--line)!important;background:transparent!important;padding:0!important}
 .shStyles{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;scrollbar-width:none}.shStyles::-webkit-scrollbar{display:none}
@@ -648,9 +656,10 @@ body.qpOn .qLog{visibility:hidden}
 <section class="card" id="myPlanCard" data-tab="plan" data-ord="0"></section>
 <section class="card painOnly" data-tab="plan" data-ord="1">
   <h2>Your Calendar</h2>
-  <p class="note" style="margin-top:0">Three rides a week: 🔋 long ride Tuesday, 🔋 recovery ride Friday, and one hard day that alternates: 🔥 long intervals on Saturday, or 🚀 short bursts on your burst day. Tap a day to see it.<span class="painOnly"> Move up a week only if the morning after stays at 0 or 1.</span></p>
-  <div class="seg" id="burstSel" style="margin:4px 0 12px"><span class="sl">Burst day</span><button data-b="wed">Wednesday</button><button data-b="sat">Saturday</button></div>
+  <p class="note" style="margin-top:0">🔋 long ride Tuesday, 🔋 recovery ride Friday, 🔥 intervals every Saturday, plus a 🚀 bonus on the day you pick. Tap a day to see it.<span class="painOnly"> Move up a week only if the morning after stays at 0 or 1.</span></p>
+  <div class="seg" id="burstSel" style="margin:4px 0 12px"><span class="sl">🚀 Bonus day</span><button data-b="mon">Mon</button><button data-b="wed">Wed</button><button data-b="thu">Thu</button><button data-b="off">Off</button></div>
   <div class="week" id="plan"></div>
+  <div id="planOv" style="margin-top:18px"></div>
 </section>
 
 <section class="card" id="syncCard" data-tab="plan" data-ord="4">
@@ -714,19 +723,33 @@ S('tog').onclick=()=>{theme=theme==='dark'?'light':'dark';ls.set('bpTheme',theme
 
 const START=new Date(2026,11,1); /* Tue Dec 1 2026 = week 1 */
 const DAY=864e5;
-/* Saturdays alternate: 🚀 short sprints, then 🔥 longer intervals (2 min and 1 min reps) */
+/* Rich's 12 week periodized plan (Dec 19 2026): 🔋 long Tuesday, 🔋 recovery Friday, 🔥 every Saturday, 🚀 bonus on the day he picks.
+   3 build weeks + 1 lighter week per phase. Base (2 min reps) > Build (3 min reps) > Peak (4 x 4 style). After week 12 it loops Build + Peak. */
+const PH={Base:'Build the engine. Long rides get longer, Saturday reps are 2 min.',Build:'Stretch the reps to 3 min. Same effort, longer hold.',Peak:'4 min reps at 8 out of 10, the 4 x 4 style. The hardest block.'};
 const W=[
- {tue:60,fri:60,sat:{t:'pow',ph:1,on:8,off:52,reps:10}},
- {tue:75,fri:60,sat:{t:'fire',on:120,off:120,reps:4}},
- {tue:90,fri:60,sat:{t:'pow',ph:2,on:10,off:50,reps:8}},
- {tue:60,fri:45,sat:{t:'fire',on:60,off:60,reps:6}}
+ {ph:'Base',tue:60,fri:60,sat:{on:120,off:120,reps:4},bur:{ph:1,on:8,off:52,reps:10}},
+ {ph:'Base',tue:75,fri:60,sat:{on:120,off:120,reps:5},bur:{ph:1,on:8,off:52,reps:12}},
+ {ph:'Base',tue:90,fri:60,sat:{on:120,off:120,reps:6},bur:{ph:2,on:10,off:50,reps:8}},
+ {ph:'Base',lite:1,tue:60,fri:45,sat:{on:120,off:120,reps:4},bur:null},
+ {ph:'Build',tue:75,fri:60,sat:{on:180,off:120,reps:4},bur:{ph:2,on:10,off:50,reps:8}},
+ {ph:'Build',tue:90,fri:60,sat:{on:180,off:120,reps:5},bur:{ph:2,on:10,off:50,reps:10}},
+ {ph:'Build',tue:105,fri:60,sat:{on:180,off:120,reps:6},bur:{ph:3,on:12,off:48,reps:6}},
+ {ph:'Build',lite:1,tue:75,fri:45,sat:{on:180,off:120,reps:4},bur:null},
+ {ph:'Peak',tue:90,fri:60,sat:{on:240,off:180,reps:3},bur:{ph:3,on:12,off:48,reps:6}},
+ {ph:'Peak',tue:105,fri:60,sat:{on:240,off:180,reps:4},bur:{ph:3,on:12,off:48,reps:8}},
+ {ph:'Peak',tue:105,fri:60,sat:{on:240,off:150,reps:4},bur:{ph:4,on:15,off:45,reps:5}},
+ {ph:'Peak',lite:1,tue:75,fri:45,sat:{on:240,off:180,reps:2},bur:null}
 ];
-const satMin=x=>Math.round(15+x.sat.reps*(x.sat.on+x.sat.off)/60);
-const satName=x=>x.sat.t==='fire'?'Long Intervals':'Short Bursts';
-const satSub=x=>x.sat.t==='fire'?x.sat.reps+' x '+(x.sat.on/60)+' min hard / '+(x.sat.off/60)+' min easy':'Phase '+x.sat.ph+': '+x.sat.reps+' x '+x.sat.on+' sec hard / '+x.sat.off+' sec easy';
-const satIc=x=>x.sat.t==='fire'?'🔥':'🚀';
-const burstDay=()=>ls.get('bpBurst','wed');
-const intDow=x=>x.sat.t==='fire'?6:(burstDay()==='sat'?6:3);
+const wIdx=wa=>wa<12?wa:4+((wa-12)%8);
+const satMin=x=>Math.round(15+(x.sat.reps*x.sat.on+(x.sat.reps-1)*x.sat.off)/60);
+const burMin=x=>x.bur?Math.round(15+x.bur.reps*(x.bur.on+x.bur.off)/60):0;
+const satName=x=>x.sat.on>=240?'4 x 4 Style':'Long Intervals';
+const satSub=x=>x.sat.reps+' x '+(x.sat.on/60)+' min hard / '+(x.sat.off%60?x.sat.off/60+'':x.sat.off/60)+' min easy';
+const burSub=x=>'Phase '+x.bur.ph+': '+x.bur.reps+' x '+x.bur.on+' sec hard / '+x.bur.off+' sec easy';
+const satIc=x=>'🔥';
+const burstDay=()=>{const v=ls.get('bpBurst','wed');return v==='sat'?'wed':v};
+const burDow=()=>({mon:1,wed:3,thu:4})[burstDay()]??-1;
+const intDow=x=>6;
 const peakW=()=>ls.get('bpPeak',null);let prevCur=null;
 const tgtW=()=>{const p=peakW();return p?Math.round(p*.8/5)*5:null};
 const peakFor=m=>{const P=ls.get('bpPeakM',{})||{};return P[m]||(m==='bike'?peakW():null)};
@@ -734,14 +757,14 @@ const peakDate=m=>(ls.get('bpPeakMD',{})||{})[m]||null;
 function setPeak(m,v){const P=ls.get('bpPeakM',{})||{},D=ls.get('bpPeakMD',{})||{};const Hh=ls.get('bpPeakHist',{})||{};(Hh[m]=Hh[m]||[]).push(v);ls.set('bpPeakHist',Hh);P[m]=v;D[m]=new Date().toISOString().slice(0,10);ls.set('bpPeakM',P);ls.set('bpPeakMD',D);if(m==='bike')ls.set('bpPeak',v)}
 /* retest after a calendar month or 12 bouts on that modality, whichever comes first */
 function peakDue(m){if(SPDT.has(m))return false;if(!peakFor(m))return true;const d=peakDate(m);if(!d)return false;const L=ls.get('bpLog',[]).filter(e=>(e.m||'bike')===m&&e.d>d).length;const mo=new Date(d+'T12:00');mo.setMonth(mo.getMonth()+1);return Date.now()>=mo.getTime()||L>=12}
-function sessions(w){const x=W[w];const tg=tgtW();return{
+function sessions(w){const x=W[w];const tg=tgtW(),fe=x.sat.on>=240?'8 out of 10':'7 to 8 out of 10',o={
  tue:{key:'tue',name:'Long Ride',sub:x.tue+' min Zone 2',steps:['Easy the whole way. Nose breathing or full sentences','Note the watts at that effort, that is your Zone 2 number','Your Tuesday long bout'],segs:[{n:'Zone 2',s:x.tue*60,t:'easy'}]},
- fri:{key:'fri',name:'Recovery Spin',sub:x.fri+' min very easy',steps:['Easier than Tuesday. Legs just turning','Flush, not training','Your Friday recovery bout'],segs:[{n:'Recovery',s:x.fri*60,t:'easy'}]},
- sat:x.sat.t==='fire'?{key:'satf',name:'Long Intervals',sub:satSub(x),steps:['Warm up 10 min, building to steady','Then '+x.sat.reps+' reps: '+(x.sat.on/60)+' min hard at 7 to 8 out of 10, '+(x.sat.off/60)+' min easy spin','Hold the same watts on every rep. If the last rep drops off, start a little easier next time','Cool down 5 min','Long day (no Brody)? Tick the hour box under Pick Your Modality'],
-  segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});if(i<x.sat.reps)a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
- :{key:'sat',name:'Short Bursts',sub:satSub(x),steps:['Warm up 10 min with 2 or 3 short build ups',x.sat.reps+' reps: '+x.sat.on+' sec hard ('+(tg?'hit '+tg+' watts':'7 out of 10')+'), '+x.sat.off+' sec easy spin','Cool down 5 min','Log top speed and reps that hit target','Want 🔥 instead? Pick any Fire bout. Long day (no Brody)? Tick the hour box under Pick Your Modality'],
-  segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}
-}}
+ fri:{key:'fri',name:'Recovery Ride',sub:x.fri+' min very easy',steps:['Easier than Tuesday. Legs just turning','Flush, not training','Your Friday recovery bout'],segs:[{n:'Recovery',s:x.fri*60,t:'easy'}]},
+ sat:{key:'satf',name:satName(x),sub:satSub(x),steps:['Warm up 10 min, building to steady','Then '+x.sat.reps+' reps: '+(x.sat.on/60)+' min hard at '+fe+', '+(x.sat.off/60)+' min easy spin','Hold the same cadence on every rep. If the last rep drops off, start a little easier next time','Cool down 5 min','Short on time (Brody weekend)? Do the reps, trim the warm up to 5 min'],
+  segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.sat.reps;i++){a.push({n:'Go Hard',s:x.sat.on,t:'work',r:i,of:x.sat.reps});if(i<x.sat.reps)a.push({n:'Easy Spin',s:x.sat.off,t:'rest',r:i,of:x.sat.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()}};
+ if(x.bur)o.bur={key:'sat',name:'Short Bursts',sub:burSub(x),steps:['Bonus 🚀 day. Skip it if Saturday left you cooked','Warm up 10 min with 2 or 3 short build ups',x.bur.reps+' reps: '+x.bur.on+' sec hard ('+(tg?'hit '+tg+' watts':'fast, top speed')+'), '+x.bur.off+' sec easy spin','Cool down 5 min','Log top speed and reps that hit target'],
+  segs:(()=>{const a=[{n:'Warm Up',s:600,t:'easy'}];for(let i=1;i<=x.bur.reps;i++){a.push({n:'Go Hard',s:x.bur.on,t:'work',r:i,of:x.bur.reps});a.push({n:'Easy Spin',s:x.bur.off,t:'rest',r:i,of:x.bur.reps})}a.push({n:'Cool Down',s:300,t:'easy'});return a})()};
+ return o}
 /* Run Swap: Nike Run Club run types done on a machine. Match time and effort (1 to 10), not distance. */
 const MACH={run:{n:'Indoor Treadmill Run',v:'Jog',hill:'Treadmill incline 6 to 8 percent, drive the arms'},road:{n:'Outdoor Run',v:'Jog',hill:'Find a hill, drive the arms, walk or jog back down'},curve:{n:'Curved Treadmill',v:'Jog',hill:'Lean in, short quick steps, drive the arms'},row:{n:'Row Erg',v:'Row',hill:'Power strokes at 20 to 24 strokes per min, full drive every stroke'},berg:{n:'Bike Erg',v:'Spin',hill:'Damper up, seated, big smooth pushes'},ski:{n:'Ski Erg',v:'Ski',hill:'Big pulls, full hinge, hands finish past the hips'},bike:{n:'Echo Bike',v:'Spin',hill:'Big seated pushes, arms and legs driving'},versa:{n:'VersaClimber',v:'Climb',hill:'Resistance up, slow strong steps'}};
 const SPDT=new Set(['run','road','curve']);const duOf=m=>m==='row'||m==='ski'||m==='berg'?'m':m==='versa'?'ft':null;
@@ -782,7 +805,7 @@ function nrcSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Coo
  const d=D[key]||D.rundown;let r=0;const segs=d.segs();const n=segs.filter(x=>x.t==='work').length;segs.forEach(x=>{if(x.t==='work'){r++;x.r=r;x.of=n}});
  return {name:d.name,sub:d.sub,steps:d.steps,segs,mind:!!d.mind}}
 /* Methods: Norwegian 4x4 plus Joel Jamieson's methods, sorted into Battery / Fire / Power. Starting doses sit at the low end of work and reps, high end of rest (his progression rule) */
-const JJ_ORDER=['mas6','spr6','fin10','walkrun','ss1','ss2','tempo','hict','hstep','hsled','hlunge','gthresh','nor4x4','rthresh','redmax','rpe','gpower','rpower','gpe'];
+const JJ_ORDER=['mas6','spr6','fin10','walkrun','ss1','ss2','tempo','hict','hstep','hsled','hlunge','gthresh','nor4x4','rthresh','redmax','rpe','gpower','rpower','gpe'],OG_ORDER=['ogladder','ognsplit','ognose','ogpyr','ogover','ogcount','ogminute','ogfly','ogstairs','ogrocket'];
 function jjSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Cool Down',s:n,t:'easy'}),W2=(n,s)=>({n,s,t:'work'}),R2=(n,s)=>({n,s,t:'rest'});
  const times=(n,f)=>{let a=[];for(let k=0;k<n;k++)a=a.concat(f(k));return a},out=a=>{if(a.length&&a[a.length-1].t==='rest')a.pop();return a};
  const D={
@@ -797,6 +820,16 @@ function jjSession(key){const wu=n=>({n:'Warm Up',s:n,t:'easy'}),cd=n=>({n:'Cool
  hstep:{sys:'battery',eq:1,name:'HICT Step-Ups',sub:'2 x 10 min weighted step-ups, heart rate under 150',steps:['Joel Jamieson HICT with step-ups','Knee-high box. Weight vest, backpack or light dumbbells (start with bodyweight)','Step up hard, drive the other knee up, step down under control. Switch legs every rep','One rep every 3 to 5 sec, nonstop','Heart rate at or under 150. Over 160, slow down','5 min easy between sets. Build to 2 or 3 x 20 min','Heavier on the legs than the bike (the step down loads them), so not a recovery day option'],segs:()=>[wu(300),W2('Step-ups, 1 every 3-5 sec',600),R2('Easy walk',300),W2('Step-ups, 1 every 3-5 sec',600),cd(300)]},
  hsled:{sys:'battery',eq:1,name:'HICT Sled Drag',sub:'2 x 10 min heavy sled, heart rate under 150',steps:['Joel Jamieson HICT with a sled','Load it heavy enough that every step is a hard push','Long forceful steps, nonstop. Turn and go back at the end of the turf','Heart rate at or under 150. Over 160, slow down','5 min easy between sets. Build to 2 or 3 x 20 min'],segs:()=>[wu(300),W2('Heavy sled, every step hard',600),R2('Easy walk',300),W2('Heavy sled, every step hard',600),cd(300)]},
  hlunge:{sys:'battery',eq:1,name:'HICT Lunges',sub:'2 x 10 min weighted walking lunges, heart rate under 150',steps:['Joel Jamieson HICT with lunges. He calls it brutal','Weight vest or light dumbbells (start with bodyweight)','Drive hard out of every lunge. One every 3 to 5 sec, nonstop','Heart rate at or under 150. Over 160, slow down','5 min easy between sets. Build to 2 or 3 x 20 min','Hard on the legs, so keep it away from heavy leg days'],segs:()=>[wu(300),W2('Lunges, 1 every 3-5 sec',600),R2('Easy walk',300),W2('Lunges, 1 every 3-5 sec',600),cd(300)]},
+ ogladder:{sys:'battery',name:'Gear Ladder',sub:'45 min steady with small lifts',steps:['EMPWR original. Steady, with a small gear change every 5 min','5 min easy, then 8 rounds: 4 min at 4 out of 10, 1 min at 5 out of 10','Breathing stays calm on the lifts. If it doesn\'t, the lift is too big'],segs:()=>{const a=[wu(300)];for(let i=0;i<8;i++){a.push(W2('Steady 4/10',240),W2('Lift 5/10',60))}return a}},
+ ognsplit:{sys:'battery',name:'Negative Split',sub:'40 min, second half a touch faster',steps:['EMPWR original','First 20 min at 4 out of 10. Note your cadence','Last 20 min a few RPM faster at the same calm breathing','Finishing stronger than you started is the win'],segs:()=>[W2('First half 4/10',1200),W2('Second half, a touch faster',1200)]},
+ ognose:{sys:'battery',name:'Nose Breather',sub:'30 min, nose breathing only',steps:['EMPWR original','Mouth closed the whole bout','If you need to open your mouth, slow down until you don\'t','Builds the easy engine and calms you down'],segs:()=>[W2('Nose only, 3/10',900),W2('Nose only, 4/10',900)]},
+ ogpyr:{sys:'fire',name:'The Pyramid',sub:'1-2-3-4-3-2-1 min at 8 out of 10',steps:['EMPWR original','Warm up 8 min','Hard reps of 1, 2, 3, 4, 3, 2, 1 min at 8 out of 10','Easy spin for half the time of the rep you just did','Hold the same cadence on the way down as on the way up'],segs:()=>{const a=[wu(480)];[1,2,3,4,3,2,1].forEach((m,i,A)=>{a.push(W2(m+' min at 8/10',m*60));if(i<A.length-1)a.push(R2('Easy',m*30))});a.push(cd(300));return a}},
+ ogover:{sys:'fire',name:'Over-Unders',sub:'4 x (2 min at 7, 1 min at 9)',steps:['EMPWR original','Warm up 8 min','Each round: 2 min just under hard (7 out of 10), then 1 min over it (9 out of 10)','3 min easy between rounds','Teaches you to settle while working hard'],segs:()=>{const a=[wu(480)];for(let i=0;i<4;i++){a.push(W2('Under 7/10',120),W2('Over 9/10',60));if(i<3)a.push(R2('Easy',180))}a.push(cd(300));return a}},
+ ogcount:{sys:'fire',name:'The Countdown',sub:'5-4-3-2-1 min, faster every rep',steps:['EMPWR original','Warm up 8 min','Reps of 5, 4, 3, 2, 1 min, 2 min easy between','Each rep a notch harder: 7, 7.5, 8, 8.5, then 9 out of 10','Shorter reps, faster legs'],segs:()=>{const a=[wu(480)];[[5,'7/10'],[4,'7.5/10'],[3,'8/10'],[2,'8.5/10'],[1,'9/10']].forEach(([m,e],i)=>{a.push(W2(m+' min at '+e,m*60));if(i<4)a.push(R2('Easy',120))});a.push(cd(300));return a}},
+ ogminute:{sys:'fire',name:'Minute Club',sub:'10 x 1 min hard / 1 min easy',steps:['EMPWR original','Warm up 8 min','10 rounds: 1 min at 8 out of 10, 1 min easy','Same cadence on rep 10 as rep 1. That\'s the club'],segs:()=>{const a=[wu(480)];for(let i=0;i<10;i++){a.push(W2('1 min at 8/10',60));if(i<9)a.push(R2('Easy',60))}a.push(cd(300));return a}},
+ ogfly:{sys:'power',name:'Flying 10s',sub:'8 x 10 sec all out from a rolling start',steps:['EMPWR original','Warm up 10 min with 2 or 3 build ups','8 sprints of 10 sec from a rolling start','2 full min easy between. Fully fresh every rep','Log your top speed'],segs:()=>{const a=[wu(600)];for(let i=0;i<8;i++){a.push(W2('All out',10));if(i<7)a.push(R2('Easy',120))}a.push(cd(300));return a}},
+ ogstairs:{sys:'power',name:'Stair Sprints',sub:'3 sets of 6, 8, 10 sec all out',steps:['EMPWR original','Warm up 10 min with 2 or 3 build ups','Each set: 6 sec, 8 sec, then 10 sec all out, 60 sec easy between','3 min easy between sets'],segs:()=>{const a=[wu(600)];for(let k=0;k<3;k++){[6,8,10].forEach((t,i)=>{a.push(W2(t+' sec all out',t));if(i<2)a.push(R2('Easy',60))});if(k<2)a.push(R2('Easy between sets',180))}a.push(cd(300));return a}},
+ ogrocket:{sys:'power',name:'Rocket Ladder',sub:'5-10-15-20-15-10-5 sec all out',steps:['EMPWR original','Warm up 10 min with 2 or 3 build ups','All-out reps of 5, 10, 15, 20, 15, 10, 5 sec','Easy spin about 6 times the rep length (1 to 2 min)','Top speed should hold on the way back down'],segs:()=>{const a=[wu(600)];[5,10,15,20,15,10,5].forEach((t,i,A)=>{a.push(W2(t+' sec all out',t));if(i<A.length-1)a.push(R2('Easy',Math.min(120,Math.max(60,t*6))))});a.push(cd(300));return a}},
  gthresh:{sys:'fire',name:'Threshold (Green)',sub:'2 x 5 min at 7/10, 3 min easy',steps:['Warm up 10 min','5 min comfortably hard, just under redline','3 min easy between','Build toward 30 min of total work'],segs:()=>[wu(600),...out(times(2,()=>[W2('Threshold 7/10',300),R2('Easy 3/10',180)])),cd(300)]},
  nor4x4:{sys:'fire',name:'Norwegian 4x4',sub:'4 x 4 min at 8 to 9/10, 3 min easy',steps:['Warm up 10 min','4 min hard, about 85 to 95% of max heart rate','3 min easy between','Hard but steady. Even pace across all 4'],segs:()=>[wu(600),...out(times(4,()=>[W2('Hard 8-9/10',240),R2('Easy 3/10',180)])),cd(300)]},
  rthresh:{sys:'fire',name:'Threshold (Red)',sub:'3 x 2 min at 8/10, 2 min easy',steps:['Warm up 10 min','2 min just over redline','2 min easy between','Build toward 12 min of total work'],segs:()=>[wu(600),...out(times(3,()=>[W2('Hard 8/10',120),R2('Easy 3/10',120)])),cd(300)]},
@@ -823,9 +856,9 @@ function swapSessionRS(type,m){const M=MACH[m]||MACH.bike,v=M.v,wu=n=>({n:'Warm 
   o={sub:'20 min of surges, 15 sec to 2 min',steps:['Warm up 8 min','Surges at 8 out of 10, cruise at 5 out of 10 between','The timer calls each surge','Cool down 5 min'],segs:a}}
  return {key:'rs_'+type+'_'+m,type,mach:m,du:duOf(m),name:RS_NAME[type]+' · '+M.n,...o}}
 const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-const wkAbs=Math.max(0,Math.floor((t0-START)/(7*DAY)));let wkIdx=wkAbs%4;const blockNo=Math.floor(wkAbs/4)+1,blockStart=new Date(START.getTime()+(blockNo-1)*28*DAY);
+const wkAbs=Math.max(0,Math.floor((t0-START)/(7*DAY)));let wkIdx=wIdx(wkAbs);const blockNo=Math.floor(wkAbs/4)+1,blockStart=new Date(START.getTime()+(blockNo-1)*28*DAY);
 const dow=t0.getDay();
-const todayKey=dow===2?'tue':dow===5?'fri':dow===intDow(W[wkIdx])?'sat':null;
+const todayKey=dow===2?'tue':dow===5?'fri':dow===6?'sat':dow===burDow()&&W[wkIdx].bur?'bur':null;
 let cur=sessions(wkIdx)[todayKey||'sat'];
 
 const lastOf=k=>ls.get('bpLog',[]).find(e=>e.k===k)||null;
@@ -990,13 +1023,13 @@ function lastLine(k){const l=lastOf(k);if(!l)return '<p class="last">First time 
 function tgtLine(k){if(k!=='sat')return '';const tg=tgtW(),l=lastOf('sat');
  if(spdTarget('bike'))return '';
  return '<span class="tgt">'+(tg?'Target every rep: '+tg+' W (80% of '+peakW()+' W peak)':'Target: 7 out of 10'+(l&&l.maxw!=null?'. Last best '+l.maxw+' W':''))+'</span>'}
-function renderToday(){const s=sessions(wkIdx),k=cur.key,m=cur.mach||ls.get('bpMach','bike'),sy=sysOf(k),isToday=!cur.mach&&(k===todayKey||(todayKey==='sat'&&k==='satf'));
+function renderToday(){const s=sessions(wkIdx),k=cur.key,m=cur.mach||ls.get('bpMach','bike'),sy=sysOf(k),isToday=!cur.mach&&(k===todayKey||(todayKey==='sat'&&k==='satf')||(todayKey==='bur'&&k==='sat'));
  const nm=String(cur.name||'').replace(/ · .*$/,'');
  S('today').innerHTML='<span class="tag">'+(isToday?'Today · Week '+(wkIdx+1):SYS[sy].ic+' '+SYS[sy].nm+' Bout')+'</span><h2 style="margin:4px 0">'+esc(nm)+'</h2><p style="margin:0 0 8px;font-weight:700">'+esc(cur.sub||'')+'</p>'+effLine(k,m)
   +chaseHTML(k,m)+(cur.steps&&cur.steps.length?'<details class="how"><summary>How It Works</summary><ol>'+cur.steps.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>':'')+tgtLine(k)+lastLine(k)
-  +'<button class="go startBig" id="goToday">Start Bout</button>';
+  +'<button class="go startBig" id="goToday">Start Bout</button>'+'<div id="todayAlts"></div>';if(isToday&&todayKey)setTimeout(()=>{const t=S('todayAlts');if(t)t.innerHTML=calAlts({k:todayKey})},0);
  try{ritPaint()}catch(e){} S('goToday').onclick=()=>{document.body.classList.add('armed');S('start').click();setTimeout(()=>document.querySelector('.timer').scrollIntoView({behavior:'smooth',block:'start'}),60)};
- setTimeout(renderPicker,0);S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat'].map(k=>'<option value="'+k+'"'+(s[k].key===cur.key?' selected':'')+'>'+SYS[sysOf(s[k].key)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="Methods">'+JJ_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
+ setTimeout(renderPicker,0);S('pick').innerHTML='<optgroup label="This Week">'+['tue','fri','sat','bur'].filter(k=>s[k]).map(k=>'<option value="'+k+'"'+(s[k].key===cur.key?' selected':'')+'>'+SYS[sysOf(s[k].key)].ic+' Week '+(wkIdx+1)+' · '+s[k].name+' ('+s[k].sub+')</option>').join('')+'</optgroup><optgroup label="Conditioning Bouts">'+RS_ORDER.map(t=>'<option value="rs:'+t+'"'+(cur.type===t?' selected':'')+'>'+SYS[sysOf('rs_'+t+'_')].ic+' '+({recovery:'Recovery',long:'Long Steady',progression:'Progression',tempo:'Tempo',longint:'Long Intervals',shortint:'Short Intervals',hills:'Hill Repeats',fartlek:'Fartlek'})[t]+'</option>').join('')+'</optgroup><optgroup label="EMPWR Originals">'+OG_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Methods">'+JJ_ORDER.map(t=>'<option value="rs:jj_'+t+'"'+(cur.type==='jj_'+t?' selected':'')+'>'+jjSession(t).name+'</option>').join('')+'</optgroup><optgroup label="Speed Bouts">'+NRC_ORDER.map(t=>'<option value="rs:nrc_'+t+'"'+(cur.type==='nrc_'+t?' selected':'')+'>🔥 '+nrcSession(t).name+'</option>').join('')+'</optgroup>'}
 S('pick').onchange=()=>{const v=S('pick').value;cur=v.startsWith('rs:')?swapSession(v.slice(3),ls.get('bpMach','bike')):sessions(wkIdx)[v];load()};
 S('mach').onchange=()=>{ls.set('bpMach',S('mach').value);if(cur.mach){cur=swapSession(cur.type,S('mach').value);load()}};
 
@@ -1102,7 +1135,7 @@ function sinceShow(f){const el=S('sinceL'),put=()=>{el.textContent=sinceList[sin
 S('sinceCard').onclick=()=>{if(sinceList.length>1){sinceI=(sinceI+1)%sinceList.length;sinceShow(true);track('since_tap')}};
 /* finish screen */
 function nextBout(k){const PL=ls.get('bpPlan',null);if(PL&&PL.core&&PL.core.length){const t=k.replace(/^rs_/,'').replace(/_[a-z]+$/,'');let ix=PL.core.findIndex(v=>v.slice(3)===t);const v=PL.core[(ix+1)%PL.core.length];return {v,nm:planName(v)}}
- const ord=['tue','fri','sat'],j=ord.indexOf(k==='satf'?'sat':k);const v=ord[(j+1)%3];const x=sessions(wkIdx)[v];return x?{v,nm:SYS[sysOf(x.key)].ic+' '+x.name}:null}
+ const ord=['tue','fri','sat'],j=Math.max(0,ord.indexOf(k==='satf'?'sat':k));const v=ord[(j+1)%3];const x=sessions(wkIdx)[v];return x?{v,nm:SYS[sysOf(x.key)].ic+' '+x.name}:null}
 function boom(){const c=S('confetti'),cols=['#E0483B','#111827','#F4B400','#9CA3AF','#E0483B'];c.innerHTML=Array.from({length:44},(_,k)=>'<i style="left:'+Math.round(Math.random()*100)+'%;background:'+cols[k%cols.length]+';animation-delay:'+(Math.random()*.35).toFixed(2)+'s;transform:rotate('+Math.round(Math.random()*180)+'deg)"></i>').join('');if(navigator.vibrate)try{navigator.vibrate([20,40,30])}catch(x){}setTimeout(()=>c.innerHTML='',2400)}
 function openDone(e){const log=ls.get('bpLog',[]),s=sysOf(e.k),md=boutVal(e,s,'w')!=null?'w':'sp',v=boutVal(e,s,md);
  const prev=log.filter(x=>x.id!==e.id&&sysOf(x.k)===s&&(x.m||'bike')===(e.m||'bike')&&boutVal(x,s,md)!=null);const best=prev.length?Math.max(...prev.map(x=>boutVal(x,s,md))):null;
@@ -1184,8 +1217,8 @@ function spdTarget(m){if(m!=='bike')return null;const t=topSpd(m);if(!t)return n
 let calSel=null;
 let calM=null;
 function dKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function planOn(dt){const d0=new Date(dt);d0.setHours(0,0,0,0);if(d0<START)return null;const wa=Math.floor((d0-START)/(7*DAY)),w=wa%4,x=W[w],dw=d0.getDay(),k=dw===2?'tue':dw===5?'fri':dw===intDow(x)?'sat':null;if(!k)return null;
- const sx=sessions(w);return {w,x,k,ses:sx[k],min:k==='tue'?x.tue:k==='fri'?x.fri:satMin(x),ic:k==='sat'?satIc(x):'🔋',block:Math.floor(wa/4)+1}}
+function planOn(dt){const d0=new Date(dt);d0.setHours(0,0,0,0);if(d0<START)return null;const wa=Math.floor((d0-START)/(7*DAY)),w=wIdx(wa),x=W[w],dw=d0.getDay(),k=dw===2?'tue':dw===5?'fri':dw===6?'sat':dw===burDow()&&x.bur?'bur':null;if(!k)return null;
+ const sx=sessions(w);return {w,wa,x,k,ses:sx[k],min:k==='tue'?x.tue:k==='fri'?x.fri:k==='bur'?burMin(x):satMin(x),ic:k==='sat'?'🔥':k==='bur'?'🚀':'🔋',block:Math.floor(wa/4)+1}}
 function calHTML(){const log=ls.get('bpLog',[]),by={};log.forEach(e=>{(by[e.d]=by[e.d]||[]).push(e)});const today=dKey(new Date(t0));
  if(!calM){const n=new Date(t0);calM=[n.getFullYear(),n.getMonth()]}const [Y,M]=calM,first=new Date(Y,M,1),last=new Date(Y,M+1,0),start=new Date(Y,M,1-first.getDay());
  const mins=e=>e.time!=null?e.time:0,inM=log.filter(e=>{const d=new Date(e.d+'T12:00');return d.getFullYear()===Y&&d.getMonth()===M});
@@ -1202,14 +1235,14 @@ function calHTML(){const log=ls.get('bpLog',[]),by={};log.forEach(e=>{(by[e.d]=b
   h+='<div class="scWt"><b>'+Math.round(wDone)+'</b><span>of '+wPlan+'′</span></div></div>'}
  h+='</div><div class="scLeg"><span><i class="scDot done mini">🔋</i>Done (bigger = longer)</span><span><i class="scDot plan mini">🔋</i>Planned</span></div><div class="calDet" id="calDet"></div>';return h}
 function calDetail(id){const el=S('calDet');if(!el)return;const dt=new Date(id+'T12:00'),L=ls.get('bpLog',[]).filter(e=>e.d===id),pl=planOn(dt);
- let h='<p class="eyebrow" style="margin:0">'+dt.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+(pl?' · Block '+pl.block+', Week '+(pl.w+1)+(pl.w===3?' (lighter)':''):'')+'</p>';
+ let h='<p class="eyebrow" style="margin:0">'+dt.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+(pl?' · '+pl.x.ph+', Week '+(pl.w+1)+(pl.x.lite?' (lighter)':''):'')+'</p>';
  L.forEach(e=>{const M=hMets(e).slice(0,3);h+='<div class="cdDone"><h3>'+((SYS[sysOf(e.k)]||{}).ic||'')+' '+esc(hName(e))+' <span class="cdOk">✓ Done</span></h3><p class="cdSub">'+[e.time!=null?mss(e.time)+' min':null].concat(M.map(m=>m[1])).filter(Boolean).map(esc).join(' · ')+'</p></div>'});
  if(pl&&!L.length){const x=pl.x,k=pl.k,prev=pl.w?W[pl.w-1]:null;let chg='';
-  if(prev){if(k==='sat'){chg=x.sat.t!==prev.sat.t?(x.sat.t==='fire'?'Switches to longer intervals this week':'Back to short bursts this week'):(x.sat.reps!==prev.sat.reps?(x.sat.reps>prev.sat.reps?'↑ ':'↓ ')+Math.abs(x.sat.reps-prev.sat.reps)+' reps vs last week':'Same as last week')}else{const d=x[k]-prev[k];chg=d?(d>0?'↑ ':'↓ ')+Math.abs(d)+' min vs last week':'Same as last week'}}
-  const feel=k==='tue'?'4 to 5 out of 10. Full sentences the whole way.':k==='fri'?'2 to 3 out of 10. Legs just turning.':x.sat.t==='fire'?'7 to 8 out of 10. Hold the same cadence every rep.':'Fast and short. Full easy spin between.';
-  h+='<h3>'+pl.ic+' '+esc(pl.ses.name)+'</h3><p class="cdSub">'+esc(pl.ses.sub)+' · '+pl.min+' min</p><p class="cdFeel">'+feel+'</p>'+(chg?'<p class="cdChg">'+chg+'</p>':'')+(id>=dKey(new Date(t0))?'<button class="go" id="calGo" type="button" style="width:100%">Line It Up</button>':'<p class="note" style="margin:6px 0 0">Missed this one? Add it from History with + Add A Past Bout.</p>')}
+  if(k==='bur'){chg='Bonus. Skip it if you feel flat'}else if(prev){if(k==='sat'){chg=x.sat.on!==prev.sat.on?'Reps get longer this week: '+(x.sat.on/60)+' min':(x.sat.reps!==prev.sat.reps?(x.sat.reps>prev.sat.reps?'↑ ':'↓ ')+Math.abs(x.sat.reps-prev.sat.reps)+' reps vs last week':'Same as last week')}else{const d=x[k]-prev[k];chg=d?(d>0?'↑ ':'↓ ')+Math.abs(d)+' min vs last week':'Same as last week'}}
+  const feel=k==='tue'?'4 to 5 out of 10. Full sentences the whole way.':k==='fri'?'2 to 3 out of 10. Legs just turning.':k==='sat'?(x.sat.on>=240?'8 out of 10. Hard but steady, same cadence every rep.':'7 to 8 out of 10. Hold the same cadence every rep.'):'Fast and short. Full easy spin between.';
+  h+='<h3>'+pl.ic+' '+esc(pl.ses.name)+'</h3><p class="cdSub">'+esc(pl.ses.sub)+' · '+pl.min+' min</p><p class="cdFeel">'+feel+'</p>'+(chg?'<p class="cdChg">'+chg+'</p>':'')+(id>=dKey(new Date(t0))?'<button class="go" id="calGo" type="button" style="width:100%">Line It Up</button>'+calAlts(pl):'<p class="note" style="margin:6px 0 0">Missed this one? Add it from History with + Add A Past Bout.</p>')}
  if(!pl&&!L.length)h+='<p class="note" style="margin:6px 0 0">Rest day. Lift, walk the dog, sleep well.</p>';
- el.innerHTML=h;const g=S('calGo');if(g)g.onclick=()=>{cur=pl.ses;load();pTab='week';renderPicker();setTab('train');setTimeout(()=>S('today').scrollIntoView({behavior:'smooth',block:'start'}),120)}}
+ el.innerHTML=h;el.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{const p=S('pick');p.value=b.dataset.alt;p.onchange();pTab=null;renderPicker();setTab('train');setTimeout(()=>S('today').scrollIntoView({behavior:'smooth',block:'start'}),120)});const g=S('calGo');if(g)g.onclick=()=>{cur=pl.ses;load();pTab='week';renderPicker();setTab('train');setTimeout(()=>S('today').scrollIntoView({behavior:'smooth',block:'start'}),120)}}
 function calWire(){const cal=S('plan');cal.onclick=e=>{const n=e.target.closest('.scNav');if(n){calM=[calM[0],calM[1]+(+n.dataset.nav)];const d=new Date(calM[0],calM[1],1);calM=[d.getFullYear(),d.getMonth()];cal.innerHTML=calHTML();calWire();return}
   const b=e.target.closest('.scD');if(!b)return;calSel=b.dataset.d;cal.querySelectorAll('.scD').forEach(x=>x.classList.toggle('sel',x===b));calDetail(calSel)};
  if(!calSel){const T=dKey(new Date(t0));let id=T;for(let i=0;i<8;i++){const d=new Date(new Date(T+'T12:00').getTime()+i*DAY);if(planOn(d)){id=dKey(d);break}}calSel=id;const b=cal.querySelector('[data-d="'+id+'"]');if(b)b.classList.add('sel')}
@@ -1314,7 +1347,7 @@ function render(){try{renderRanges();renderCps();renderSince();renderRing();rend
  if(S('peakLater'))S('peakLater').onclick=()=>{ls.set('bpPeakLater',new Date().toISOString().slice(0,10));S('gate').hidden=true};
  askPeak();
  if(S('peakSave'))S('peakSave').onclick=()=>{const v=+S('peakIn').value;if(v>0){ls.set('bpPeak',v);cur=sessions(wkIdx)[cur.key==='satf'?'sat':cur.key];render();renderToday()}};
- S('plan').innerHTML=calHTML();calWire();S('burstSel').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.b===burstDay());b.onclick=()=>{ls.set('bpBurst',b.dataset.b);location.reload()}});
+ S('plan').innerHTML=calHTML();calWire();if(S('planOv'))S('planOv').innerHTML=planOverview();S('burstSel').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.b===burstDay());b.onclick=()=>{ls.set('bpBurst',b.dataset.b);location.reload()}});
  chart()}
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
 S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
@@ -1601,7 +1634,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-18i';
+const APPV='2026-12-19d';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1629,61 +1662,89 @@ function shDelta(e){const L=ls.get('bpLog',[]),k0=L.findIndex(x=>(e.id&&x.id===e
  return {t:(pc>0?'↑ ':pc<0?'↓ ':'')+Math.abs(pc)+'% vs last time',pr:best&&pc>0}}
 async function shHeroDraw(e,fmt){const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),S0=SYS[sysOf(e.k)]||{ic:'',nm:''},h=shHero(e),d=shDelta(e);
  try{await document.fonts.load('80px "Bebas Neue"');await document.fonts.load('700 30px Montserrat')}catch(x){}
- g.fillStyle='#101318';g.fillRect(0,0,W,H);let gr=g.createRadialGradient(W*.8,H*.18,40,W*.8,H*.18,W);gr.addColorStop(0,'rgba(224,72,59,.30)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle=shP().bg;g.fillRect(0,0,W,H);let gr=g.createRadialGradient(W*.8,H*.18,40,W*.8,H*.18,W);gr.addColorStop(0,'rgba(224,72,59,.30)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
  const top=fmt==='story'?150:80,P=80;
- const svg=document.querySelector('header .logo svg');if(svg){try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill='#fff'});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();g.drawImage(im,P,top,230,126)}catch(x){}}
- g.textAlign='right';g.fillStyle='rgba(255,255,255,.6)';g.font='700 26px Montserrat, sans-serif';g.fillText(new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}).toUpperCase(),W-P,top+40);
+ const svg=document.querySelector('header .logo svg');if(svg){try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill=shP().fg});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();g.drawImage(im,P,top,230,126)}catch(x){}}
+ g.textAlign='right';g.fillStyle=shP().a+'.6)';g.font='700 26px Montserrat, sans-serif';g.fillText(new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}).toUpperCase(),W-P,top+40);
  g.fillStyle='#E0483B';g.fillText('ENERGY SYSTEM DEVELOPMENT',W-P,top+80);g.textAlign='left';
  let y=top+(fmt==='story'?330:250);
- g.font='64px sans-serif';g.fillText(S0.ic||'',P,y-10);g.fillStyle='#fff';g.font='92px "Bebas Neue", Impact, sans-serif';const tt=stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,'');g.fillText(tt.toUpperCase(),P+90,y);
- g.fillStyle='rgba(255,255,255,.6)';g.font='600 30px Montserrat, sans-serif';g.fillText(S0.nm?S0.nm+' bout · '+S0.how:'',P,y+52);
- y+=fmt==='story'?250:240;g.fillStyle='rgba(255,255,255,.55)';g.font='800 28px Montserrat, sans-serif';g.fillText(h.lab.toUpperCase(),P,y-160<0?y:y-150);
- g.fillStyle='#fff';g.font='300px "Bebas Neue", Impact, sans-serif';g.fillText(String(h.v),P-6,y+80);const hw=g.measureText(String(h.v)).width;g.fillStyle='#E0483B';g.font='80px "Bebas Neue", Impact, sans-serif';g.fillText(h.u,P+hw+10,y+80);
- if(d){y+=150;g.font='800 34px Montserrat, sans-serif';const tw=g.measureText(d.t).width+(d.pr?170:0)+48;g.fillStyle='rgba(224,72,59,.18)';g.beginPath();g.roundRect(P,y-44,tw,64,32);g.fill();g.fillStyle='#fff';g.fillText(d.t,P+24,y);if(d.pr){g.fillStyle='#E9B949';g.fillText('🏆 PR',P+24+g.measureText(d.t).width+24,y)}}
- if(h.reps.length>1){y+=fmt==='story'?110:80;const ch=fmt==='story'?260:170,mx=Math.max(...h.reps),mn=Math.min(...h.reps)*.85,bw=(W-2*P)/h.reps.length;g.fillStyle='rgba(255,255,255,.55)';g.font='800 24px Montserrat, sans-serif';g.fillText('EVERY REP',P,y);y+=20;
-  h.reps.forEach((v,j)=>{const bh=Math.max(10,(v-mn)/(mx-mn||1)*ch);g.fillStyle=v===mx?'#E0483B':'rgba(255,255,255,.28)';g.beginPath();g.roundRect(P+j*bw+6,y+ch-bh,bw-12,bh,10);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.font='700 24px Montserrat, sans-serif';g.textAlign='center';g.fillText(String(v),P+j*bw+bw/2,y+ch+34);g.textAlign='left'});y+=ch+60}
+ g.font='64px sans-serif';g.fillText(S0.ic||'',P,y-10);g.fillStyle=shP().fg;g.font='92px "Bebas Neue", Impact, sans-serif';const tt=stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,'');g.fillText(tt.toUpperCase(),P+90,y);
+ g.fillStyle=shP().a+'.6)';g.font='600 30px Montserrat, sans-serif';g.fillText(S0.nm?S0.nm+' bout · '+S0.how:'',P,y+52);
+ y+=fmt==='story'?250:240;g.fillStyle=shP().a+'.55)';g.font='800 28px Montserrat, sans-serif';g.fillText(h.lab.toUpperCase(),P,y-160<0?y:y-150);
+ g.fillStyle=shP().fg;g.font='300px "Bebas Neue", Impact, sans-serif';g.fillText(String(h.v),P-6,y+80);const hw=g.measureText(String(h.v)).width;g.fillStyle='#E0483B';g.font='80px "Bebas Neue", Impact, sans-serif';g.fillText(h.u,P+hw+10,y+80);
+ if(d){y+=150;g.font='800 34px Montserrat, sans-serif';const tw=g.measureText(d.t).width+(d.pr?170:0)+48;g.fillStyle='rgba(224,72,59,.18)';g.beginPath();g.roundRect(P,y-44,tw,64,32);g.fill();g.fillStyle=shP().fg;g.fillText(d.t,P+24,y);if(d.pr){g.fillStyle='#E9B949';g.fillText('🏆 PR',P+24+g.measureText(d.t).width+24,y)}}
+ if(h.reps.length>1){y+=fmt==='story'?110:80;const ch=fmt==='story'?260:170,mx=Math.max(...h.reps),mn=Math.min(...h.reps)*.85,bw=(W-2*P)/h.reps.length;g.fillStyle=shP().a+'.55)';g.font='800 24px Montserrat, sans-serif';g.fillText('EVERY REP',P,y);y+=20;
+  h.reps.forEach((v,j)=>{const bh=Math.max(10,(v-mn)/(mx-mn||1)*ch);g.fillStyle=v===mx?'#E0483B':shP().a+'.28)';g.beginPath();g.roundRect(P+j*bw+6,y+ch-bh,bw-12,bh,10);g.fill();g.fillStyle=shP().a+'.7)';g.font='700 24px Montserrat, sans-serif';g.textAlign='center';g.fillText(String(v),P+j*bw+bw/2,y+ch+34);g.textAlign='left'});y+=ch+60}
  const M=[['Time',e.time!=null?mss(e.time):null],['Distance',hDist(e)],['Avg HR',e.hr!=null?e.hr+' bpm':null],['Max HR',e.hrmax!=null?e.hrmax+' bpm':null],['Effort',e.rpe!=null?e.rpe+'/10':null],['Avg Watts',h.lab!=='Avg Watts'&&e.avgw!=null?e.avgw+' W':null]].filter(m=>m[1]!=null).slice(0,fmt==='story'?4:2);
  y=Math.max(y+40,H-(fmt==='story'?600:300));const colW=(W-2*P)/2;
- M.forEach((m,j)=>{const x=P+(j%2)*colW,yy=y+Math.floor(j/2)*150;g.fillStyle='rgba(255,255,255,.5)';g.font='800 24px Montserrat, sans-serif';g.fillText(m[0].toUpperCase(),x,yy);g.fillStyle='#fff';g.font='78px "Bebas Neue", Impact, sans-serif';g.fillText(String(m[1]),x,yy+74)});
+ M.forEach((m,j)=>{const x=P+(j%2)*colW,yy=y+Math.floor(j/2)*150;g.fillStyle=shP().a+'.5)';g.font='800 24px Montserrat, sans-serif';g.fillText(m[0].toUpperCase(),x,yy);g.fillStyle=shP().fg;g.font='78px "Bebas Neue", Impact, sans-serif';g.fillText(String(m[1]),x,yy+74)});
  try{const pp=new Image();pp.src='../pitter-patter-red.svg';await pp.decode();const pw=fmt==='story'?240:170,ph=pw*(pp.naturalHeight||1)/(pp.naturalWidth||1);g.drawImage(pp,W-P-pw,H-(fmt==='story'?120:50)-ph,pw,ph)}catch(x){}
  return c}
 
 async function shBase(fmt,clear){const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  try{await document.fonts.load('80px "Bebas Neue"');await document.fonts.load('700 30px Montserrat')}catch(x){}
- if(!clear){g.fillStyle='#101318';g.fillRect(0,0,W,H);const gr=g.createRadialGradient(W*.5,H*.35,40,W*.5,H*.35,W);gr.addColorStop(0,'rgba(224,72,59,.26)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+ if(!clear){g.fillStyle=shP().bg;g.fillRect(0,0,W,H);const gr=g.createRadialGradient(W*.5,H*.35,40,W*.5,H*.35,W);gr.addColorStop(0,'rgba(224,72,59,.26)');gr.addColorStop(1,'rgba(224,72,59,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
  return {c,g,W,H}}
-async function shLogo(g,x,y,w,center){const svg=document.querySelector('header .logo svg');if(!svg)return;try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill='#fff'});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();const h=w*840/1532;g.drawImage(im,center?x-w/2:x,y,w,h)}catch(x){}}
+async function shLogo(g,x,y,w,center){const svg=document.querySelector('header .logo svg');if(!svg)return;try{const sv=svg.cloneNode(true);sv.setAttribute('width','1532');sv.setAttribute('height','840');sv.querySelectorAll('*').forEach(n=>{n.style.fill=shP().fg});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();const h=w*840/1532;g.drawImage(im,center?x-w/2:x,y,w,h)}catch(x){}}
 async function shPP(g,x,y,w){try{const pp=new Image();pp.src='../pitter-patter-red.svg';await pp.decode();g.drawImage(pp,x,y,w,w*(pp.naturalHeight||1)/(pp.naturalWidth||1))}catch(x){}}
 function shStack(e){const h=shHero(e),M=[[h.lab,h.v+' '+h.u]];if(h.lab!=='Time'&&e.time!=null)M.push(['Time',mss(e.time)]);if(h.lab!=='Distance'&&hDist(e))M.push(['Distance',hDist(e)]);if(e.hr!=null)M.push(['Avg HR',e.hr+' bpm']);if(e.rpe!=null)M.push(['Effort',e.rpe+'/10']);return M}
 async function shStatsDraw(e,fmt,clear){const {c,g,W,H}=await shBase(fmt,clear),S0=SYS[sysOf(e.k)]||{ic:''},M=shStack(e).slice(0,4),d=shDelta(e);g.textAlign='center';
  const lh=fmt==='story'?250:200,blockH=M.length*lh;let y=(H-blockH)/2+(clear?0:40);
- if(!clear){await shLogo(g,W/2,fmt==='story'?170:70,240,true);g.fillStyle='#fff';g.font='600 30px Montserrat, sans-serif';g.fillText((S0.ic||'')+'  '+stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,''),W/2,y-50)}
- M.forEach((m,j)=>{const yy=y+j*lh;g.fillStyle=clear?'#fff':'rgba(255,255,255,.55)';g.font='800 30px Montserrat, sans-serif';g.fillText(m[0].toUpperCase(),W/2,yy+40);g.fillStyle='#fff';g.font=(fmt==='story'?150:120)+'px "Bebas Neue", Impact, sans-serif';if(clear){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=18}g.fillText(String(m[1]),W/2,yy+40+(fmt==='story'?150:120));g.shadowBlur=0});
+ if(!clear){await shLogo(g,W/2,fmt==='story'?170:70,240,true);g.fillStyle=shP().fg;g.font='600 30px Montserrat, sans-serif';g.fillText((S0.ic||'')+'  '+stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,''),W/2,y-50)}
+ M.forEach((m,j)=>{const yy=y+j*lh;g.fillStyle=clear?shP().fg:shP().a+'.55)';g.font='800 30px Montserrat, sans-serif';g.fillText(m[0].toUpperCase(),W/2,yy+40);g.fillStyle=shP().fg;g.font=(fmt==='story'?150:120)+'px "Bebas Neue", Impact, sans-serif';if(clear){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=18}g.fillText(String(m[1]),W/2,yy+40+(fmt==='story'?150:120));g.shadowBlur=0});
  if(d&&!clear){g.fillStyle=d.pr?'#E9B949':'#E0483B';g.font='800 32px Montserrat, sans-serif';g.fillText(d.t+(d.pr?'  🏆 PR':''),W/2,y+blockH+40)}
  if(clear)await shLogo(g,W/2,y+blockH+20,220,true);else await shPP(g,W/2-140,H-(fmt==='story'?220:130),280);g.textAlign='left';return c}
 async function shRepsDraw(e,fmt){const {c,g,W,H}=await shBase(fmt),h=shHero(e),P=80,d=shDelta(e),S0=SYS[sysOf(e.k)]||{ic:''};
- await shLogo(g,P,fmt==='story'?150:70,200);g.fillStyle='#fff';g.font='86px "Bebas Neue", Impact, sans-serif';const y0=fmt==='story'?470:330;g.fillText(((S0.ic||'')+' '+stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,'')).toUpperCase(),P,y0);
- g.fillStyle='rgba(255,255,255,.55)';g.font='700 28px Montserrat, sans-serif';g.fillText(new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),P,y0+50);
+ await shLogo(g,P,fmt==='story'?150:70,200);g.fillStyle=shP().fg;g.font='86px "Bebas Neue", Impact, sans-serif';const y0=fmt==='story'?470:330;g.fillText(((S0.ic||'')+' '+stTitle(e).replace(/ \| EMPWR ESD$/,'').replace(/^\S+\s/,'')).toUpperCase(),P,y0);
+ g.fillStyle=shP().a+'.55)';g.font='700 28px Montserrat, sans-serif';g.fillText(new Date(e.d+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),P,y0+50);
  const R=h.reps.length?h.reps:[+h.v],ch=fmt==='story'?820:560,cy=y0+120,mx=Math.max(...R),mn=Math.min(...R)*.8,bw=(W-2*P)/R.length;
- R.forEach((v,j)=>{const bh=Math.max(16,(v-mn)/(mx-mn||1)*ch);const x=P+j*bw+8,w=bw-16;const gg=g.createLinearGradient(0,cy+ch-bh,0,cy+ch);gg.addColorStop(0,v===mx?'#ff7a5c':'rgba(255,255,255,.45)');gg.addColorStop(1,v===mx?'#E0483B':'rgba(255,255,255,.12)');g.fillStyle=gg;g.beginPath();g.roundRect(x,cy+ch-bh,w,bh,14);g.fill();
-  g.fillStyle='#fff';g.textAlign='center';g.font=(R.length>10?40:56)+'px "Bebas Neue", Impact, sans-serif';g.fillText(String(v),x+w/2,cy+ch-bh-16);g.fillStyle='rgba(255,255,255,.5)';g.font='700 22px Montserrat, sans-serif';g.fillText(R.length>1?'R'+(j+1):h.lab,x+w/2,cy+ch+36);g.textAlign='left'});
- let y=cy+ch+110;g.fillStyle='rgba(255,255,255,.55)';g.font='800 26px Montserrat, sans-serif';g.fillText((h.lab+(h.reps.length>1?' per rep':'')).toUpperCase()+' · '+h.u,P,y);
+ R.forEach((v,j)=>{const bh=Math.max(16,(v-mn)/(mx-mn||1)*ch);const x=P+j*bw+8,w=bw-16;const gg=g.createLinearGradient(0,cy+ch-bh,0,cy+ch);gg.addColorStop(0,v===mx?'#ff7a5c':shP().a+'.45)');gg.addColorStop(1,v===mx?'#E0483B':shP().a+'.12)');g.fillStyle=gg;g.beginPath();g.roundRect(x,cy+ch-bh,w,bh,14);g.fill();
+  g.fillStyle=shP().fg;g.textAlign='center';g.font=(R.length>10?40:56)+'px "Bebas Neue", Impact, sans-serif';g.fillText(String(v),x+w/2,cy+ch-bh-16);g.fillStyle=shP().a+'.5)';g.font='700 22px Montserrat, sans-serif';g.fillText(R.length>1?'R'+(j+1):h.lab,x+w/2,cy+ch+36);g.textAlign='left'});
+ let y=cy+ch+110;g.fillStyle=shP().a+'.55)';g.font='800 26px Montserrat, sans-serif';g.fillText((h.lab+(h.reps.length>1?' per rep':'')).toUpperCase()+' · '+h.u,P,y);
  if(d){g.fillStyle=d.pr?'#E9B949':'#E0483B';g.font='800 32px Montserrat, sans-serif';g.fillText(d.t+(d.pr?'  🏆 PR':''),P,y+56)}
  await shPP(g,W-P-260,H-(fmt==='story'?170:80)-90,260);return c}
-async function shDraw(e,fmt,st){st=st||'hero';if(st==='stats')return shStatsDraw(e,fmt,false);if(st==='sticker')return shStatsDraw(e,fmt,true);if(st==='reps')return shRepsDraw(e,fmt);return shHeroDraw(e,fmt)}
+let shC='onyx';try{shC=localStorage.getItem('bpShC')||'onyx'}catch(x){}
+function shP(){return shC==='white'?{bg:'#FFFFFF',fg:'#12161F',a:'rgba(18,22,31,'}:{bg:'#101318',fg:'#fff',a:'rgba(255,255,255,'}}
+async function shBadgeDraw(e,fmt){const {c,g,W,H}=await shBase(fmt,true),P0=shP(),h=shHero(e),S0=SYS[sysOf(e.k)]||{ic:''},cx=W/2,cy=H/2,R=430;
+ g.save();g.translate(cx,cy);g.rotate(-0.12);
+ g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=30;g.fillStyle='#E0483B';g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.fill();g.shadowBlur=0;
+ g.fillStyle=P0.bg;g.beginPath();g.arc(0,0,R-96,0,Math.PI*2);g.fill();
+ g.strokeStyle='#E0483B';g.lineWidth=6;g.setLineDash([4,16]);g.beginPath();g.arc(0,0,R-122,0,Math.PI*2);g.stroke();g.setLineDash([]);
+ const ring='PITTER PATTER  ✦  MAKE IT MATTER  ✦  ';g.fillStyle='#fff';g.font='64px "Bebas Neue", Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';
+ const tot=g.measureText(ring+ring).width,rr=R-48;let ang=-Math.PI/2;const full=ring+ring,k=(Math.PI*2*rr)/tot;
+ for(const ch of full){const w=g.measureText(ch).width*k;ang+=w/2/rr;g.save();g.rotate(ang+Math.PI/2);g.fillText(ch,0,-rr);g.restore();ang+=w/2/rr}
+ try{const d=document.querySelector('#knob path').getAttribute('d'),pa=new Path2D(d),sc=0.5;g.save();g.translate(0,-105);g.scale(sc,sc);g.translate(-105.5,-199);g.fillStyle='#E0483B';g.fill(pa);g.restore()}catch(x){}
+ g.fillStyle=P0.fg;g.font='120px "Bebas Neue", Impact, sans-serif';g.fillText(String(h.v)+' '+h.u.toUpperCase(),0,180);
+ g.fillStyle=P0.a+'.6)';g.font='800 30px Montserrat, sans-serif';g.fillText(((S0.ic||'')+'  '+h.lab).toUpperCase(),0,250);
+ g.restore();g.textAlign='left';g.textBaseline='alphabetic';return c}
+async function shDraw(e,fmt,st){st=st||'hero';if(st==='stats')return shStatsDraw(e,fmt,false);if(st==='sticker')return shStatsDraw(e,fmt,true);if(st==='reps')return shRepsDraw(e,fmt);if(st==='badge')return shBadgeDraw(e,fmt);return shHeroDraw(e,fmt)}
 
 let shE=null,shF='story',shS='hero';
-async function shRender(){const box=S('shPrev');box.innerHTML='<p class="note">Making your card...</p>';const c=await shDraw(shE,shF,shS);c.className='shImg'+(shS==='sticker'?' clear':'');box.innerHTML='';box.appendChild(c);S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.classList.toggle('on',b.dataset.shf===shF));S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.classList.toggle('on',b.dataset.shs===shS))}
-function shareOpen(e){if(!e)return;shE=e;S('shBody').innerHTML='<div class="shHd"><h2>Share Your Bout</h2><button type="button" class="shX" id="shX">✕</button></div><div class="shStyles">'+[['hero','Hero'],['reps','Reps'],['stats','Stats'],['sticker','Sticker']].map(x=>'<button type="button" data-shs="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="seg" style="margin:0 0 10px"><button type="button" data-shf="story">Story 9:16</button><button type="button" data-shf="post">Post 4:5</button></div><div id="shPrev" class="shPrev"></div><button type="button" class="go" id="shGo" style="width:100%;margin-top:12px">Share Or Save</button><p class="note" style="margin:8px 0 0">Swipe styles above. Story fits Instagram, Post fits Strava and the IG feed. Sticker is see-through: add it on top of your own photo in an IG story.</p><p class="note" id="shMsg"></p>';
+async function shRender(){const box=S('shPrev');box.innerHTML='<p class="note">Making your card...</p>';const c=await shDraw(shE,shF,shS);c.className='shImg'+(shS==='sticker'||shS==='badge'?' clear':'');box.innerHTML='';box.appendChild(c);S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.classList.toggle('on',b.dataset.shf===shF));S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.classList.toggle('on',b.dataset.shs===shS));S('shBody').querySelectorAll('[data-shc]').forEach(b=>b.classList.toggle('on',b.dataset.shc===shC))}
+function shareOpen(e){if(!e)return;shE=e;S('shBody').innerHTML='<div class="shHd"><h2>Share Your Bout</h2><button type="button" class="shX" id="shX">✕</button></div><div class="shStyles">'+[['hero','Hero'],['reps','Reps'],['stats','Stats'],['sticker','Sticker'],['badge','Badge']].map(x=>'<button type="button" data-shs="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="seg" style="margin:0 0 10px"><button type="button" data-shc="onyx">Onyx</button><button type="button" data-shc="white">White</button></div><div class="seg" style="margin:0 0 10px"><button type="button" data-shf="story">Story 9:16</button><button type="button" data-shf="post">Post 4:5</button></div><div id="shPrev" class="shPrev"></div><button type="button" class="go" id="shGo" style="width:100%;margin-top:12px">Share Or Save</button><p class="note" style="margin:8px 0 0">Swipe styles above. Story fits Instagram, Post fits Strava and the IG feed. Sticker and Badge are see-through: add them on top of your own photo in an IG story.</p><p class="note" id="shMsg"></p>';
  S('shareSheet').hidden=false;shRender();S('shX').onclick=()=>S('shareSheet').hidden=true;
- S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.onclick=()=>{shF=b.dataset.shf;shRender()});S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.onclick=()=>{shS=b.dataset.shs;shRender()});
- S('shGo').onclick=async()=>{const c=S('shPrev').querySelector('canvas');if(!c)return;const png=shS==='sticker',ty=png?'image/png':'image/jpeg',blob=await new Promise(r=>c.toBlob(r,ty,.92)),name='EMPWR-ESD-'+shE.d+'-'+shS+'.'+(png?'png':'jpg'),file=new File([blob],name,{type:ty});
+ S('shBody').querySelectorAll('[data-shf]').forEach(b=>b.onclick=()=>{shF=b.dataset.shf;shRender()});S('shBody').querySelectorAll('[data-shs]').forEach(b=>b.onclick=()=>{shS=b.dataset.shs;shRender()});S('shBody').querySelectorAll('[data-shc]').forEach(b=>b.onclick=()=>{shC=b.dataset.shc;try{localStorage.setItem('bpShC',shC)}catch(x){}shRender()});
+ S('shGo').onclick=async()=>{const c=S('shPrev').querySelector('canvas');if(!c)return;const png=shS==='sticker'||shS==='badge',ty=png?'image/png':'image/jpeg',blob=await new Promise(r=>c.toBlob(r,ty,.92)),name='EMPWR-ESD-'+shE.d+'-'+shS+'.'+(png?'png':'jpg'),file=new File([blob],name,{type:ty});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});S('shMsg').textContent='✓ Done.'}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();S('shMsg').textContent='✓ Saved.'}try{track('share',shF)}catch(x){}}catch(x){if(!x||x.name!=='AbortError')S('shMsg').textContent='Couldn\'t share. Try again.'}}}
 
 /* Learn video: switch audio to normal playback so it plays with sound even when the silent switch is on; back to mix mode after */
 document.querySelectorAll('video').forEach(v=>{v.addEventListener('play',()=>{asSet('playback');v.muted=false});['pause','ended'].forEach(ev=>v.addEventListener(ev,()=>asSet('ambient')))});
 
 function hictTip(m){return ({versa:'VersaClimber: resistance high, one slow, powerful step every 3 to 5 sec. Best machine at EMPWR for this',berg:'Bike Erg: damper 10, 20 to 30 RPM, every push hard',row:'Row Erg: damper up, pull as hard and fast as you can, then come back slowly. Good technique every stroke',ski:'Ski Erg: damper 10, one big pull every 3 to 5 sec',bike:'Echo Bike gets harder only when you go faster, so it cannot do heavy and slow. Do step-ups with a vest or a sled drag on this timer, or switch to the VersaClimber',run:'Treadmill: top incline, slow powerful walk. Or step-ups with a vest on a knee-high box, switching legs',curve:'Step-ups with a vest on a knee-high box, switching legs, or a heavy sled drag on this timer',road:'Outside: heavy sled drag, or step-ups with a vest or backpack on a knee-high step'})[m]||'Pick a machine you can make heavy, or do step-ups with a vest'}
+
+function planOverview(){const now=wkAbs,base=now<12?0:12+Math.floor((now-12)/8)*8,first=now<12?0:base-8+4;
+ const rows=[];for(let wa=(now<12?0:now-((now-12)%8)-0);rows.length<(now<12?12:8);wa++){rows.push(wa)}
+ const fd=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});let h='<h2 style="margin:0 0 4px">Your 12 Week Plan</h2><p class="note" style="margin:0 0 10px">'+(now<12?'Week '+(now+1)+' of 12.':'Round '+(Math.floor((now-12)/8)+2)+': Build and Peak again, a little stronger.')+' Each phase is 3 build weeks, then 1 lighter week.</p>';let ph='';
+ rows.forEach(wa=>{const x=W[wIdx(wa)],st=new Date(START.getTime()+wa*7*DAY),cu=wa===now;
+  if(x.ph!==ph){ph=x.ph;h+='<div class="poPh"><b>'+ph+'</b><span>'+PH[ph]+'</span></div>'}
+  h+='<div class="poWk'+(cu?' cu':'')+(wa<now?' past':'')+'"><div class="poL"><b>Wk '+(wIdx(wa)+1)+'</b><span>'+fd(st)+'</span>'+(x.lite?'<em>Lighter</em>':'')+'</div><div class="poR"><span>🔋 Tue '+x.tue+'′</span><span>🔥 Sat '+x.sat.reps+' x '+(x.sat.on/60)+'′</span><span>🔋 Fri '+x.fri+'′</span>'+(x.bur?'<span class="poB">🚀 '+x.bur.reps+' x '+x.bur.on+'s</span>':'')+'</div></div>'});
+ h+='<div class="poTips"><b>How To Use It</b><span>🚀 is a bonus. Put it on any day that isn\'t Friday or next to Saturday. Skip it when you feel flat.</span><span>Morning after feels worse than a 2? Repeat the week instead of moving up.</span><span>Missed a day? Don\'t double up. Pick up where the calendar is.</span><span>Short on time? Keep the Saturday reps, trim the warm up.</span></div>';return h}
+
+function calAlts(pl){try{const sy=pl.k==='sat'?'fire':pl.k==='bur'?'power':'battery',L=pickItems().filter(x=>!x.wk&&x.s===sy);if(!L.length)return '';
+ const want=pl.k==='fri'?/recover|easy|SS1|mindful/i:pl.k==='tue'?/long|steady|SS2|progress|HICT/i:null,sc=x=>want&&want.test(x.nm+' '+x.sub)?0:1,top=L.slice().sort((a,b)=>sc(a)-sc(b));
+ return '<p class="eyebrow" style="margin:14px 0 6px">Or swap for another '+SYS[sy].ic+' '+SYS[sy].nm+' bout ('+top.length+') · scroll →</p><div class="altW">'+top.map(x=>'<button type="button" class="altB" data-alt="'+x.v+'"><b>'+esc(x.nm)+'</b><span>'+esc(x.sub)+'</span></button>').join('')+'</div><p class="note" style="margin:6px 0 0">All '+SYS[sy].ic+' options are on the Train tab under '+SYS[sy].nm+'.</p>'}catch(e){return ''}}
+
+document.addEventListener('click',e=>{const b=e.target.closest('#today [data-alt]');if(!b)return;const p=S('pick');p.value=b.dataset.alt;p.onchange();pTab=null;renderPicker();setTimeout(()=>S('today').scrollIntoView({behavior:'smooth',block:'start'}),80)});
 
 }
 </script>
