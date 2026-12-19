@@ -798,7 +798,7 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
     "That's How It's Done!", "Love To See It!", "Stronger Than Last Time!", "All Ways Forward!", "Somebody's Been Training!", "Huge!", "That's The One!", "Built Different!",
     "Keep Stacking Those!", "Unreal!", "Making It Look Easy!", "Yessir!",
     "No Big Deal.", "Booyah!", "Freakin' Rights!", "Ayyy!", "You're Kind Of A Big Deal!", "All Day!", "Baby!", "Look What You've Become!", "Big Freakin' W!", "Yeah Buddy! Light Weight!", "Ain't No Thing But A Chicken Wing!", "Winner Winner Chicken Dinner!", "Let Him Cook!", "Muy Fuego!", "Main Character Energy!", "Hey Now!", "That's Grown Folks' Weight!"];   // Rich's own (Dec 19)
-  const ADULT = ["Dang, Ain't Got $#!% On You!"];   // athletic adults (SGPT) only, never the athletes (Rich, Dec 19)
+  const ADULT = ["King Kong Ain't Got $#!% On You!"];   // athletic adults (SGPT) only, never the athletes (Rich, Dec 19)
   let bag = []; const line = adult => { if (adult && Math.random() < 1 / 12) return ADULT[Math.floor(Math.random() * ADULT.length)]; if (!bag.length) bag = LINES.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return bag.pop(); };
   const st = document.createElement('style'); st.textContent = `#prx{position:fixed;inset:0;z-index:9999;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(18,22,31,.55)}
 #prx.on{display:flex}#prx canvas{position:absolute;inset:0;width:100%;height:100%}
