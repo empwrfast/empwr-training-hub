@@ -1105,7 +1105,7 @@ function focusDraw(){if(!document.body.classList.contains('focus'))return;const 
  const U=qUnits(),lng=segs&&segs[i]&&(segs[i].s>=45||(segs[i-1]&&segs[i-1].s>=45));S('qA').placeholder=(lng&&U[0]==='RPM'?'Approx ':'')+U[0];S('qB').placeholder=(lng&&U[1]==='Speed'?'Approx ':'')+U[1];if(qLinkOn())linkPair(S('qA'),S('qB'));else{S('qA').oninput=null;S('qB').oninput=null};{const L=qLbl();S('qSave').textContent=/^Rep /.test(L)?'Log '+L:'Log'}}
 function focusOn(){document.body.classList.add('focus');focusDraw()}
 function focusOff(){document.body.classList.remove('focus','running');try{knobDraw()}catch(e){}}
-function qPaint(){S('qChips').innerHTML=ql.map(x=>'<span>'+esc(x.p)+': '+[x.a!=null?x.a+' '+(x.ua==='Watts'?'W':x.ua==='Speed'?'':x.ua==='Top speed'?(units==='mi'?'mph':'km/h'):x.ua):null,x.b!=null?x.b+' '+(x.ub==='Speed'?((x.su||units)==='mi'?'mph':'km/h'):x.ub.toLowerCase()):null].filter(v=>v).join(' · ')+'</span>').join('');const c=S('qChips');c.scrollLeft=c.scrollWidth}
+function qPaint(){S('qChips').innerHTML=ql.map(x=>'<span>'+esc(x.p)+': '+[x.a!=null?x.a+' '+(x.ua==='Watts'?'W':x.ua==='Speed'?'':x.ua==='Top speed'?(units==='mi'?'mph':'km/h'):x.ua):null,x.b!=null?x.b+' '+(x.ub==='Speed'?((x.su||units)==='mi'?'mph':'km/h'):x.ub.toLowerCase()):null,x.hrPost!=null?'HR '+(x.hrPre!=null?x.hrPre+'→':'')+x.hrPost:null,x.hrDrop!=null?'↓'+x.hrDrop+' rest':null].filter(v=>v).join(' · ')+'</span>').join('');const c=S('qChips');c.scrollLeft=c.scrollWidth}
 S('qSave').onclick=()=>{const a=S('qA').value,b=S('qB').value;if(a===''&&b==='')return;const p=qLbl(),U=qUnits();ql=ql.filter(x=>x.p!==p);ql.push({p,a:a===''?null:+a,b:b===''?null:+b,ua:U[0],ub:U[1],su:units,au:S('qA').dataset.au==='1'||S('qB').dataset.au==='1'?1:undefined});S('qA').value='';S('qB').value='';S('qA').dataset.au='';S('qB').dataset.au='';S('qA').classList.remove('auto');S('qB').classList.remove('auto');S('qA').blur();S('qB').blur();qPaint();beep(1200,.05)};
 S('fX').onclick=()=>{focusOff();setTimeout(()=>S('pause').scrollIntoView({block:'center'}),50)};
 function qFill(){const r=ql.filter(x=>/^Rep /.test(x.p));if(isSprint()&&r.length){const a=r.map(x=>x.a).filter(x=>x!=null);if(a.length&&S('f_tops').value==='')S('f_tops').value=Math.max(...a);const b=r.map(x=>x.b).filter(x=>x!=null);if(b.length&&S('f_rpmx').value==='')S('f_rpmx').value=Math.max(...b);return}const av=k=>{const v=r.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};const U=qUnits();
@@ -1637,7 +1637,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19i';
+const APPV='2026-12-19j';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1781,16 +1781,16 @@ const ODO_M=['bike','berg','row','ski'];
 function odoOn(nx){const m=cur.mach||ls.get('bpMach','bike');return !!nx&&nx.t==='work'&&nx.s>=30&&ODO_M.includes(m)&&sysOf(cur.key)!=='battery'&&!isSprint()}
 function odoDU(){const m=cur.mach||ls.get('bpMach','bike');return m==='bike'?(units==='mi'?'mi':'km'):'m'}
 function odoAsk(mode,sg){qMode=mode;const du=odoDU(),r=sg.r||'';S('qpT').textContent=(mode==='start'?'Rep '+r+' Starts Soon · Screen Now':'Rep '+r+' Done · Screen Now');
- const pv=mode==='end'?odo[r]:null;S('qpRow').innerHTML=['Distance ('+du+')','Calories'].map((l,j)=>'<label class="qpF"><span>'+(mode==='start'?'':'End ')+l+'</span><input id="qp'+j+'" type="number" inputmode="decimal" step="any"'+(pv?' placeholder="'+(j?pv.c:pv.d)+'"':'')+'></label>').join('')+(mode==='start'?'<p class="note" style="margin:4px 0 0;width:100%">Type what the screen shows now. After the rep you type it again and we do the math.</p>':'');
+ const pv=mode==='end'?odo[r]:null;S('qpRow').innerHTML=['Distance ('+du+')','Calories','Heart rate (watch)'].map((l,j)=>'<label class="qpF"><span>'+(mode==='start'?'':'End ')+l+'</span><input id="qp'+j+'" type="number" inputmode="decimal" step="any"'+(pv&&j<2?' placeholder="'+(j?pv.c:pv.d)+'"':'')+'></label>').join('')+(mode==='start'?'<p class="note" style="margin:4px 0 0;width:100%">Type what the screen and your watch show now. After the rep you type them again and we do the math.</p>':'');
  S('qpSave').textContent=mode==='start'?'Save, Then Go':'Save Rep';const q=S('qPop');q.hidden=false;document.body.classList.add('qpOn');q.classList.remove('flash');void q.offsetWidth;q.classList.add('flash');if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(x){}
  try{if(voice&&cueBuf)say('log distance and calories')}catch(x){}setTimeout(()=>{const a=S('qp0');if(a)a.focus()},50)}
-function odoSave(){const d=S('qp0').value,c=S('qp1').value,sg=qMode==='start'?segs[i+1]&&segs[i+1].t==='work'?segs[i+1]:segs[i]:segs[i-1];if(!sg){qPopClose();return}const r=sg.r;
- if(qMode==='start'){if(d!==''||c!=='')odo[r]={d:d===''?null:+d,c:c===''?null:+c};qMode=null;qPopClose();return}
+function odoSave(){const d=S('qp0').value,c=S('qp1').value,h=S('qp2')?S('qp2').value:'',sg=qMode==='start'?segs[i+1]&&segs[i+1].t==='work'?segs[i+1]:segs[i]:segs[i-1];if(!sg){qPopClose();return}const r=sg.r;
+ if(qMode==='start'){if(d!==''||c!==''||h!=='')odo[r]={d:d===''?null:+d,c:c===''?null:+c,h:h===''?null:+h};if(h!==''){const pq=ql.find(x=>x.p==='Rep '+(r-1));if(pq&&pq.hrPost!=null){pq.hrDrop=pq.hrPost-(+h);qPaint();S('qpRow').innerHTML='<p style="margin:0;font-weight:800;font-size:18px">Heart rate dropped '+pq.hrDrop+' in the rest. Go!</p>';qMode=null;setTimeout(qPopClose,1500);return}}qMode=null;qPopClose();return}
  const st=odo[r]||{},dd=d!==''&&st.d!=null?Math.round((+d-st.d)*1000)/1000:null,dc=c!==''&&st.c!=null?Math.round(+c-st.c):null,m=cur.mach||ls.get('bpMach','bike'),du=odoDU();
  let sp=null;if(dd!=null&&dd>0){const km=du==='m'?dd/1000:du==='mi'?dd*1.609344:dd;const kmh=km/(sg.s/3600);sp=Math.round((units==='mi'?kmh/1.609344:kmh)*10)/10}
  let rpm=null;if(sp!=null&&(m==='bike'||m==='berg')){const kmh=units==='mi'?sp*1.609344:sp;rpm=Math.round(kmh/spdPerRpm(m).k)}
- const p='Rep '+r;ql=ql.filter(x=>x.p!==p);ql.push({p,a:rpm,b:sp,ua:'RPM',ub:'Speed',su:units,au:1,dist:dd,du,cal:dc});qPaint();beep(1200,.05);
- S('qpRow').innerHTML='<p style="margin:0;font-weight:800;font-size:18px">'+p+': '+[dd!=null?dd+' '+du:null,dc!=null?dc+' cal':null,sp!=null?sp+(units==='mi'?' mph':' km/h')+' avg':null,rpm!=null?'about '+rpm+' RPM':null].filter(Boolean).join(' · ')+'</p>';
+ const p='Rep '+r;ql=ql.filter(x=>x.p!==p);const hpre=st.h!=null?st.h:null,hpost=h!==''?+h:null;ql.push({p,a:rpm,b:sp,ua:'RPM',ub:'Speed',su:units,au:1,dist:dd,du,cal:dc,hrPre:hpre,hrPost:hpost});qPaint();beep(1200,.05);
+ S('qpRow').innerHTML='<p style="margin:0;font-weight:800;font-size:18px">'+p+': '+[dd!=null?dd+' '+du:null,dc!=null?dc+' cal':null,sp!=null?sp+(units==='mi'?' mph':' km/h')+' avg':null,rpm!=null?'about '+rpm+' RPM':null,hpost!=null?'HR '+(hpre!=null?hpre+' → '+hpost+' (+'+(hpost-hpre)+')':hpost):null].filter(Boolean).join(' · ')+'</p>';
  qMode=null;delete odo[r];setTimeout(qPopClose,2200)}
 
 }
