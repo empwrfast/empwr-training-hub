@@ -532,6 +532,8 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 .drBan{display:flex;flex-direction:column;gap:4px;background:rgba(224,72,59,.12);border:1px solid #E0483B;border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px}.drBan b{font-size:16px}.drBan .drBtns{display:flex;gap:8px;margin-top:6px}.drBan button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:700}.drBan button.go{background:#E0483B;color:#fff;border-color:#E0483B}
 .secT{font-weight:800;font-size:14px;margin:6px 0 4px}.secRow{display:grid;grid-template-columns:92px repeat(auto-fit,minmax(70px,1fr));gap:8px;align-items:end;margin-bottom:6px}.secRow b{font-size:13px;padding-bottom:10px}.secRow label{font-size:11px;font-weight:700}.secRow input{width:100%}
 .linkBtn{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;font-weight:700;padding:0;min-height:0;width:auto}
+.hbDt{display:flex;gap:8px;align-items:center;margin:4px 0 10px}.hbDt input{flex:1;min-width:0}.hbDt button{flex:none;width:auto;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:700}
+#needNums[hidden]+#msNeed{display:none}.msHelp{margin:6px 0 2px;font-size:13px}.msHelp summary{cursor:pointer;font-weight:700;text-decoration:underline;list-style:none}.msHelp summary::-webkit-details-marker{display:none}.msHelp p{margin:6px 0 0;font-weight:400;line-height:1.4}
 .shImg.clear{background:repeating-conic-gradient(#cfd3d8 0 25%,#9aa0a8 0 50%) 0 0/40px 40px}
 </style>
 </head>
@@ -610,7 +612,7 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 </section>
 
 <section class="card" id="logCard" data-tab="train">
-  <div id="drBan" class="drBan" hidden></div><div id="lvBan" class="drBan" hidden><b>Log It Before You Leave The Machine</b><span>The screen still shows your totals. Type them in now, then Save.</span></div><button class="logOpen" id="logOpen" type="button"><span><b>Log This Bout</b><small>Copy the numbers off the screen when you finish</small></span><span class="chev">+</span></button>
+  <div id="drBan" class="drBan" hidden></div><div id="lvBan" class="drBan" hidden><b>Log It Before You Leave The Machine</b><span>The screen still shows your totals. Type them in now, then Save.</span><details class="msHelp"><summary>Missed Your Screen? Get It From Your Watch</summary><p><b>Apple Watch:</b> iPhone Fitness app, Summary, Workouts, tap the ride. Time, calories and average and max heart rate are there. The heart rate graph shows your intervals.</p><p><b>Android or Samsung:</b> Samsung Health or Google Fit (or Fitbit, Garmin Connect), Exercise or Activities, tap the workout.</p><p>Watch calories are a guess from heart rate, so put them in Notes, not as the machine's calories.</p></details></div><button class="logOpen" id="logOpen" type="button"><span><b>Log This Bout</b><small>Copy the numbers off the screen when you finish</small></span><span class="chev">+</span></button>
   <div id="logBody" hidden>
   <p class="note" style="margin-top:12px">Leave blank anything the screen doesn't show. Miles get saved as km so the chart stays apples to apples.</p>
   <div id="snapWrap" hidden>
@@ -644,7 +646,7 @@ input.auto{color:#9aa0a8!important;font-style:italic}
   <label for="f_rpe">How hard was the whole bout? (1 to 10)</label><select id="f_rpe"></select><p class="note" id="rpeHint" style="margin:4px 0 8px"></p>
   <div class="painOnly"><label for="f_pain">Pain during (0 to 10)</label><select id="f_pain"></select></div>
   <label for="f_note">Notes</label><textarea id="f_note" placeholder="Anything worth remembering. Seat height, how it felt, what you changed."></textarea>
-  <p class="note" id="needNums" style="color:var(--red);font-weight:700" hidden>Add your total distance or calories first. <button type="button" id="noNums" class="linkBtn">I Don't Have It, Save Anyway</button></p><button class="go" id="save" style="width:100%;margin-top:14px">Save Bout</button>
+  <p class="note" id="needNums" style="color:var(--red);font-weight:700" hidden>Add your total distance or calories first. <button type="button" id="noNums" class="linkBtn">I Don't Have It, Save Anyway</button></p><details class="msHelp" id="msNeed"><summary>Missed Your Screen? Get It From Your Watch</summary><p><b>Apple Watch:</b> iPhone Fitness app, Summary, Workouts, tap the ride. Time, calories and average and max heart rate are there. The heart rate graph shows your intervals.</p><p><b>Android or Samsung:</b> Samsung Health or Google Fit (or Fitbit, Garmin Connect), Exercise or Activities, tap the workout.</p><p>Watch calories are a guess from heart rate, so put them in Notes, not as the machine's calories.</p></details><button class="go" id="save" style="width:100%;margin-top:14px">Save Bout</button>
   </div>
   <p class="note" id="saved"></p>
 </section>
@@ -1366,6 +1368,9 @@ function render(){try{renderRanges();renderCps();renderSince();renderRing();rend
  S('plan').innerHTML=calHTML();calWire();if(S('planOv'))S('planOv').innerHTML=planOverview();S('burstSel').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.b===burstDay());b.onclick=()=>{ls.set('bpBurst',b.dataset.b);location.reload()}});
  chart()}
 S('hist').addEventListener('change',ev=>{const k=ev.target.dataset.am;if(k==null||ev.target.value==='')return;const log=ls.get('bpLog',[]);log[+k].am=+ev.target.value;ls.set('bpLog',log);render()});
+/* edit a saved bout's date and time (Rich, Dec 19); syncs like any change to the log */
+S('hist').addEventListener('click',ev=>{const b=ev.target.closest('[data-ed]');if(!b)return;const k=b.dataset.ed,li=b.closest('li'),dv=li.querySelector('[data-edd="'+k+'"]').value,tv=li.querySelector('[data-edt="'+k+'"]').value;if(!dv)return;
+ const log=ls.get('bpLog',[]),e=log[+k];if(!e)return;e.d=dv>dKey(new Date())?dKey(new Date()):dv;if(tv)e.tm=tv;else delete e.tm;log.sort((a,c)=>(c.d+(c.tm||'')).localeCompare(a.d+(a.tm||'')));ls.set('bpLog',log);render();try{renderRing()}catch(x){}});
 S('hist').addEventListener('click',ev=>{const k=ev.target.dataset.x;if(k==null)return;const log=ls.get('bpLog',[]);log.splice(+k,1);ls.set('bpLog',log);render()});
 /* Build My Plan: short quiz, a little teaching, then a weekly plan. Err on the side of less, with an optional bonus bout */
 const QZ=[
@@ -1605,7 +1610,7 @@ function stDesc(e){const S0=SYS[sysOf(e.k)],L=[];if(S0)L.push(S0.ic+' '+S0.nm+' 
  L.push('');L.push('Energy System Development with EMPWR Fitness and Sports Training');L.push('Pitter Patter Make It Matter');return L.join('\n')}
 function hCard(e,k){const ic=SYS[sysOf(e.k)]?SYS[sysOf(e.k)].ic:'',d=new Date(e.d+'T12:00'),M=hMets(e),top=M.filter(m=>['Distance','Avg Speed','Top Speed','Avg Watts','Avg HR','Avg Cadence'].includes(m[0])).slice(0,3).map(m=>[({'Avg Speed':'Speed','Avg Watts':'Watts','Avg HR':'Heart Rate','Avg Cadence':'Cadence'})[m[0]]||m[0],m[1]]),R=hReps(e);
  const meta=[e.rpe!=null?'Effort '+e.rpe+'/10':null,e.en?'Energy '+['','low','ok','good'][e.en]:null,owner&&e.p!=null?'Pain during '+e.p:null,owner&&e.rp!=null?'Pain before '+e.rp:null,owner&&e.am!=null?'Next morning '+e.am:null].filter(Boolean);
- return '<li class="hb"><div class="hbTop"><div><p class="hbD">'+esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+'</p><p class="hbN">'+ic+' '+esc(hName(e))+'</p></div><p class="hbT">'+(e.time!=null?esc(mss(e.time))+'<small>min</small>':'<small>No time</small>')+'</p></div>'
+ return '<li class="hb"><div class="hbTop"><div><p class="hbD">'+esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+(e.tm?' · '+esc(new Date('2000-01-01T'+e.tm).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})):'')+'</p><p class="hbN">'+ic+' '+esc(hName(e))+'</p></div><p class="hbT">'+(e.time!=null?esc(mss(e.time))+'<small>min</small>':'<small>No time</small>')+'</p></div>'
  +(top.length?'<div class="hbM">'+top.map(m=>'<div><span>'+m[0]+'</span><b>'+esc(m[1])+'</b></div>').join('')+'</div>':'<p class="note" style="margin:6px 0 0">No numbers logged.</p>')
  +(owner&&e.am==null&&(t0-new Date(e.d+'T12:00').getTime())<3*864e5?'<div class="hbAm"><span>Morning after pain?</span>'+[0,1,2,3,4,5].map(v=>'<button type="button" data-am="'+k+'" data-v="'+v+'">'+v+(v===5?'+':'')+'</button>').join('')+'</div>':'')
  +'<details class="hbX"><summary>Details</summary>'
@@ -1614,6 +1619,7 @@ function hCard(e,k){const ic=SYS[sysOf(e.k)]?SYS[sysOf(e.k)].ic:'',d=new Date(e.
  +(meta.length?'<p class="hbH">How It Felt</p><p class="hbP">'+esc(meta.join(' · '))+'</p>':'')
  +(e.note?'<p class="hbH">Notes</p><p class="hbP"><i>'+esc(e.note)+'</i></p>':'')
  +'<div class="stv"><p class="hbH">Strava Post</p><p class="stvT">'+esc(stTitle(e))+'</p><pre class="stvD">'+esc(stDesc(e))+'</pre><div class="stvB"><button type="button" data-st="t" data-k="'+k+'">Copy Title</button><button type="button" data-st="d" data-k="'+k+'">Copy Description</button><button type="button" data-st="i" data-k="'+k+'">Share Card</button><a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener">Open Strava</a></div><p class="note stvMsg" id="stvMsg'+k+'"></p></div>'
+ +'<p class="hbH">Edit Date And Time</p><div class="hbDt"><input type="date" data-edd="'+k+'" value="'+esc(e.d)+'" max="'+dKey(new Date())+'"><input type="time" data-edt="'+k+'" value="'+esc(e.tm||'')+'"><button type="button" data-ed="'+k+'">Save</button></div>'
  +'<button type="button" class="hbDel" data-x="'+k+'">Delete Bout</button></details></li>'}
 async function stCopy(txt,k,lbl){try{await navigator.clipboard.writeText(txt);S('stvMsg'+k).textContent='✓ '+lbl+' copied. Paste it into your Strava activity.'}catch(x){S('stvMsg'+k).textContent='Copy blocked. Press and hold the text above to copy.'}}
 async function stPic(e,k){const msg=S('stvMsg'+k);msg.textContent='Making your picture...';try{
@@ -1636,7 +1642,7 @@ S('hist').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!
  if(b.dataset.st){const k=+b.dataset.k,e=log[k];if(!e)return;if(b.dataset.st==='t')stCopy(stTitle(e),k,'Title');else if(b.dataset.st==='d')stCopy(stDesc(e),k,'Description');else shareOpen(e);return}});
 /* past bout */
 function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],['fri','🔋 Recovery Ride'],['satf','🔥 Long Intervals'],['sat','🚀 Short Bursts']];
- S('pastBody').innerHTML='<h2 style="margin:0 0 4px">Add A Past Bout</h2><p class="note" style="margin:0 0 12px">For a ride you did without the app. Read the numbers off the machine or your watch.</p>'
+ S('pastBody').innerHTML='<h2 style="margin:0 0 4px">Add A Past Bout</h2><p class="note" style="margin:0 0 12px">For a ride you did without the app. Read the numbers off the machine or your watch.</p><details class="msHelp"><summary>Missed Your Screen? Get It From Your Watch</summary><p><b>Apple Watch:</b> iPhone Fitness app, Summary, Workouts, tap the ride. Time, calories and average and max heart rate are there. The heart rate graph shows your intervals.</p><p><b>Android or Samsung:</b> Samsung Health or Google Fit (or Fitbit, Garmin Connect), Exercise or Activities, tap the workout.</p><p>Watch calories are a guess from heart rate, so put them in Notes, not as the machine\'s calories.</p></details>'
  +'<div class="pg"><div><label for="p_d">Date</label><input id="p_d" type="date" value="'+t0.toISOString().slice(0,10)+'" max="'+new Date().toISOString().slice(0,10)+'"></div><div><label for="p_k">Type</label><select id="p_k">'+opt.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></div>'
  +'<div><label for="p_m">Machine</label><select id="p_m">'+Object.entries(MACH).map(([k,v])=>'<option value="'+k+'"'+(k===(ls.get('bpMach','bike'))?' selected':'')+'>'+esc(v.n||v.name||k)+'</option>').join('')+'</select></div>'
  +'<div><label for="p_time">Time (min:sec)</label><input id="p_time" inputmode="numeric" placeholder="60:00"></div>'
@@ -1650,7 +1656,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19m';
+const APPV='2026-12-19n';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -1859,7 +1865,7 @@ function drSave(done){const D=ls.get('bpDraft',null);if(!D)return;D.cps=cps;if(d
 function drClear(){ls.set('bpDraft',null);drO=null;cps=[];S('drBan').hidden=true;S('lvBan').hidden=true;S('needNums').hidden=true;S('save').dataset.ok='';secUI()}
 function drBanner(){const D=ls.get('bpDraft',null),b=S('drBan');if(!D||tick){b.hidden=true;return}if(!D.done&&Date.now()-D.t0<10*60000){b.hidden=true;return}if(Date.now()-D.t0>3*864e5){ls.set('bpDraft',null);b.hidden=true;return}
  const when=new Date(D.t0).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
- b.innerHTML='<b>You Have A Bout To Log</b><span>'+esc(D.name||'Your bout')+', started '+esc(when)+'. Add the numbers so it counts.</span><div class="drBtns"><button type="button" class="go" id="drGo">Log It Now</button><button type="button" id="drNo">I Don\'t Have It</button></div>';b.hidden=false;
+ b.innerHTML='<b>You Have A Bout To Log</b><span>'+esc(D.name||'Your bout')+', started '+esc(when)+'. Add the numbers so it counts.</span><div class="drBtns"><button type="button" class="go" id="drGo">Log It Now</button><button type="button" id="drNo">I Don\'t Have It</button></div><details class="msHelp"><summary>Missed Your Screen? Get It From Your Watch</summary><p><b>Apple Watch:</b> iPhone Fitness app, Summary, Workouts, tap the ride. Time, calories and average and max heart rate are there. The heart rate graph shows your intervals.</p><p><b>Android or Samsung:</b> Samsung Health or Google Fit (or Fitbit, Garmin Connect), Exercise or Activities, tap the workout.</p><p>Watch calories are a guess from heart rate, so put them in Notes, not as the machine\'s calories.</p></details>';b.hidden=false;
  S('drGo').onclick=()=>{drO=D;cps=(D.cps||[]).slice();if(S('f_time').value===''&&D.time)S('f_time').value=D.time;else if(S('f_time').value===''&&!D.done)S('f_time').value=mss(Math.min(180,(Date.now()-D.t0)/60000));logOpen(true);secUI();b.hidden=true;S('lvBan').hidden=false;S('logCard').scrollIntoView({behavior:'smooth',block:'start'})};
  S('drNo').onclick=()=>{ls.set('bpDraft',null);b.hidden=true}}
 /* Save needs at least distance or calories (or watts), unless they say they don't have it */
