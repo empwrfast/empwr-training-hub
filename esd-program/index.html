@@ -1602,11 +1602,15 @@ function hUnit(x,which){const u=which==='a'?x.ua:x.ub;if(!u)return '';if(u==='Sp
 function hReps(e){return hSecs(e).concat((e.ql||[]).map(x=>{const v=[x.a!=null?x.a+' '+hUnit(x,'a'):null,x.b!=null?x.b+' '+hUnit(x,'b'):null].filter(Boolean).join(' · ');return v?[String(x.p).replace(/\s0 min$/,''),v]:null}).filter(Boolean))}
 function stTitle(e){const S0=SYS[sysOf(e.k)],ic=S0?S0.ic+' ':'',rp=(e.ql||[]).filter(x=>/^Rep /.test(x.p)).length,mins=e.time!=null?Math.round(e.time/60):null;let t;
  if(e.cu&&e.nm)t=e.nm;else if(e.k==='tue')t=(mins?mins+' Min ':'')+'Long Ride';else if(e.k==='fri')t=(mins?mins+' Min ':'')+'Recovery Ride';else if(e.k==='satf')t=(rp?rp+' Rep ':'')+'Long Intervals';else if(e.k==='sat')t=(e.reps!=null?e.reps+' ':'')+'Short Bursts';else t=hName(e);
- return ic+t.replace(/\b\w/g,c=>c.toUpperCase())+' | EMPWR ESD'}
-function stDesc(e){const S0=SYS[sysOf(e.k)],L=[];if(S0)L.push(S0.ic+' '+S0.nm+' bout: '+S0.how+'.');
- const st=[e.time!=null?mss(e.time)+' min':null,hDist(e),e.spd!=null?hSpd(e.spd)+' '+hSpdU()+' avg':null,e.avgw!=null?e.avgw+' W avg':null,e.hr!=null?e.hr+' bpm avg':null].filter(Boolean);if(st.length)L.push(st.join(' · '));
- const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p)&&x.a!=null);if(R.length)L.push('Reps: '+R.map(x=>x.a).join(', ')+' '+hUnit(R[0],'a'));
- if(e.tops!=null)L.push('Top speed '+hSpd(e.tops)+' '+hSpdU());if(e.rpe!=null)L.push('Effort '+e.rpe+'/10');
+ return ic+t.replace(/\b([a-z])(?=[a-z])/g,c=>c.toUpperCase())+' | EMPWR ESD'}
+function stDesc(e){const S0=SYS[sysOf(e.k)],L=[],nm=hName(e);L.push((S0?S0.ic+' ':'')+nm.replace(/\b([a-z])(?=[a-z])/g,c=>c.toUpperCase()));if(S0)L.push(S0.nm+' bout: '+S0.how+'.');L.push('');
+ const ln=(ic,a)=>{a=a.filter(Boolean);if(a.length)L.push(ic+' '+a.join(' · '))};
+ ln('⏱',[e.time!=null?mss(e.time)+' min':null]);ln('📏',[hDist(e),e.spd!=null?hSpd(e.spd)+' '+hSpdU()+' avg':null,e.tops!=null?hSpd(e.tops)+' '+hSpdU()+' top':null]);
+ ln('⚡',[e.avgw!=null?e.avgw+' W avg':null,e.maxw!=null?e.maxw+' W max':null]);ln('🔄',[e.rpm!=null?e.rpm+' '+hCad(e)+' avg':null,e.rpmx!=null?e.rpmx+' max':null]);
+ ln('❤️',[e.hr!=null?e.hr+' bpm avg':null,e.hrmax!=null?e.hrmax+' max':null]);ln('🔥',[e.cal!=null?e.cal+' cal':null]);
+ const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p));if(R.length){L.push('');L.push('Reps');R.forEach(x=>{const v=[x.dist!=null?x.dist+' '+(x.du||''):null,x.cal!=null?x.cal+' cal':null,x.b!=null?x.b+' '+hUnit(x,'b'):null,x.a!=null?(x.au?'~':'')+x.a+' '+hUnit(x,'a'):null,x.hrPost!=null?'HR '+(x.hrPre!=null?x.hrPre+'→':'')+x.hrPost:null,x.hrDrop!=null?'↓'+x.hrDrop+' in rest':null].filter(Boolean);if(v.length)L.push(x.p+': '+v.join(' · '))})}
+ const f=[e.rpe!=null?'Effort '+e.rpe+'/10':null,e.rit!=null?e.rit+(e.ritU==='min'?' min':' reps')+' left in the tank':null].filter(Boolean);if(f.length){L.push('');L.push(f.join(' · '))}
+ if(e.note){L.push('');L.push(e.note)}
  L.push('');L.push('Energy System Development with EMPWR Fitness and Sports Training');L.push('Pitter Patter Make It Matter');return L.join('\n')}
 function hCard(e,k){const ic=SYS[sysOf(e.k)]?SYS[sysOf(e.k)].ic:'',d=new Date(e.d+'T12:00'),M=hMets(e),top=M.filter(m=>['Distance','Avg Speed','Top Speed','Avg Watts','Avg HR','Avg Cadence'].includes(m[0])).slice(0,3).map(m=>[({'Avg Speed':'Speed','Avg Watts':'Watts','Avg HR':'Heart Rate','Avg Cadence':'Cadence'})[m[0]]||m[0],m[1]]),R=hReps(e);
  const meta=[e.rpe!=null?'Effort '+e.rpe+'/10':null,e.en?'Energy '+['','low','ok','good'][e.en]:null,owner&&e.p!=null?'Pain during '+e.p:null,owner&&e.rp!=null?'Pain before '+e.rp:null,owner&&e.am!=null?'Next morning '+e.am:null].filter(Boolean);
@@ -1657,7 +1661,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-19l';
+const APPV='2026-12-19m';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
