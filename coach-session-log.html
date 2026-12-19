@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-coach-log.png"><link rel="icon" type="image/png" href="icon-coach-log.png"><meta name="apple-mobile-web-app-title" content="Coach Log">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=kg1"></script>
+<script src="fw.js?v=ls1"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -606,7 +606,7 @@ const lcHtml = (it, lastTool) => { const n = String((it && it.exercise) || ''), 
   // TRX row: feet, body angle, legs, added weight (Rich, Dec 4)
   // lat pulldown: attachment and cable setup (Rich, Dec 7)
   // glider reverse lunge: how it was loaded (Rich, Dec 14)
-  if (/REVERSE\s*LUNGE[\s\S]*GLIDER|GLIDER[\s\S]*REVERSE\s*LUNGE/i.test(n)) return `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">LOAD</div><div class="pills lcs" data-g="load">${['DB (Holding Rack)', 'SSB (Holding Rack)'].map(v => `<button data-lc="${v}"${mchLoad(lastTool) === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`;
+  if (/REVERSE\s*LUNGE[\s\S]*GLIDER|GLIDER[\s\S]*REVERSE\s*LUNGE/i.test(n)) { const ls = /FLAT FLOOR/i.test(lastTool || '') ? 'Flat Floor' : /GLIDER/i.test(lastTool || '') ? 'Glider' : ''; return `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">SETTING · LOAD GOES IN ✎ MODIFY</div><div class="pills lcs" data-g="lset">${['Glider', 'Flat Floor'].map(v => `<button data-lc="${v}"${ls === v ? ' class="on"' : ''}>${v}</button>`).join('')}</div>`; }   // setting on the card, load (DB / SSB / KB) in Modify (Rich, Dec 19)
   if (/LAT\s*PULL\s*-?\s*DOWN/i.test(n)) return [['lpbar', 'Lat Pulldown: Attachment', ['Straight Bar', '2 Handles']], ['lpcab', 'Lat Pulldown: Cable', ['2:1 Attachment', '1 Cable']]].map(([k, t, vs]) => `<div style="font:700 11px Montserrat,sans-serif;letter-spacing:.06em;opacity:.7;margin:2px 0 4px">${t.toUpperCase()}</div><div class="pills lcs" data-g="${k}">${vs.map(v => `<button data-lc="${v}">${v}</button>`).join('')}</div>`).join('');
   // pushups: chains for added weight, 1 chain = 25 lb (Rich, Dec 4)
   if (/PUSH\s*-?\s*UP/i.test(n) && !/BAND[\s-]*RESISTED/i.test(n)) return (ELEVPU.test(n) ? (() => { const lb = boxLast(lastTool), sum = lb.reduce((a, c) => a + c, 0);
