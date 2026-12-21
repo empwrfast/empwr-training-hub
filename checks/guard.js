@@ -14,6 +14,7 @@ const MUST = [
   ['tv', "${b.reps}${ISO_RX.test(l.exercise) ? 's' : ''}", 'TV: holds show seconds'],
   ['coach', 'saveCore(true, i)', 'Coach: Next Section saves that section (PR celebration per section)'],
   // TV
+  ['tv', 'body.jpage #lifts > .lift, body.jpage #lifts > .choose{flex:1 1 0', 'TV: Reactive drills fill the screen'],
   ['tv', "Any \"more\" is a PR", 'TV: PR on any more (weight, reps, volume, total reps, sets)'],
   ['tv', "sb.channel('prx-sets')", 'TV: PR check the moment sets save'],
   ['tv', 'const PRESET_W = 728, PRESETS', 'TV: Rich layout for Mon/Tue A section'],
