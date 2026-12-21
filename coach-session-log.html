@@ -628,7 +628,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.lcs butto
 const tabsH = () => { const t = document.getElementById('tabs'); if (t) document.documentElement.style.setProperty('--tabsH', t.offsetHeight + 'px'); };
 addEventListener('resize', tabsH); setTimeout(tabsH, 500); document.addEventListener('click', () => setTimeout(tabsH, 50));
 const exIdOf = (it, oi) => { const o = optsOf(it); return (o && (o[oi || 0] || {}).id) || it.exercise_id; };
-const lastTxt = (L, bw) => L ? 'Last: ' + L.map(x => `${bw ? (+x.weight ? 'BW+' + +x.weight : 'BW') : +x.weight ? (isInertia(x.weight) ? wCombo(x.weight) : +x.weight) : 'BW'}×${x.reps}`).join(', ') + toolSfx(L[0] && L[0].workout_log_id, L[0] && L[0].exercise_id) : 'No history yet';
+const lastTxt = (L, bw, nm) => L ? 'Last: ' + L.map(x => `${bw ? (+x.weight ? 'BW+' + +x.weight : 'BW') : +x.weight ? (isInertia(x.weight) ? wCombo(x.weight) : +x.weight) : 'BW'}×${x.reps}${nm && ISO_RX.test(nm) ? 's' : ''}`).join(', ') + toolSfx(L[0] && L[0].workout_log_id, L[0] && L[0].exercise_id) : 'No history yet';
 // warm-up sets: main lifts only (Resistance block). Saved with the workout, not counted in volume or PRs (same as the iPad)
 const isRes = it => /^RESISTANCE/i.test((it.intensity || '').trim());
 const wuBox = (n, w = '', r = '') => `<div class="wst"><span>WU ${n}</span><input type="number" inputmode="decimal" placeholder="lb" value="${w}" data-ww><i>×</i><input type="number" inputmode="numeric" placeholder="reps" value="${r}" data-wr><i class="xw" title="Remove warm-up set" style="cursor:pointer;font-weight:800;padding-left:4px">✕</i></div>`;
@@ -649,7 +649,7 @@ function rowHtml(p, it, oi = 0){ const n = Math.max(1, it.sets || 3), md = modeO
   const base = mx ? (it.max_base || MAX_BASE) : MAX_BASE, rg = maxRange(it, base);
   const rAt = s => md.bw ? '' : !mx ? r : s < n - 1 ? base : '';
   const box = s => setBox(s + 1, w(s), rAt(s), md).replace(mx && s === n - 1 ? /placeholder="reps"/g : /$^/, it.max_30 ? 'placeholder="30s"' : `placeholder="${rg[0]}-${rg[1]}" data-min="${rg[0]}"`).replace(ISO_RX.test(it.exercise || '') ? /placeholder="reps"/g : /$^/, 'placeholder="sec"');   // ISO / HOLD = seconds (Rich, Dec 8)
-  return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw)}</small>${lastPick(p, it)}${m2 && (W2 || W3) ? `<small style="color:var(--red,#EB5345);font-weight:800">Last Week Top: ${W3 || W2}</small>` : ''}${sugHtml(p, it, L, md, mx)}</div>
+  return `<div class="mrow" data-m="${p.id}" data-o="${oi}"><div class="who">${esc(p.name.split(' ')[0])} ${esc(p.name.split(' ').slice(1).join(' ').slice(0,1))}.<small>${lastTxt(L, md.bw, it.exercise)}</small>${lastPick(p, it)}${m2 && (W2 || W3) ? `<small style="color:var(--red,#EB5345);font-weight:800">Last Week Top: ${W3 || W2}</small>` : ''}${sugHtml(p, it, L, md, mx)}</div>
     <div>${o ? `<div class="pills opt">${o.map((x, i) => `<button data-o="${i}" class="${i === oi ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}${lcHtml(it, L && L[0] ? toolOf(L[0].workout_log_id, L[0].exercise_id) : '')}${CHIN.test(it.exercise || '') || (o || []).some(x => CHIN.test(x.name)) ? CP.html(p.id, n) : ''}${KBX.test(it.exercise || '') ? kgTog() : ''}${isRes(it) ? '<div class="wus"></div>' : ''}<div class="sets">${Array.from({ length: n }, (_, s) => box(s)).join('')}<button class="plus" title="Add a set">+</button>${isRes(it) ? '<button class="addwu" title="Add a warm-up set (not counted in volume or PRs)">+ Warm-Up Set</button>' : ''}${L ? '<button class="same">Same As Last</button>' : ''}<button class="fillr" title="Copy set 1 to the rest of this person's sets">Apply To All Sets ↓</button><button class="mod">✎ Modify</button></div><div class="mtot"></div>${noteBox()}</div></div>`; }
 // Echo Bike Sprint = max watts, Ski Erg = time per rep. One box per set, no reps.
 function measRow(p, it, n, L, ms){ const lx = s => L && (L[s] || L[L.length - 1]);
@@ -956,7 +956,7 @@ async function applyMod(row){ const it = items[+row.closest('.ex').dataset.idx],
   sets.querySelectorAll('.st,.same').forEach(x => x.remove());
   sets.insertAdjacentHTML('afterbegin', Array.from({ length: n }, (_, s) => setBox(s + 1, w(s), md0.bw && !m ? '' : r, md0)).join('') );
   if (L) sets.querySelector('.plus').insertAdjacentHTML('afterend', '<button class="same">Same As Last</button>');
-  row.querySelector('.who small').textContent = lastTxt(L, md0.bw);
+  row.querySelector('.who small').textContent = lastTxt(L, md0.bw, m && m.alt ? (m.name || m.label || '') : it.exercise);
   let tag = row.querySelector('.mtag'); if (tag) tag.remove(); row.querySelector('.mtitle')?.remove();
   row.classList.toggle('modded', !!m);
   if (m) { const alt = m.alt && LIB.find(e => e.id === m.alt);

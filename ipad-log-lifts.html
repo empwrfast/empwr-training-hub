@@ -530,7 +530,7 @@ async function showProgress(back){
   const lifts = Object.keys(byEx).sort((a, b) => lastSeen(b) - lastSeen(a)).map(id => { const ks = Object.keys(byEx[id]).map(Number).sort((a, b) => a - b), f = byEx[id][ks[0]], l = byEx[id][ks[ks.length - 1]];
     const up = l.w - f.w;
     return `<div class="lift"><div class="nm">${nm[id] || 'Exercise'}${ks.length > 1 && up > 0 && !isInertia(f.w) && !MEAS(nm[id]) ? ` <span class="up">+${up} lb</span>` : ''}</div>
-      <div class="chips">${ks.slice(-6).map(k => `<span><em>Wk Of ${wkLbl(new Date(k))}</em>${MEAS(nm[id]) ? measTxt(MEAS(nm[id]), byEx[id][k].w) : `${wtx(byEx[id][k].w)} × ${byEx[id][k].r}`}</span>`).join('')}</div></div>`; }).join('');
+      <div class="chips">${ks.slice(-6).map(k => `<span><em>Wk Of ${wkLbl(new Date(k))}</em>${MEAS(nm[id]) ? measTxt(MEAS(nm[id]), byEx[id][k].w) : `${wtx(byEx[id][k].w)} × ${byEx[id][k].r}${ISO_RX.test(nm[id] || '') ? 's' : ''}`}</span>`).join('')}</div></div>`; }).join('');
   const label = { heaviest: 'Heaviest', est_5rm: 'Est. 5RM', session_volume: 'Best Volume' };
   $('prog').innerHTML = `
     <div class="card pgk"><div><b>${sess}</b><span>Sessions Logged</span></div><div><b>${weeks.length}</b><span>Weeks Training</span></div><div><b>${fmt(total)}</b><span>Total lb Moved</span></div></div>
