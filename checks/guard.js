@@ -10,6 +10,8 @@ const F = {
 const MUST = [
   ['coach', 'whichever side of set 1 was filled fills both sides', 'Coach: Apply To All fills L & R'],
   ['member', 'one side filled fills both sides, same reps', 'Member: Apply To All fills L & R'],
+  ['coach', "nm && ISO_RX.test(nm) ? 's' : ''", 'Coach: holds show seconds in last time'],
+  ['tv', "${b.reps}${ISO_RX.test(l.exercise) ? 's' : ''}", 'TV: holds show seconds'],
   // TV
   ['tv', 'the demo clips are the full height of their lift', 'TV: clips full height, intensity word fills the box'],
   ['tv', 'w4Txt(m.id, l)', 'TV: week 4 numbers next to initials'],
