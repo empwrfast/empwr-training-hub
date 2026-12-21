@@ -849,31 +849,48 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
     raf = parts.length ? requestAnimationFrame(frame) : 0; };
   const Q = []; let busy = false;
   const show = () => { if (busy || !Q.length) return; busy = true; const p = Q.shift();
-    box.querySelector('.pl').textContent = line(p.adult).replace('Let Him Cook', p.sex === 'F' ? 'Let Her Cook' : 'Let Him Cook'); box.querySelector('.pn').textContent = p.name; box.querySelector('.pt').textContent = p.kind === 'reps' ? 'MOST REPS EVER' : p.kind === 'weight' ? 'HEAVIEST EVER' : 'NEW PERSONAL BEST';
-    box.querySelector('.pw').innerHTML = `${p.w ? p.w + ' × ' : ''}${p.r}${p.w ? '' : ' Reps'}<small>${p.ex}</small>`;
+    box.querySelector('.pl').textContent = line(p.adult).replace('Let Him Cook', p.sex === 'F' ? 'Let Her Cook' : 'Let Him Cook'); box.querySelector('.pn').textContent = p.name; box.querySelector('.pt').textContent = (p.kinds && p.kinds.length ? p.kinds.join(' · ') : p.kind === 'reps' ? 'Most Reps Ever' : p.kind === 'weight' ? 'Heaviest Ever' : 'New Personal Best').toUpperCase();
+    box.querySelector('.pw').innerHTML = `${p.w ? p.w + ' × ' : ''}${p.r}${p.w ? '' : ' Reps'}${p.vol ? ` <span style="opacity:.7">· ${Math.round(p.vol).toLocaleString()} lb Total</span>` : ''}<small>${p.ex}</small>`;
     box.classList.add('on'); burst(); setTimeout(burst, 1400); setTimeout(() => { box.classList.remove('on'); busy = false; setTimeout(show, 700); }, 7000); };
   window.prCelebrate = p => { Q.push(p); show(); };
   const tcase = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Db|Kb|Ssb|Trx|Rdl|Bb|Mb|Esd|Ovr)\b/g, m => m.toUpperCase());
   // watch: every set logged since this screen opened
   const seen = new Set(), done = new Set(); let since = new Date(Date.now() - 2 * 60000).toISOString();
   const nameCache = {}, exCache = {}, adultOf = {}, sexOf = {}, e1 = (w, r) => w * (1 + r / 30), NOX = /SLED|JUMP|THROW|SLAM|TOSS|SHOT PUT|\bMB\b|MED ?BALL|SPRINT|BIKE|ROWER|SKI|ERG|CARRY|HOLD|PLANK|HANG|WALK|ROLL/i;
-  async function check(){ if (typeof sb === 'undefined') return; try {
-    const { data: sl } = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,created_at').gt('created_at', since).order('created_at').limit(200);
+  // Any "more" is a PR (Rich, Dec 21): heavier, more reps at a weight (or heavier), more bodyweight reps (even 1), more total reps, more total volume, more sets
+  // than any earlier day on that lift. Checked the moment sets land (the Coach Log saves each section when you tap to the next one), one card per person per lift per day.
+  const NOX2 = /SLED|JUMP|THROW|SLAM|TOSS|SHOT PUT|\bMB\b|MED ?BALL|SPRINT|BIKE|ROWER|SKI|ERG|WALK|FOAM|ROLL\b/i, shown = {};
+  const dayOf = x => new Date(x.created_at).toLocaleDateString('en-CA');
+  async function judge(mid, xid, day){
+    const { data: all } = await sb.from('set_logs').select('weight,reps,created_at').eq('member_id', mid).eq('exercise_id', xid).order('created_at').limit(2000);
+    const A = (all || []).filter(x => +x.reps > 0), T = A.filter(x => dayOf(x) === day), P = A.filter(x => dayOf(x) < day);
+    if (!T.length || !P.length) return;   // first time doing it = new data, no party
+    const by = {}; P.forEach(x => (by[dayOf(x)] ||= []).push(x)); const S = Object.values(by);
+    const vol = L => L.reduce((a, x) => a + (+x.weight || 0) * (+x.reps || 0), 0), reps = L => L.reduce((a, x) => a + (+x.reps || 0), 0);
+    const tw = Math.max(...T.map(x => +x.weight || 0)), pw = Math.max(...P.map(x => +x.weight || 0)), K = [];
+    let top = T.reduce((a, x) => (+x.weight || 0) > (+a.weight || 0) || ((+x.weight || 0) === (+a.weight || 0) && +x.reps > +a.reps) ? x : a, T[0]);
+    if (tw > 0 && tw > pw) K.push('Heaviest Ever');
+    const rx = T.find(x => { const w = +x.weight || 0, best = Math.max(0, ...P.filter(y => (+y.weight || 0) >= w).map(y => +y.reps)); return best > 0 && +x.reps > best; });
+    if (rx) { K.push((+rx.weight || 0) ? 'Most Reps At ' + (+rx.weight) : 'Most Reps Ever'); if (!K.includes('Heaviest Ever')) top = rx; }
+    const tv = vol(T), pv = Math.max(...S.map(vol)); if (tv > 0 && tv > pv) K.push('Most Volume Ever');
+    const tr = reps(T), pr = Math.max(...S.map(reps)); if (tr > pr) K.push('Most Total Reps');
+    const ts = T.length, ps = Math.max(...S.map(L => L.length)); if (ts > ps) K.push('Most Sets');
+    const key = mid + '|' + xid + '|' + day, had = shown[key] || []; const fresh = K.filter(k => !had.includes(k)); if (!fresh.length) return; shown[key] = [...had, ...fresh];
+    if (!nameCache[mid]) { const { data: m } = await sb.from('members').select('first_name,last_name,program,sex').eq('id', mid).single(); nameCache[mid] = m ? `${m.first_name || ''} ${(m.last_name || '').slice(0, 1)}`.trim() : ''; adultOf[mid] = !!m && m.program === 'SGPT'; sexOf[mid] = m && m.sex; }
+    prCelebrate({ name: tcase(nameCache[mid]) || 'New PR', ex: exCache[xid], w: +top.weight || 0, r: +top.reps, kinds: fresh, vol: fresh.includes('Most Volume Ever') ? tv : 0, adult: adultOf[mid], sex: sexOf[mid] }); }
+  let running = false, again = false;
+  async function check(){ if (typeof sb === 'undefined') return; if (running) { again = true; return; } running = true; try {
+    const { data: sl } = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,created_at').gt('created_at', since).order('created_at').limit(500);
+    const todo = new Map();
     for (const s of sl || []) { const key = s.member_id + '|' + s.exercise_id + '|' + s.created_at + '|' + s.weight + '|' + s.reps; if (seen.has(key)) continue; seen.add(key);
-      const r = +s.reps || 0, w = +s.weight || 0; if (!r || !s.member_id || !s.exercise_id) continue; const day = String(s.created_at).slice(0, 10), dk = s.member_id + '|' + s.exercise_id + '|' + day;
-      const { data: prev } = await sb.from('set_logs').select('weight,reps,created_at').eq('member_id', s.member_id).eq('exercise_id', s.exercise_id).lt('created_at', s.created_at).order('created_at', { ascending: false }).limit(1000);
-      const P = (prev || []).filter(x => +x.reps > 0); if (!P.some(x => String(x.created_at).slice(0, 10) < day)) continue;   // first time doing it = new data, no party
-      // weighted: best ever once weight and reps are combined (est. strength), so weekly rep bumps don't fire. Bodyweight: 3+ reps past their best (Rich, Dec 19)
-      if (!exCache[s.exercise_id]) { const { data: e } = await sb.from('exercises').select('name').eq('id', s.exercise_id).single(); exCache[s.exercise_id] = e ? tcase(e.name) : ''; }
-      if (NOX.test(exCache[s.exercise_id])) continue;
-      let kind = '';
-      if (w > 0) { const pb = Math.max(...P.map(x => e1(+x.weight || 0, +x.reps))); if (pb > 0 && e1(w, r) > pb) kind = w > Math.max(...P.map(x => +x.weight || 0)) ? 'weight' : 'best'; }
-      else { const mr = Math.max(0, ...P.filter(x => !(+x.weight)).map(x => +x.reps)); if (mr && r >= mr + 3) kind = 'reps'; }
-      if (!kind) continue; const md = s.member_id + '|' + day; if (done.has(md)) continue; done.add(md);   // one party per person per day
-      if (!nameCache[s.member_id]) { const { data: m } = await sb.from('members').select('first_name,last_name,program,sex').eq('id', s.member_id).single(); nameCache[s.member_id] = m ? `${m.first_name || ''} ${(m.last_name || '').slice(0, 1)}`.trim() : ''; adultOf[s.member_id] = !!m && m.program === 'SGPT'; sexOf[s.member_id] = m && m.sex; }
-      prCelebrate({ name: tcase(nameCache[s.member_id]) || 'New PR', ex: exCache[s.exercise_id], w: w || 0, r, kind, adult: adultOf[s.member_id], sex: sexOf[s.member_id] }); }
+      if (!(+s.reps) || !s.member_id || !s.exercise_id) continue; todo.set(s.member_id + '|' + s.exercise_id, dayOf(s)); }
+    for (const [k, day] of todo) { const [mid, xid] = k.split('|');
+      if (!exCache[xid]) { const { data: e } = await sb.from('exercises').select('name').eq('id', xid).single(); exCache[xid] = e ? tcase(e.name) : ''; }
+      if (NOX2.test(exCache[xid])) continue; try { await judge(mid, xid, day); } catch (e) {} }
     if (sl && sl.length) since = sl[sl.length - 1].created_at;
-  } catch (e) {} }
+  } catch (e) {} running = false; if (again) { again = false; setTimeout(check, 300); } }
+  // the moment new sets are saved (Coach Log Next Section, Save All, the iPad), check right away
+  try { let t; sb.channel('prx-sets').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'set_logs' }, () => { clearTimeout(t); t = setTimeout(check, 900); }).subscribe(); } catch (e) {}
   setInterval(check, 15000); setTimeout(check, 4000);
   if (/[?&]prtest\b/.test(location.search)) setTimeout(() => prCelebrate({ name: 'Rich T', ex: 'DB Bench Press (Flat)', w: 60, r: 6, kind: 'weight' }), 2500);   // preview: tv-workout.html?prtest
 })();
