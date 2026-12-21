@@ -929,7 +929,7 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
   const fit = () => { const a = document.querySelector('#lifts .apre'); if (!a) return; const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
     a.style.transform = 'none'; const top = a.getBoundingClientRect().top, H = (nav ? nav.getBoundingClientRect().top : innerHeight) - top - 14, W = L.clientWidth || (document.querySelector('#band') || L).clientWidth;
     // fill the height, then stretch the rows to the full width (spots keep their % across, sizes stay as Rich set them) (Dec 21 12:17)
-    const k = H / +a.dataset.h, SW = Math.max(728, W / k); a.style.width = SW + 'px';
+    const k = Math.min(W / 728, H / +a.dataset.h), SW = 728;   /* exact shape Rich built, no stretching (Dec 21 12:22) */ a.style.width = SW + 'px';
     a.querySelectorAll('.ap').forEach(n => { if (n.dataset.x == null) { n.dataset.x = parseFloat(n.style.left) / 7.28; if (n.style.width) n.dataset.w = parseFloat(n.style.width) / 7.28; }
       n.style.left = (+n.dataset.x * SW / 100) + 'px'; if (n.dataset.w) n.style.width = (+n.dataset.w * SW / 100) + 'px'; });
     a.style.transform = `scale(${k})`; a.style.marginLeft = Math.max(0, (W - SW * k) / 2) + 'px'; a.style.marginBottom = (+a.dataset.h * (k - 1)) + 'px'; };
