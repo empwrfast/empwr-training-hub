@@ -818,7 +818,7 @@ async function load(){
     // bottom bar: previous / next section; Save All shows on the last section (numbers autosave on this device as you go)
     const pv = blocks[i - 1], nx = blocks[i + 1];
     $('prevB').hidden = !pv; $('prevB').textContent = pv ? '‹ ' + pv.nm : ''; $('prevB').onclick = () => pv && showBlock(i - 1);
-    $('nextB').hidden = !nx; $('nextB').textContent = nx ? nx.nm + ' ›' : ''; $('nextB').onclick = () => nx && showBlock(i + 1);
+    $('nextB').hidden = !nx; $('nextB').textContent = nx ? nx.nm + ' ›' : ''; $('nextB').onclick = () => { if (!nx) return; try { saveCore(true, i).catch(() => {}); } catch (e) {} showBlock(i + 1); };
     $('bnav').classList.toggle('hidden', !pv && !nx); $('saveAll').classList.toggle('hidden', !!nx); qgDraw(); };
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showBlock(+b.dataset.b));
   showBlock(0, true); show('stepBoard'); totals();
@@ -967,16 +967,19 @@ async function applyMod(row){ const it = items[+row.closest('.ex').dataset.idx],
   totals(); }
 
 // ===== SAVE ALL =====
-$('saveAll').onclick = async () => {
+// Save: Save All (whole session, asks first) or quiet (sections up to `upto`, when the coach taps Next Section) so the TV PR celebration fires after each section (Rich, Dec 21)
+let SAVING = false;
+const saveCore = async (quiet, upto) => { if (quiet && SAVING) return; SAVING = true; try {
+  const inScope = el => upto == null || +((el.closest('.blk') || { dataset: {} }).dataset.b || 0) <= upto;
   // only sets with a weight typed in (or dropped in) get saved
   const per = {}; picked.forEach(p => per[p.id] = { sets: [], lb: 0, cardio: [] });
-  document.querySelectorAll('.crow').forEach(row => { const it = items[+row.closest('.ex').dataset.idx], o = { exercise_id: it.exercise_id, exercise: it.exercise };
+  document.querySelectorAll('.crow').forEach(row => { if (!inScope(row)) return; const it = items[+row.closest('.ex').dataset.idx], o = { exercise_id: it.exercise_id, exercise: it.exercise };
     row.querySelectorAll('[data-c]').forEach(f => { if (f.value && f.dataset.c !== 'unit' && f.dataset.c !== 'machine') o[f.dataset.c] = f.dataset.c === 'time' ? f.value : parseFloat(f.value); });
     if (Object.keys(o).length > 2) { o.unit = (row.querySelector('[data-c=unit]') || {}).value; const mc = (row.querySelector('[data-c=machine]') || {}).value;
       if (mc) { o.machine = mc; const hit = CARDIO_OPTS.find(x => progMachs(x.exercise).includes(mc));
         if (hit) { o.exercise = hit.exercise; o.exercise_id = hit.exercise_id; } else o.switched_from = CARDIO_OPTS.map(x => x.exercise).join(' / ') || it.exercise; }
       per[row.dataset.m].cardio.push(o); } });
-  document.querySelectorAll('.ex').forEach(card => { const it = items[+card.dataset.idx];
+  document.querySelectorAll('.ex').forEach(card => { if (!inScope(card)) return; const it = items[+card.dataset.idx];
     card.querySelectorAll('.mrow').forEach(row => { const md = row._mod, P = per[row.dataset.m];
       { const cp = CP.collect(row); if (cp) { cp.rows.forEach(r => { P.sets.push({ exercise_id: r.exercise_id, set_number: r.set_number, weight: r.weight, reps: r.reps, st: r.el }); if (r.exercise_id === CP.ids.pd || r.exercise_id === CP.ids[3]) P.lb += (+r.weight || 0) * r.reps; });   // 0-3 chin-up progression (Rich, Dec 15)
         (P.chinprog ||= []).push({ exercise_id: it.exercise_id, exercise: it.exercise, phase: cp.phase, label: cp.label }); return; } }
@@ -1000,16 +1003,16 @@ $('saveAll').onclick = async () => {
         const nt = [md.tool, md.note].filter(Boolean).join(' · ');
         if (nt && exId) (P.notes ||= []).push({ exercise_id: exId, exercise: alt ? alt.name : it.exercise, note: nt }); } }); });
   // coach notes per person per exercise (kept apart from the member's setup notes)
-  document.querySelectorAll('.ex').forEach(card => { const it = items[+card.dataset.idx]; card.querySelectorAll('.mrow').forEach(r => { const v = ((r.querySelector('[data-cn]') || {}).value || '').trim(); if (!v || !per[r.dataset.m]) return;
+  document.querySelectorAll('.ex').forEach(card => { if (!inScope(card)) return; const it = items[+card.dataset.idx]; card.querySelectorAll('.mrow').forEach(r => { const v = ((r.querySelector('[data-cn]') || {}).value || '').trim(); if (!v || !per[r.dataset.m]) return;
     const alt = r._mod && r._mod.alt && LIB.find(e => e.id === r._mod.alt), opt = (optsOf(it) || [])[+r.dataset.o || 0];
     (per[r.dataset.m].cn ||= []).push({ exercise_id: (alt && alt.id) || exIdOf(it, +r.dataset.o || 0), exercise: alt ? alt.name : opt ? opt.label : it.exercise, note: v }); }); });
   // save again any time: new sets get added to the same workout, changed ones get updated, nothing doubles up
   const sig = x => `${x.weight}|${x.reps}`;
   const isNew = p => !WL[p.id] || per[p.id].sets.some(x => !x.st.dataset.sid || x.st.dataset.sv !== sig(x)) || per[p.id].cardio.length || (per[p.id].cn || []).length || (per[p.id].wu || []).length || (per[p.id].mods || []).length;
   const todo = picked.filter(p => (per[p.id].sets.length || per[p.id].cardio.length || (per[p.id].cn || []).length || (per[p.id].wu || []).length || (per[p.id].mods || []).length) && isNew(p));
-  if (!todo.length) { alert(Object.keys(WL).length ? 'Everything is already saved.' : 'Nothing to save yet. Enter at least one set.'); return; }
-  if (!confirm(`Save for ${todo.map(p => p.name.split(' ')[0]).join(', ')}?`)) return;
-  $('saveAll').disabled = true; $('saveAll').textContent = 'Saving...';
+  if (quiet) { if (!todo.length) return; } else if (!todo.length) { alert(Object.keys(WL).length ? 'Everything is already saved.' : 'Nothing to save yet. Enter at least one set.'); return; }
+  if (!quiet && !confirm(`Save for ${todo.map(p => p.name.split(' ')[0]).join(', ')}?`)) return;
+  if (!quiet) { $('saveAll').disabled = true; $('saveAll').textContent = 'Saving...'; }
   const out = [];
   for (const p of todo) { const P = per[p.id];
     const notes = JSON.stringify({ source: 'coach board', session_time: fmtSlot(curSlot), cardio: P.cardio, warmup_sets: P.wu || [], coach_notes: P.cn || [], mods: P.mods || [], notes: P.notes || [], choices: P.choices || [], sides: P.sides || [], setup: P.setup || [], chinprog: P.chinprog || [] });
@@ -1021,9 +1024,12 @@ $('saveAll').onclick = async () => {
     todoS.forEach((x, i) => { if (ids[i]) { x.st.dataset.sid = ids[i]; x.st.dataset.sv = sig(x); x.st.classList.add('saved'); } });
     out.push(`<div class="res"><span>${p.name}</span><span class="${bad ? 'bad' : 'ok'}">${bad ? `${bad} set${bad > 1 ? 's' : ''} not saved, try again` : `✓ ${P.lb ? fmt(P.lb) + ' lb moved' : 'Saved'}${P.cardio.length ? ' + cardio' : ''}${(P.mods || []).length ? ` · ${P.mods.length} modified` : ''}`}</span></div>`);
   }
-  saveDraft(true); $('saveAll').disabled = false; $('saveAll').textContent = 'Save All';
+  saveDraft(true);
+  if (quiet) { $('autos').textContent = `Section saved to members' history ${new Date().toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}`; return; }
+  $('saveAll').disabled = false; $('saveAll').textContent = 'Save All';
   $('done').innerHTML = out.join(''); show('stepDone'); scrollTo(0, 0);
-};
+} finally { SAVING = false; } };
+$('saveAll').onclick = () => saveCore(false);
 $('backBtn').onclick = () => { show('stepBoard'); scrollTo(0, 0); };
 
 // ===== AUTOSAVE (this iPad / laptop) =====
