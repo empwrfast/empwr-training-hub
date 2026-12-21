@@ -14,6 +14,7 @@ const MUST = [
   ['tv', "${b.reps}${ISO_RX.test(l.exercise) ? 's' : ''}", 'TV: holds show seconds'],
   ['coach', 'saveCore(true, i)', 'Coach: Next Section saves that section (PR celebration per section)'],
   // TV
+  ['tv', 'const PRESET_W = 728, PRESETS', 'TV: Rich layout for Mon/Tue A section'],
   ['tv', 'the demo clips are the full height of their lift', 'TV: clips full height, intensity word fills the box'],
   ['tv', 'w4Txt(m.id, l)', 'TV: week 4 numbers next to initials'],
   ['member', 'wk3Max', 'member app: week 4 wk 3 top wt + wk 2 wt'],
