@@ -714,7 +714,7 @@ const maxRange = (it, base) => { const m = repsOf(it).match(/MAX\s*(\d+)\s*-\s*(
 const multOf = it => /\de\b/i.test(repsOf(it)) || (isMax(it) && UNI_RX.test(it.exercise || '')) ? 2 : 1;
 const volOf = (L, m) => (L || []).reduce((a, x) => a + (+x.weight || 0) * (+x.reps || 0), 0) * m;
 let wk1 = {}, wk2 = {}, wk3 = {};   // wk1[member][exercise] = top weight in weeks 1-2 of this block; wk2 / wk3 = that week only
-const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : isMax2(it) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE} @ Wk 3 Top Wt, 1 x MAX @ Wk 2 Wt` : isMax(it) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets > 1 ? 's' : ''}`) : repsOf(it);
+const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : isMax2(it) ? (() => { const rg = maxRange(it, it.max_base || MAX_BASE); return `${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || MAX_BASE} Reps, 1 Set x ${rg[0]}-${rg[1]} Reps @ Wk 2 Wt`; })() : isMax(it) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets > 1 ? 's' : ''}`) : repsOf(it);
 const isCardio = it => /^RESILIENCY/i.test((it.intensity || '').trim()) && !!(it.exercise || '').trim();
 // default distance unit per machine at EMPWR
 const unitFor = n => /versa/i.test(n) ? 'ft' : /true\s*form/i.test(n) ? 'km' : /woodway|4\s*front/i.test(n) ? 'mi' : /echo|bike/i.test(n) ? 'mi' : /ski|row/i.test(n) ? 'm' : /treadmill/i.test(n) ? 'km' : 'm';
