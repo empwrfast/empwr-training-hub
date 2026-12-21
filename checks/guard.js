@@ -9,6 +9,8 @@ const F = {
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
+  ['member', 'wk3Max', 'member app: week 4 wk 3 top wt + wk 2 wt'],
+  ['tv', '@ Wk 3 Top Wt, 1 x MAX @ Wk 2 Wt', 'TV: week 4 scheme'],
   ['fw', 'KB defaults to KG', 'kettlebell cards start on KG'],
   ['member', 'msc = el.closest', 'member app: rower / ski pad in seconds'],
   ['tv', 'prCelebrate', 'PR celebration: confetti + name + one of Rich lines on the TV'],
@@ -44,6 +46,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', 'isMax2', 'week 4: 3 sets at wk 3 top wt + max reps at wk 2 wt, both shown'],
   ['coach', 'LOAD GOES IN ✎ MODIFY', 'reverse lunge: setting on card, load in Modify'],
   ['coach', "sec ? 'Seconds'", 'rower / ski pad in seconds, not lb'],
   ['builder', 'bestMatches', '1-on-1 builder: any name, matched to the closest library exercise or added new'],
