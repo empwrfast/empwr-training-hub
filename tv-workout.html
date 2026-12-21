@@ -328,10 +328,10 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       const add = (await toRows(extra, me2)).filter(r => !have.has(r.exercise)).map(r => ({ ...r, intensity: main.intensity }));
       if (add.length) { const last = rows.lastIndexOf(inRows[inRows.length - 1]); rows.splice(last + 1, 0, ...add); } }
     // Final week "MAX @ wk 1 wt": programmed sets at last week's reps (e.g. 3 x 6), then 1 extra set for max reps, all at week 1 top weight
-    rows.forEach(r => { if (!/MAX/i.test(r.reps || '') || !/wk\s*1/i.test(r.reps || '') || r.max_base !== undefined) return;
+    rows.forEach(r => { if (!/MAX/i.test(r.reps || '') || !/wk\s*[12]/i.test(r.reps || '') || r.max_base !== undefined) return;
       const prev = (allp || []).filter(x => key(x) === key(r) && wkOf[x.session_id] === W - 1);
       const pr = prev.find(x => !x.sets && (x.reps || '').replace(/[|\s]/g, '')) || prev.find(x => (x.reps || '').replace(/[|\s]/g, ''));
-      r.max_base = pr ? (parseInt(String(pr.reps).split('|').pop()) || null) : null; if (r.sets) r.sets = +r.sets + 1; });
+      r.max_base = pr ? (parseInt(String(pr.reps).split('|').pop()) || null) : null; if (r.sets && !/wk\s*2/i.test(r.reps || '')) r.sets = +r.sets + 1; });   // wk 2 style: sets stay as written (3 + 1 max set) (Rich, Dec 21)
     // Friday 1 leg squat, final week: 2 x 6, then 1 x max reps in 30s at week 1 weight minus 10 lb
     rows.forEach(r => { if ('max_base' in r && /1\s*LEG\s*SQUAT/i.test(r.exercise || '')) { r.max_30 = true; r.sets = 3; } });
     const rp = (allp || []).filter(x => /^RESILIENCY/i.test((x.intensity || '').trim()));
@@ -367,6 +367,7 @@ const pad = n => String(n).padStart(2,'0');
 const titleCase = s => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&)(\w)/g,(m,a,b)=>a+b.toUpperCase()) : s;
 const scheme = r => { const reps = String(r.reps||'').split('|').pop().trim();
   if (r.max_30) return `2 x ${r.max_base || 6}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb`;
+  if (/MAX/i.test(reps) && /wk\s*2/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6} @ Wk 3 Top Wt, 1 x MAX @ Wk 2 Wt`;   // (Rich, Dec 21)
   if (/MAX/i.test(reps) && /wk\s*1/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6}, 1 x MAX @ Wk 1 Or 2 Top Weight`;
   // sets x reps big, the (coaching note) smaller on its own line so it reads from across the room (Rich, Dec 9)
   const m = reps.match(/^([^(]*)(\(.*\))?\s*$/) || [, reps, ''], main = (m[1] || '').trim(), note = (m[2] || '').replace(/^\(|\)$/g, '').trim();
@@ -471,7 +472,8 @@ function draw(){
   if (!pages.length){ el.innerHTML = '<div class="empty">No session programmed for today.</div>'; return; }
   if (pageIdx >= pages.length) pageIdx = 0;
   // Week-4 style 'MAX @ wk 1 wt': spell out how the sets run
-  const maxRule = it => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*1/i.test(r)) return '';
+  const maxRule = it => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*[12]/i.test(r)) return '';
+    if (/wk\s*2/i.test(r)) { const rg2 = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo2 = rg2 ? +rg2[1] : Math.round((it.max_base || 6) * 1.5), hi2 = rg2 ? +rg2[2] : lo2 + 2; return `Use Your Week 3 Top Weight For The First ${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || 6}, Then Set ${it.sets || 4}: Max Reps (Min ${lo2}, Max ${hi2}) At Your Week 2 Weight.`; }
     if (it.max_30) return `Use Your Week 1 Top Weight. 2 x ${it.max_base || 6}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb. One Side, Go Do The Rest, Then Come Back For The Other Side.`;
     const rg = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i);
     const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);

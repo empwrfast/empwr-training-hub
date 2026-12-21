@@ -278,10 +278,10 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       const add = (await toRows(extra, me2)).filter(r => !have.has(r.exercise)).map(r => ({ ...r, intensity: main.intensity }));
       if (add.length) { const last = rows.lastIndexOf(inRows[inRows.length - 1]); rows.splice(last + 1, 0, ...add); } }
     // Final week "MAX @ wk 1 wt": programmed sets at last week's reps (e.g. 3 x 6), then 1 extra set for max reps, all at week 1 top weight
-    rows.forEach(r => { if (!/MAX/i.test(r.reps || '') || !/wk\s*1/i.test(r.reps || '') || r.max_base !== undefined) return;
+    rows.forEach(r => { if (!/MAX/i.test(r.reps || '') || !/wk\s*[12]/i.test(r.reps || '') || r.max_base !== undefined) return;
       const prev = (allp || []).filter(x => key(x) === key(r) && wkOf[x.session_id] === W - 1);
       const pr = prev.find(x => !x.sets && (x.reps || '').replace(/[|\s]/g, '')) || prev.find(x => (x.reps || '').replace(/[|\s]/g, ''));
-      r.max_base = pr ? (parseInt(String(pr.reps).split('|').pop()) || null) : null; if (r.sets) r.sets = +r.sets + 1; });
+      r.max_base = pr ? (parseInt(String(pr.reps).split('|').pop()) || null) : null; if (r.sets && !/wk\s*2/i.test(r.reps || '')) r.sets = +r.sets + 1; });   // wk 2 style: sets stay as written (3 + 1 max set) (Rich, Dec 21)
     // Friday 1 leg squat, final week: 2 x 6, then 1 x max reps in 30s at week 1 weight minus 10 lb
     rows.forEach(r => { if ('max_base' in r && /1\s*LEG\s*SQUAT/i.test(r.exercise || '')) { r.max_30 = true; r.sets = 3; } });
     const rp = (allp || []).filter(x => /^RESILIENCY/i.test((x.intensity || '').trim()));
@@ -314,12 +314,13 @@ const tg=$('toggle'); tg.onclick=()=>{document.body.classList.toggle('dark');tg.
 let wuStatus={}; const HAWK='https://www.hawkindynamics.com/hs-fs/hubfs/Brand%20Guidelines%202026/Logos/logo_horz-white.png';
 document.addEventListener('click',e=>{const b=e.target.closest('.ds button'); if(!b) return; const g=b.parentElement, k=g.dataset.k, v=b.dataset.s;
   wuStatus[k] = wuStatus[k]===v ? null : v; g.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.s===wuStatus[k])); });
-let member=null, readiness=null, rule=null, items=[], last={}, prs={}, lastSets={}, wk1Max={}, lastNote={};
+let member=null, readiness=null, rule=null, items=[], last={}, prs={}, lastSets={}, wk1Max={}, wk2Max={}, wk3Max={}, lastNote={};
 // Week-4 style 'MAX @ wk 1 wt': spell out how the sets run
 // last set range: from the sheet ("MAX 9-11 @ wk 1 wt") or 1.5x the base reps (6 -> min 9, max 11); base = last week's reps, 6 if no history
 const MAX_BASE = 6;
 const maxRange = (it, base) => { const m = String(it.reps||'').match(/MAX\s*(\d+)\s*-\s*(\d+)/i); if (m) return [+m[1], +m[2]]; const lo = Math.round((base || MAX_BASE) * 1.5); return [lo, lo + 2]; };
-const maxRule = (it, base) => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*1/i.test(r)) return '';
+const maxRule = (it, base) => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*[12]/i.test(r)) return '';
+  if (/wk\s*2/i.test(r)) { const rg = maxRange(it, base); return `Use Your Week 3 Top Weight For The First ${Math.max(1, (it.sets || 2) - 1)} Sets x ${base || MAX_BASE}, Then Set ${it.sets || 4}: Max Reps (Min ${rg[0]}, Max ${rg[1]}) At Your Week 2 Weight.`; }   // (Rich, Dec 21)
   if (it.max_30) return `Use Your Week 1 Top Weight. 2 x ${base || MAX_BASE}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb. Each Side.`;
   const rg = maxRange(it, base);
   const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);
@@ -603,7 +604,8 @@ async function loadSession(){
     (wls||[]).forEach(w => { let x; try { x = JSON.parse(w.notes||'{}'); } catch(e) { return; } ((x && x.notes)||[]).forEach(n => { if (n.exercise_id && !(n.exercise_id in lastNote)) lastNote[n.exercise_id] = n.note; }); }); }
   // heaviest weight logged in Week 1 of this block (for 'MAX @ wk 1 wt' weeks)
   wk1Max = {}; { const d0 = new Date(); d0.setHours(0,0,0,0); d0.setDate(d0.getDate() - ((d0.getDay()+6)%7) - 7*((baseWeek||items[0].week||1)-1)); const d1 = new Date(d0); d1.setDate(d1.getDate()+14);
-    (hist||[]).forEach(r => { const t = new Date(r.created_at); if (t >= d0 && t < d1) wk1Max[r.exercise_id] = Math.max(wk1Max[r.exercise_id]||0, +r.weight); }); }
+    wk2Max = {}; wk3Max = {}; (hist||[]).forEach(r => { const t = new Date(r.created_at); if (t >= d0 && t < d1) wk1Max[r.exercise_id] = Math.max(wk1Max[r.exercise_id]||0, +r.weight);
+      const wi = Math.floor((t - d0) / 6048e5); if (wi === 1 || wi === 2) { const o = wi === 1 ? wk2Max : wk3Max; o[r.exercise_id] = Math.max(o[r.exercise_id]||0, +r.weight); } }); }
   const { data: pr } = await sb.from('personal_records').select('*').eq('member_id',member.id).in('exercise_id',ids);
   (pr||[]).forEach(r => { (prs[r.exercise_id] ||= {})[r.pr_type] = r.value; });
 
@@ -629,7 +631,7 @@ async function loadSession(){
     cur.idx.push(idx);
   });
   const repsOf = it => String(it.reps||'').split('|').pop().trim();
-  const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : /MAX/i.test(repsOf(it)) && /wk\s*1/i.test(repsOf(it)) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets>1?'s':''}`) : repsOf(it);
+  const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : /MAX/i.test(repsOf(it)) && /wk\s*2/i.test(repsOf(it)) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE} @ Wk 3 Top Wt, 1 x MAX @ Wk 2 Wt` : /MAX/i.test(repsOf(it)) && /wk\s*1/i.test(repsOf(it)) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets>1?'s':''}`) : repsOf(it);
 
   // Blank sets/reps = same as the exercise before it in the block
   blocks.forEach(b=>b.idx.forEach((ix,k)=>{ const it=items[ix];
@@ -698,9 +700,10 @@ async function loadSession(){
     const base = it.max_base || MAX_BASE, mr = maxRule(it, base), w1 = wk1Max[exIdOf(it, 0)], rg = maxRange(it, base);
     const mult = /\de\b/i.test(repsOf(it)) || (mr && /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|\bSL\b|\bSA\b|EACH SIDE/i.test(it.exercise)) ? 2 : 1;
     const hit = !mr && !md.bw && L && progHit(L.sets, repsOf(it), nSets), sw = !mr && !md.bw && L ? startW(L.sets, repsOf(it), pct, nSets) : 0;
-    const wFor = s => { if (mr && w1) return it.max_30 && s === nSets-1 ? Math.max(0, w1 - 10) : w1; if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && x.weight ? (isInertia(x.weight) ? +x.weight : round5((+x.weight + (hit ? 5 : 0))*pct)) : ''; };
+    const m2 = mr && /wk\s*2/i.test(repsOf(it)), W2 = wk2Max[exIdOf(it, 0)], W3 = wk3Max[exIdOf(it, 0)];
+    const wFor = s => { if (m2) { const v = s < nSets-1 ? (W3 || W2 || w1) : (W2 || w1); if (v) return v; } else if (mr && w1) return it.max_30 && s === nSets-1 ? Math.max(0, w1 - 10) : w1; if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && x.weight ? (isInertia(x.weight) ? +x.weight : round5((+x.weight + (hit ? 5 : 0))*pct)) : ''; };
     // like the Coach Board (Rich, Dec 7): last time's weight sits in each box in grey, tap Same As Last to drop them in
-    const lastW = s => { if (mr && w1) return wFor(s); if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && +x.weight ? +x.weight : ''; };
+    const lastW = s => { if ((m2 && (W2 || W3)) || (mr && w1)) return wFor(s); if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && +x.weight ? +x.weight : ''; };
     const rFor = s => { if (md.bw) return ''; if (mr) { if (s === nSets-1) return ''; return base; } return parseInt(repsOf(it))||''; };
     const isoN = ISO_RX.test(it.exercise || '');
     return `<div class="card ex${gapSet.has(idx)?' gap':''}${md.sides ? ' sd' : ''}${isoN ? ' iso' : ''}" data-idx="${idx}" data-o="0" data-mult="${mult}" data-prev="${L ? L.sets.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0)*mult : 0}">${head}
