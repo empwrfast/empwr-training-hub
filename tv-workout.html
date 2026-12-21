@@ -485,7 +485,7 @@ function draw(){
   el.innerHTML =
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
-    (pg.last ? lastHtml() : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}${vidOf(r)?' hasvid':''}">
+    (pg.last ? lastHtml() : presetFor(pg) ? presetHtml(pg) : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}${vidOf(r)?' hasvid':''}">
       <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
       <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>` : `<div class="lift${gap?' gap':''}${vidOf(r)?' hasvid':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue cin">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
@@ -495,6 +495,28 @@ function draw(){
   el.querySelectorAll('.nb').forEach(b=>b.onclick=()=>go(+b.dataset.d));
   fitNames(); requestAnimationFrame(fitLifts); setTimeout(() => trimNames(document.getElementById('lifts')), 1200); setTimeout(() => trimNames(document.getElementById('lifts')), 4000);
 }
+// Rich's own layout for the Mon/Tue A section, built in the chat editor (Dec 21). Sizes are in editor pixels (728 wide); the whole block is scaled to fit the TV.
+// Keyed by exercise name. txt = his wording for the name (/ = new line); sc = his wording for sets/reps (only when the week's reps match wk); null = the normal sets/reps.
+const PRESET_W = 728, PRESETS = [{
+  'REVERSE LUNGE W/GLIDER': { h: 170, nmT: 'REVERSE LUNGE\nW/GLIDER', nm: 46, nmP: [6, 5], scT: '4 TOTAL SETS:\n3 SETS X 4 REPS\nthen\n1 set X 9 (min) - 11(MAX) EA', scWk: /MAX/i, sc: 27, scw: 34, scP: [44, 14], hv: 89, tilt: -23, hvP: [35, -1], lt: 16, ltP: [1, 69], vw: 72, vh: 150, vdP: [78, 8], lbP: [2, 9] },
+  'ECHO BIKE SPRINT': { h: 110, nm: 34, nmP: [7, 21], sc: 40, scP: [76, 32], hv: 85, tilt: -16, hvP: [53, 5], lt: 16, ltP: [1, 65], vw: 78, vh: 100, vdP: [88, 5], lbP: [2, 25] },
+  'OVR UNDER GRIP CHINUP / LAT PULLDOWN SAME REPS ON EACH SIDE': { h: 175, nmT: 'OVER/UNDER GRIP CHINUP\n\nOVER/UNDER GRIP LAT PULLDOWN', nm: 30, nmw: 48, nmP: [7, 10], sc: 42, scP: [58, 61], hv: 88, tilt: -16, hvP: [52, 1], lt: 16, ltP: [2, 72], vw: 78, vh: 165, vdP: [77, 2], lbP: [2, 10] },
+  'SKI ERG': { h: 90, nm: 34, nmP: [7, 10], sc: 40, scP: [74, 26], hv: 74, tilt: -16, hvP: [54, 3], lt: 16, ltP: [3, 63], vw: 66, vh: 85, vdP: [90, 0], lbP: [2, 14] } }];
+const presetFor = pg => { if (!pg || pg.last || !pg.items || !pg.items.length) return null; const U = x => String(x || '').toUpperCase().trim();
+  return PRESETS.find(P => pg.items.length === Object.keys(P).length && pg.items.every(r => P[U(r.exercise)])) || null; };
+const presetHtml = pg => { const P = presetFor(pg), U = x => String(x || '').toUpperCase().trim(), e = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>');
+  const gap = 8, tot = pg.items.reduce((a, r) => a + P[U(r.exercise)].h, 0) + gap * (pg.items.length - 1);
+  const at = (p, h) => `left:${(p[0] * PRESET_W / 100).toFixed(1)}px;top:${(p[1] * h / 100).toFixed(1)}px`;
+  return `<div class="apre" data-h="${tot}" style="width:${PRESET_W}px;height:${tot}px">` + pg.items.map(r => { const c = P[U(r.exercise)], reps = String(r.reps || '').split('|').pop();
+    const sc = c.scT && (!c.scWk || c.scWk.test(reps)) ? e(c.scT) : scheme(r), v = vids(r);
+    return `<div class="apr" style="height:${c.h}px">
+      <div class="ap" style="${at(c.lbP, c.h)};font:400 26px 'Bebas Neue';color:#EB5345">${e(r.tempo || '')}</div>
+      <div class="ap" style="${at(c.nmP, c.h)};font:400 ${c.nm}px/1.05 'Bebas Neue';color:#12161F;${c.nmw ? `width:${c.nmw * PRESET_W / 100}px;white-space:normal` : 'white-space:nowrap'}">${e(c.nmT || r.exercise)}</div>
+      ${r.cue ? `<div class="ap" style="${at(c.hvP, c.h)};font:400 ${c.hv}px/1 'Mr Dafoe';color:#EB5345;white-space:nowrap;transform:rotate(${c.tilt}deg)">${e(r.cue)}</div>` : ''}
+      <div class="ap" style="${at(c.scP, c.h)};font:400 ${c.sc}px/1.1 'Bebas Neue';color:#12161F;text-align:right;${c.scw ? `width:${c.scw * PRESET_W / 100}px;white-space:normal` : 'white-space:nowrap'}">${sc}</div>
+      <div class="ap apl" style="${at(c.ltP, c.h)};font-size:${c.lt}px">${lastLn(r)}</div>
+      ${v.length ? `<div class="ap" style="${at(c.vdP, c.h)};display:flex;gap:6px">${v.map(u => `<div style="position:relative;width:${c.vw}px;height:${c.vh}px"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;object-position:50% 40%;border-radius:6px;background:#000;display:block"></video>${u.includes('#') ? `<b style="position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#fff;font:800 10px Montserrat,sans-serif;text-shadow:0 1px 3px #000">${e(decodeURIComponent(u.split('#')[1]))}</b>` : ''}</div>`).join('')}</div>` : ''}
+    </div>`; }).join('') + `</div>`; };
 // Pages with lots of lifts or "Choose 1" boxes: shrink the blocks just enough that the whole workout fits on screen
 // demo clip beside the lift, looping, no sound (Rich, Dec 11). Only our own short clips (videos/*.mp4), not YouTube links.
 // one clip, or two side by side ('a.mp4#SSB|b.mp4#DB'), each with its label (Rich, Dec 15)
@@ -502,7 +524,7 @@ const vids = r => String(r && r.video_url || '').split('|').filter(u => /\.mp4($
 const vidOf = r => { const v = vids(r); if (!v.length) return ''; if (v.length === 1) return `<video class="lv" src="${v[0].split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>`;
   return `<div class="lv lvd">${v.map(u => `<div class="lvi"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>${u.includes('#') ? `<b>${decodeURIComponent(u.split('#')[1])}</b>` : ''}</div>`).join('')}</div>`; };
 function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
-  if (L.querySelector('.hkw, .res, .ltwrap')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
+  if (L.querySelector('.hkw, .res, .ltwrap, .apre')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
   const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
   const set = z => kids.forEach(c => c.style.zoom = z);
   set(1); let z = 1;
@@ -874,6 +896,21 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
   const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(() => go(250)).observe(el, { childList: true }); go(250); };
   start(); addEventListener('resize', () => go(250));
   document.addEventListener('loadedmetadata', e => { if (e.target.closest && e.target.closest('#lifts')) go(450); }, true);
+})();
+</script>
+<script>
+// scale Rich's A-section layout to fill the space under the band, keeping its shape (Dec 21)
+(function(){
+  const st = document.createElement('style'); st.textContent = `.apre{position:relative;transform-origin:0 0;display:flex;flex-direction:column;gap:8px}
+  .apr{position:relative;background:#F2F3F5;border-left:8px solid #EB5345;border-radius:10px;overflow:hidden;flex:none}
+  .ap{position:absolute}.apl .lastln{margin:0;font-size:1em;gap:2px 1.1em}.apl .lastln b{font-size:1.15em}.apl .lastln i{font-size:1.15em}.apl .lastln .tl{font-size:.7em}`;
+  document.head.appendChild(st);
+  const fit = () => { const a = document.querySelector('#lifts .apre'); if (!a) return; const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
+    a.style.transform = 'none'; const top = a.getBoundingClientRect().top, H = innerHeight - top - (nav ? nav.offsetHeight + 24 : 40), W = L.clientWidth;
+    const k = Math.min(W / 728, H / +a.dataset.h); a.style.transform = `scale(${k})`; a.style.marginLeft = Math.max(0, (W - 728 * k) / 2) + 'px'; a.style.marginBottom = (+a.dataset.h * (k - 1)) + 'px'; };
+  let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+  const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(go).observe(el, { childList: true }); go(); };
+  start(); addEventListener('resize', go);
 })();
 </script>
 </body></html>
