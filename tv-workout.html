@@ -562,6 +562,8 @@ async function loadSession(){
     cur.items.push(r);
   });
   pages.forEach(pg=>fillReps(pg.items));
+  // Mon/Tue A4: the board shows just the Ski Erg; Med Ball Slam stays a choice in the Coach Log and member app (Rich, Dec 21)
+  pages.forEach(pg => { const U = r => String(r.exercise || '').toUpperCase(); if (pg.items.some(r => U(r) === 'SKI ERG')) pg.items = pg.items.filter(r => !(/MED\s*BALL\s*SLAM|MB\s*SLAM/.test(U(r)) && pg.items.some(x => U(x) === 'SKI ERG' && x.tempo === r.tempo))); });
   // LAST TIME page goes right before the lift
   // (LAST TIME page removed Dec 7: each person's last numbers now sit under each lift on the Resistance page)
   // Warm-up gets 2 pages so the text can be big: 1) foam roll + turf drills, 2) lunges, hips + crawl
