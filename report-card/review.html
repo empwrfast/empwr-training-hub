@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>EMPWR Report Cards: Review</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&family=Mr+Dafoe&display=swap">
+<style>
+/* VOICE plain, staff tool. IDEA a checklist Rich works down. PICTURE one row per member. COLOUR EMPWR onyx, red #FF4438. TYPE Bebas Neue + Montserrat. */
+:root{--bg:#0E1118;--card:#171B25;--line:#2A3040;--ink:#fff;--mut:#9AA1AD;--red:#FF4438;--green:#2FBF71;--amber:#F2A93B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Montserrat,system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:44px;margin:12px 0 2px;letter-spacing:.5px}
+.sub{color:var(--mut);margin:0 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,.btn{font:700 14px Montserrat,sans-serif;min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.p{background:var(--red);border-color:var(--red)}
+button:disabled{opacity:.5}
+input[type=password],input[type=search]{font:15px Montserrat,sans-serif;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.stat{color:var(--mut);font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) 90px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+.row b{font-size:16px}.row .m{font-size:12.5px;color:var(--mut)}
+.pct{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--red)}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:3px 9px;margin-right:4px}
+.t-ready{background:rgba(47,191,113,.15);color:var(--green)}.t-wait{background:rgba(242,169,59,.15);color:var(--amber)}.t-live{background:var(--red);color:#fff}.t-ok{background:#2A3040;color:#fff}
+details.fl summary{cursor:pointer;font-size:12.5px;color:var(--amber)}details.fl ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--mut)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+label.pub{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px}
+label.pub input{width:20px;height:20px;accent-color:var(--red)}
+.fb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:var(--card);font-size:14px}
+#pv{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.8);display:none;overflow:auto;padding:20px}#pv.on{display:block}#pv .in{width:540px;max-width:100%;margin:0 auto;--bg:#0E1118;--card:#171B25;--line:#2A3040;--off:#3A4152;--ink:#fff;--ink2:#E6E8EC;--ink3:#D9DCE2;--mut:#9AA1AD;--red:#FF4438;--fade:rgba(255,68,56,.34);--fade2:rgba(255,68,56,.16);--glow:rgba(255,68,56,.45)}#pv .x{position:sticky;top:0;float:right;z-index:2}
+#log{font-size:13px;color:var(--mut);white-space:pre-wrap;min-height:20px}
+@media (max-width:700px){.row{grid-template-columns:1fr 70px}.row>div:nth-child(3),.row .acts{grid-column:1/-1}.acts{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<img src="../empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training" style="height:44px">
+<h1>Report Cards</h1>
+<p class="sub">Drafts are built from the old programming sheets and the hub. Nothing is visible to a member until you tick Live.</p>
+<div class="bar"><input type="password" id="key" placeholder="Report card admin key" autocomplete="off"><button id="go">Load</button>
+<button id="build" class="p" disabled>Rebuild Drafts</button>
+<label class="btn" for="imp">Import Sheet History</label><input type="file" id="imp" accept=".json,application/json" hidden>
+<input type="search" id="q" placeholder="Find a member"></div>
+<div id="log" role="status"></div>
+<div class="bar stat" id="sum"></div>
+<div id="list"></div>
+<div id="pv" role="dialog" aria-modal="true" aria-label="Card preview"><button class="x p" id="pvx">Close</button><div class="in" id="pvi"></div></div>
+<h1 style="font-size:32px;margin-top:30px">Member Feedback</h1>
+<div id="fbs"><p class="stat">Load to see feedback.</p></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../auth.js" data-mode="staff"></script>
+<script src="build.js"></script>
+<script src="card.js"></script>
+<script>
+(function () {
+  const sb = EMPWR.sb, $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const SKIP = new Set(['Rich Thaw', 'Callum Booth', 'Marco Sanchez']);
+  const today = new Date().toISOString().slice(0, 10);
+  let K = ''; try { K = localStorage.getItem('rc-admin') || ''; } catch (e) {} $('key').value = K;
+  let members = [], cards = {}, hist = {};
+  const log = t => $('log').textContent = t;
+  const base = location.href.replace(/review\.html.*$/, '');
+  const slugFor = m => (m.first_name + '-' + m.last_name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Math.random().toString(36).slice(2, 6);
+
+  async function load() {
+    K = $('key').value.trim(); try { localStorage.setItem('rc-admin', K); } catch (e) {}
+    log('Loading...');
+    const [{ data: mem, error: e1 }, { data: rows, error: e2 }, { data: fb }] = await Promise.all([
+      sb.from('members').select('id,first_name,last_name,start_date,active,program').eq('active', true),
+      sb.rpc('list_report_cards', { p_key: K }),
+      sb.rpc('list_report_feedback', { p_key: K })]);
+    if (e2) return log('That key did not work.');
+    if (e1) return log('Could not load members. Sign in as staff and reload.');
+    members = mem.filter(m => !SKIP.has(m.first_name + ' ' + m.last_name)).sort((a, b) => (a.first_name + a.last_name).localeCompare(b.first_name + b.last_name));
+    cards = {}; hist = {};
+    for (const r of rows) { if (r.slug.startsWith('hist-')) hist[r.member_id] = r.data; else cards[r.member_id] = r; }
+    $('build').disabled = false; log(''); render();
+    $('fbs').innerHTML = (fb || []).length ? fb.map(f => `<div class="fb"><b>${esc(f.full_name || f.slug)}</b> <span class="stat">${esc((f.created_at || '').slice(0, 10))}</span><br>${Object.entries(f.answers || {}).filter(x => x[1]).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<br>')}</div>`).join('') : '<p class="stat">No feedback yet.</p>';
+  }
+  function render() {
+    const q = $('q').value.trim().toLowerCase(); let live = 0, ready = 0;
+    $('list').innerHTML = members.filter(m => !q || (m.first_name + ' ' + m.last_name).toLowerCase().includes(q)).map(m => {
+      const c = cards[m.id], d = c && c.data, ck = d && d.check;
+      if (c && c.published) live++; if (ck && ck.status === 'ready') ready++;
+      const st = !c ? '<span class="tag t-wait">NO CARD</span>' : !d.auto ? '<span class="tag t-ok">CHECKED BY HAND</span>' : `<span class="tag ${ck.status === 'ready' ? 't-ready' : 't-wait'}">${esc(ck.status.toUpperCase())}</span>`;
+      const flags = ck && ck.flags.length ? `<details class="fl"><summary>${ck.flags.length} thing${ck.flags.length > 1 ? 's' : ''} to check</summary><ul>${ck.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul></details>` : '';
+      return `<div class="row"><div><b>${esc(m.first_name + ' ' + m.last_name)}</b><div class="m">${c && c.published ? '<span class="tag t-live">LIVE</span>' : ''}${st} ${hist[m.id] ? '' : '<span class="m">no sheet history</span>'}</div></div>
+<div class="pct">${d ? '+' + d.pct + '%' : ''}</div><div>${flags}</div>
+<div class="acts">${c ? `<button data-see="${m.id}">See Card</button><button data-copy="${c.slug}">Copy Link</button><label class="pub"><input type="checkbox" data-pub="${m.id}" ${c.published ? 'checked' : ''}>Live</label>` : ''}</div></div>`;
+    }).join('');
+    $('sum').textContent = `${members.length} current members. ${Object.keys(cards).length} cards. ${ready} drafts ready to check. ${live} live.`;
+  }
+  async function save(rows) {
+    for (let i = 0; i < rows.length; i += 20) {
+      const { error } = await sb.rpc('save_report_cards', { p_key: K, p_rows: rows.slice(i, i + 20) });
+      if (error) throw error;
+    }
+  }
+  async function hubEntries() {
+    let rows = [];
+    for (let o = 0; o < 50000; o += 1000) {
+      const { data, error } = await sb.from('set_logs').select('member_id,weight,reps,created_at,exercises!set_logs_exercise_id_fkey(name)').range(o, o + 999);
+      if (error) { const r2 = await sb.from('set_logs').select('member_id,weight,reps,created_at,exercise_id').range(o, o + 999); if (r2.error) throw r2.error; rows = rows.concat(r2.data); if (r2.data.length < 1000) break; continue; }
+      rows = rows.concat(data); if (data.length < 1000) break;
+    }
+    let names = {};
+    if (rows.length && !rows[0].exercises) { const { data } = await sb.from('exercises').select('id,name').limit(5000); data.forEach(e => names[e.id] = e.name); }
+    const by = {};
+    for (const r of rows) {
+      const n = r.exercises ? r.exercises.name : names[r.exercise_id]; if (!n || !r.weight) continue;
+      (by[r.member_id] = by[r.member_id] || []).push({ d: r.created_at.slice(0, 10), lift: n, w: +r.weight, r: r.reps ? +r.reps : null, rw: !!r.reps, src: 'HUB', lab: '', conf: 'sure' });
+    }
+    return by;
+  }
+  async function rebuild() {
+    $('build').disabled = true; log('Reading the hub...');
+    try {
+      const hub = await hubEntries(); const out = []; let n = 0;
+      for (const m of members) {
+        const old = cards[m.id];
+        if (old && old.data && !old.data.auto) continue;           // checked by hand: never overwritten
+        const es = [...((hist[m.id] || {}).entries || []), ...(hub[m.id] || [])];
+        if (!es.length) continue;
+        const M = RCBuild.buildOne(m, es, today);
+        out.push({ slug: old ? old.slug : slugFor(m), member_id: m.id, data: M, published: old ? old.published : false }); n++;
+      }
+      log(`Saving ${n} drafts...`); await save(out); log(`Done. ${n} drafts rebuilt.`); await load();
+    } catch (e) { log('Rebuild stopped: ' + (e.message || e)); }
+    $('build').disabled = false;
+  }
+  async function importHist(file) {
+    const raw = JSON.parse(await file.text()); const byName = {}; members.forEach(m => byName[(m.first_name + ' ' + m.last_name).toLowerCase()] = m);
+    const rows = []; const miss = [];
+    for (const [who, d] of Object.entries(raw.verified || {})) { const m = byName[who.toLowerCase()]; if (!m) { miss.push(who); continue; } rows.push({ slug: d.slug, member_id: m.id, data: d, published: true }); }
+    for (const [who, es] of Object.entries(raw.history || {})) { const m = byName[who.toLowerCase()]; if (!m) { miss.push(who); continue; } rows.push({ slug: 'hist-' + m.id, member_id: m.id, data: { entries: es, imported: today }, published: false }); }
+    log(`Importing ${rows.length} members...`); await save(rows); log(`Imported sheet history for ${rows.length} members.${miss.length ? ' Not matched: ' + miss.join(', ') : ''}`); await load();
+  }
+  $('pvx').onclick = () => $('pv').classList.remove('on');
+  $('go').onclick = load; $('build').onclick = rebuild; $('q').oninput = render;
+  $('imp').onchange = e => { if (e.target.files[0]) importHist(e.target.files[0]).catch(err => log('Import stopped: ' + (err.message || err))); };
+  $('list').addEventListener('click', async e => {
+    const s = e.target.closest('button[data-see]');
+    if (s) { const c = cards[s.dataset.see]; $('pvi').innerHTML = RC.story(c.data) + '<div style="height:20px"></div>' + RC.card(c.data); $('pv').classList.add('on'); return; }
+    const b = e.target.closest('button[data-copy]'); if (b) { await navigator.clipboard.writeText(base + '?c=' + b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy Link', 1500); }
+  });
+  $('list').addEventListener('change', async e => {
+    const t = e.target; if (!t.dataset.pub) return; const c = cards[t.dataset.pub];
+    t.disabled = true;
+    try { await save([{ slug: c.slug, member_id: c.member_id, data: c.data, published: t.checked }]); c.published = t.checked; render(); }
+    catch (err) { t.checked = !t.checked; log('Could not change that: ' + (err.message || err)); }
+    t.disabled = false;
+  });
+  if (K) load();
+})();
+</script>
+</body>
+</html>
