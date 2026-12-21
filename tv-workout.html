@@ -856,4 +856,24 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
   if (/[?&]prtest\b/.test(location.search)) setTimeout(() => prCelebrate({ name: 'Rich T', ex: 'DB Bench Press (Flat)', w: 60, r: 6, kind: 'weight' }), 2500);   // preview: tv-workout.html?prtest
 })();
 </script>
+<script>
+// Coach Board (Rich, Dec 21): the demo clips are the full height of their lift's box, and the intensity word (Heavy etc.) is tilted more and fills the box top to bottom.
+// Both are sized after the page draws and do not move any other wording (the word is scaled with a transform, so its spot in the row stays the same).
+(function(){
+  const fit = () => { const L = document.querySelectorAll('#lifts .lift');
+    L.forEach(l => { const v = l.querySelector(':scope > .lv'); if (!v) return; v.style.height = '0px';
+      const cs = getComputedStyle(l), h = l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); v.style.height = Math.max(40, h) + 'px'; });
+    L.forEach(l => { const c = l.querySelector(':scope > .stc'); if (!c || !c.textContent.trim()) return;
+      let w = c.querySelector('.stw'); if (!w) { w = document.createElement('span'); w.className = 'stw'; while (c.firstChild) w.appendChild(c.firstChild); c.appendChild(w); }
+      w.style.transform = 'none'; const cs = getComputedStyle(l), H = l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const r = w.getBoundingClientRect(), A = 16 * Math.PI / 180, bh = r.width * Math.sin(A) + r.height * Math.cos(A), bw = r.width * Math.cos(A) + r.height * Math.sin(A), cw = c.clientWidth || r.width, k = Math.max(0.5, Math.min((H * 0.98) / (bh || 1), (cw * 1.8) / (bw || 1)));
+      w.style.transform = `rotate(-16deg) scale(${k.toFixed(3)})`; }); };
+  const st = document.createElement('style'); st.textContent = '#lifts .lift .stc{overflow:visible;position:relative;z-index:2}#lifts .lift .stc .stw{display:inline-block;transform-origin:85% 50%;line-height:1;white-space:nowrap}#lifts .lift > .lv{align-self:center}';
+  document.head.appendChild(st);
+  let t; const go = d => { clearTimeout(t); t = setTimeout(() => { try { fit(); } catch (e) {} }, d); };
+  const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(() => go(250)).observe(el, { childList: true }); go(250); };
+  start(); addEventListener('resize', () => go(250));
+  document.addEventListener('loadedmetadata', e => { if (e.target.closest && e.target.closest('#lifts')) go(450); }, true);
+})();
+</script>
 </body></html>
