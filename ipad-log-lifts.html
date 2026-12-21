@@ -320,7 +320,7 @@ let member=null, readiness=null, rule=null, items=[], last={}, prs={}, lastSets=
 const MAX_BASE = 6;
 const maxRange = (it, base) => { const m = String(it.reps||'').match(/MAX\s*(\d+)\s*-\s*(\d+)/i); if (m) return [+m[1], +m[2]]; const lo = Math.round((base || MAX_BASE) * 1.5); return [lo, lo + 2]; };
 const maxRule = (it, base) => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*[12]/i.test(r)) return '';
-  if (/wk\s*2/i.test(r)) { const rg = maxRange(it, base); return `Use Your Week 3 Top Weight For The First ${Math.max(1, (it.sets || 2) - 1)} Sets x ${base || MAX_BASE}, Then Set ${it.sets || 4}: Max Reps (Min ${rg[0]}, Max ${rg[1]}) At Your Week 2 Weight.`; }   // (Rich, Dec 21)
+  if (/wk\s*2/i.test(r)) { const rg = maxRange(it, base); return `Use Your Top Weight From Last Week For All ${it.sets || 4} Sets. ${Math.max(1, (it.sets || 2) - 1)} Sets x ${base || MAX_BASE}, Then Set ${it.sets || 4}: Max Reps, Minimum ${rg[0]}, Maximum ${rg[1]}${/MAX\s*\d+\s*-\s*\d+\s*e\b/i.test(r) ? ' Each (L & R)' : ''}.`; }   // (Rich, Dec 21)
   if (it.max_30) return `Use Your Week 1 Top Weight. 2 x ${base || MAX_BASE}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb. Each Side.`;
   const rg = maxRange(it, base);
   const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);
@@ -631,7 +631,7 @@ async function loadSession(){
     cur.idx.push(idx);
   });
   const repsOf = it => String(it.reps||'').split('|').pop().trim();
-  const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : /MAX/i.test(repsOf(it)) && /wk\s*2/i.test(repsOf(it)) ? (() => { const rg = maxRange(it, it.max_base || MAX_BASE); return `${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || MAX_BASE} Reps<br>1 Set x ${rg[0]}-${rg[1]} Reps @ Wk 2 Wt`; })() : /MAX/i.test(repsOf(it)) && /wk\s*1/i.test(repsOf(it)) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets>1?'s':''}`) : repsOf(it);
+  const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : /MAX/i.test(repsOf(it)) && /wk\s*2/i.test(repsOf(it)) ? (() => { const rg = maxRange(it, it.max_base || MAX_BASE); return `${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || MAX_BASE} Reps<br>1 Set x Minimum ${rg[0]} Reps, Maximum ${rg[1]}${/MAX\s*\d+\s*-\s*\d+\s*e\b/i.test(repsOf(it)) ? ' Each (L & R)' : ''}`; })() : /MAX/i.test(repsOf(it)) && /wk\s*1/i.test(repsOf(it)) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets>1?'s':''}`) : repsOf(it);
 
   // Blank sets/reps = same as the exercise before it in the block
   blocks.forEach(b=>b.idx.forEach((ix,k)=>{ const it=items[ix];
@@ -701,7 +701,7 @@ async function loadSession(){
     const mult = /\de\b/i.test(repsOf(it)) || (mr && /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|\bSL\b|\bSA\b|EACH SIDE/i.test(it.exercise)) ? 2 : 1;
     const hit = !mr && !md.bw && L && progHit(L.sets, repsOf(it), nSets), sw = !mr && !md.bw && L ? startW(L.sets, repsOf(it), pct, nSets) : 0;
     const m2 = mr && /wk\s*2/i.test(repsOf(it)), W2 = wk2Max[exIdOf(it, 0)], W3 = wk3Max[exIdOf(it, 0)];
-    const wFor = s => { if (m2) { const v = s < nSets-1 ? (W3 || W2 || w1) : (W2 || w1); if (v) return v; } else if (mr && w1) return it.max_30 && s === nSets-1 ? Math.max(0, w1 - 10) : w1; if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && x.weight ? (isInertia(x.weight) ? +x.weight : round5((+x.weight + (hit ? 5 : 0))*pct)) : ''; };
+    const wFor = s => { if (m2) { const v = W3 || W2 || w1; /* all 4 sets: last week top weight (Rich, Dec 21) */ if (v) return v; } else if (mr && w1) return it.max_30 && s === nSets-1 ? Math.max(0, w1 - 10) : w1; if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && x.weight ? (isInertia(x.weight) ? +x.weight : round5((+x.weight + (hit ? 5 : 0))*pct)) : ''; };
     // like the Coach Board (Rich, Dec 7): last time's weight sits in each box in grey, tap Same As Last to drop them in
     const lastW = s => { if ((m2 && (W2 || W3)) || (mr && w1)) return wFor(s); if (!L) return ''; const x = L.sets[s] || L.sets[L.sets.length-1]; return x && +x.weight ? +x.weight : ''; };
     const rFor = s => { if (md.bw) return ''; if (mr) { if (s === nSets-1) return ''; return base; } return parseInt(repsOf(it))||''; };

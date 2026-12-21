@@ -367,7 +367,7 @@ const pad = n => String(n).padStart(2,'0');
 const titleCase = s => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&)(\w)/g,(m,a,b)=>a+b.toUpperCase()) : s;
 const scheme = r => { const reps = String(r.reps||'').split('|').pop().trim();
   if (r.max_30) return `2 x ${r.max_base || 6}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb`;
-  if (/MAX/i.test(reps) && /wk\s*2/i.test(reps)) { const g = reps.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo = g ? +g[1] : Math.round((r.max_base || 6) * 1.5), hi = g ? +g[2] : lo + 2; return `${Math.max(1, (r.sets || 2) - 1)} Sets x ${r.max_base || 6} Reps<br>1 Set x ${lo}-${hi} Reps @ Wk 2 Wt`; }   // Rich's wording (Dec 21)   // (Rich, Dec 21)
+  if (/MAX/i.test(reps) && /wk\s*2/i.test(reps)) { const g = reps.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo = g ? +g[1] : Math.round((r.max_base || 6) * 1.5), hi = g ? +g[2] : lo + 2; return `${Math.max(1, (r.sets || 2) - 1)} Sets x ${r.max_base || 6} Reps<br>1 Set x Minimum ${lo} Reps, Maximum ${hi}${/MAX\s*\d+\s*-\s*\d+\s*e\b/i.test(reps) ? ' Each (L & R)' : ''}`; }   // Rich's wording (Dec 21)   // (Rich, Dec 21)
   if (/MAX/i.test(reps) && /wk\s*1/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6}, 1 x MAX @ Wk 1 Or 2 Top Weight`;
   // sets x reps big, the (coaching note) smaller on its own line so it reads from across the room (Rich, Dec 9)
   const m = reps.match(/^([^(]*)(\(.*\))?\s*$/) || [, reps, ''], main = (m[1] || '').trim(), note = (m[2] || '').replace(/^\(|\)$/g, '').trim();
@@ -709,7 +709,7 @@ async function loadLast(){ try {
       h.forEach(r => { const wi = Math.floor((new Date(r.created_at) - d0) / 6048e5) + 1; if (wi === 2 || wi === 3) { const k = r.member_id + '|' + r.exercise_id; WK[wi][k] = Math.max(WK[wi][k] || 0, +r.weight || 0); } }); }
     const w4Txt = (mid, l) => { const reps = String(l.reps || '').split('|').pop(); if (!/MAX/i.test(reps) || !/wk\s*2/i.test(reps)) return null; const id = idBy[l.exercise], w2 = WK[2][mid + '|' + id], w3 = WK[3][mid + '|' + id] || w2;
       if (!w2 && !w3) return null; const g = reps.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo = g ? +g[1] : Math.round((l.max_base || 6) * 1.5), hi = g ? +g[2] : lo + 2;
-      return `${w3 || '?'} × ${l.max_base || 6} <small class="tl">then</small> ${w2 || '?'} × ${lo}-${hi}`; };
+      return `${w3} × ${l.max_base || 6} <small class="tl">then</small> ${w3} × ${lo}-${hi}`; };
     rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
       vals: lifts.map(l => { const b = bestFor(m.id, l), md = modFor(m.id, l), w4 = w4Txt(m.id, l); if (w4) return w4;
         if (md && (!b || new Date(md.at) > new Date(b.created_at))) return `${+md.top.weight || 'BW'} × ${md.top.reps} <small class="tl">${[md.swapped_to ? tc2(md.swapped_to) : '', md.tool].filter(Boolean).join(' · ')}</small>`;
