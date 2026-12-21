@@ -927,7 +927,7 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
   .ap{position:absolute}.apl .lastln{margin:0;font-size:1em;gap:2px 1.1em}.apl .lastln b{font-size:1.15em}.apl .lastln i{font-size:1.15em}.apl .lastln .tl{font-size:.7em}`;
   document.head.appendChild(st);
   const fit = () => { const a = document.querySelector('#lifts .apre'); if (!a) return; const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
-    a.style.transform = 'none'; const top = a.getBoundingClientRect().top, H = innerHeight - top - (nav ? nav.offsetHeight + 24 : 40), W = L.clientWidth;
+    a.style.transform = 'none'; const top = a.getBoundingClientRect().top, H = (nav ? nav.getBoundingClientRect().top : innerHeight) - top - 14, W = L.clientWidth || (document.querySelector('#band') || L).clientWidth;
     // fill the height, then stretch the rows to the full width (spots keep their % across, sizes stay as Rich set them) (Dec 21 12:17)
     const k = H / +a.dataset.h, SW = Math.max(728, W / k); a.style.width = SW + 'px';
     a.querySelectorAll('.ap').forEach(n => { if (n.dataset.x == null) { n.dataset.x = parseFloat(n.style.left) / 7.28; if (n.style.width) n.dataset.w = parseFloat(n.style.width) / 7.28; }
