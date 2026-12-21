@@ -11,6 +11,7 @@ const MUST = [
   ['coach', 'whichever side of set 1 was filled fills both sides', 'Coach: Apply To All fills L & R'],
   ['member', 'one side filled fills both sides, same reps', 'Member: Apply To All fills L & R'],
   // TV
+  ['tv', 'the demo clips are the full height of their lift', 'TV: clips full height, intensity word fills the box'],
   ['tv', 'w4Txt(m.id, l)', 'TV: week 4 numbers next to initials'],
   ['member', 'wk3Max', 'member app: week 4 wk 3 top wt + wk 2 wt'],
   ['tv', 'Reps<br>1 Set x Minimum ${lo} Reps, Maximum ${hi}', 'TV: week 4 scheme'],
