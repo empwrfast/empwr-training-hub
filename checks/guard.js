@@ -46,6 +46,7 @@ const MUST = [
   ['tv', 'aside,#lifts .qrrow{display:none', 'no side panel: no QR, Logged Today, PRs'],
   ['tv', '#lifts .lift .lv{height:22vh', 'bigger demo clips'],
   // Coach Log
+  ['coach', 'Did Last Time:', 'choice lifts: which option they did last time'],
   ['coach', 'isMax2', 'week 4: 3 sets at wk 3 top wt + max reps at wk 2 wt, both shown'],
   ['coach', 'LOAD GOES IN ✎ MODIFY', 'reverse lunge: setting on card, load in Modify'],
   ['coach', "sec ? 'Seconds'", 'rower / ski pad in seconds, not lb'],
