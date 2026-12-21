@@ -876,4 +876,47 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
   document.addEventListener('loadedmetadata', e => { if (e.target.closest && e.target.closest('#lifts')) go(450); }, true);
 })();
 </script>
+<script>
+// Layout editor for this TV (Rich, Dec 21): per section (e.g. REINFORCE), adjust the exercise box height, name size, sets/reps size and spot,
+// and the intensity word (Heavy, Fast) size and spot. Saved on this screen only. Tap ✎ Layout bottom left; Reset puts a section back to normal.
+(function(){
+  const KEY = 'empwrLayout', F = [
+    ['h', 'Exercise Box Height', 0, 40, 1, 'vh', 0], ['nm', 'Exercise Name Size', 50, 160, 5, '%', 100],
+    ['sc', 'Sets / Reps Size', 50, 160, 5, '%', 100], ['sx', 'Sets / Reps Left / Right', -30, 30, 1, 'vw', 0], ['sy', 'Sets / Reps Up / Down', -15, 15, 0.5, 'vh', 0],
+    ['ic', 'Heavy / Fast Size', 40, 200, 5, '%', 100], ['ix', 'Heavy / Fast Left / Right', -30, 30, 1, 'vw', 0], ['iy', 'Heavy / Fast Up / Down', -15, 15, 0.5, 'vh', 0] ];
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
+  const sec = () => ((document.querySelector('#band .nm') || {}).textContent || '').trim().toUpperCase();
+  const st = document.createElement('style'); st.textContent = `
+  #lifts.lay .lift{min-height:var(--lh,auto)}
+  #lifts.lay .lift .ex{transform:scale(var(--nm,1));transform-origin:0 50%}
+  #lifts.lay .lift > .scheme{transform:translate(var(--sx,0),var(--sy,0)) scale(var(--sc,1));transform-origin:100% 50%}
+  #lifts.lay .lift > .stc{transform:translate(var(--ix,0),var(--iy,0)) scale(var(--ic,1));transform-origin:50% 50%}
+  #layBtn{position:fixed;left:1vw;bottom:1vh;z-index:9500;opacity:.25;font:600 13px Montserrat,sans-serif;background:#12161F;color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer}#layBtn:hover{opacity:1}
+  #layP{position:fixed;left:1vw;bottom:5vh;z-index:9600;background:#12161F;color:#fff;border-radius:12px;padding:14px 16px;width:340px;font:600 13px Montserrat,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  #layP h4{margin:0 0 8px;font:400 22px 'Bebas Neue',sans-serif;letter-spacing:.04em}#layP label{display:block;margin:8px 0 2px}#layP label b{float:right;color:#EB5345}
+  #layP input{width:100%;accent-color:#EB5345}#layP .row{display:flex;gap:8px;margin-top:12px}#layP button{flex:1;border:0;border-radius:8px;padding:8px;font:700 13px Montserrat,sans-serif;cursor:pointer}
+  #layP .rs{background:#fff;color:#12161F}#layP .dn{background:#EB5345;color:#fff}`;
+  document.head.appendChild(st);
+  const apply = () => { const el = document.getElementById('lifts'); if (!el) return; const v = load()[sec()];
+    if (!v) { el.classList.remove('lay'); F.forEach(f => el.style.removeProperty('--' + (f[0] === 'h' ? 'lh' : f[0]))); return; }
+    el.classList.add('lay'); F.forEach(([k, , , , , u, d]) => { const x = v[k] ?? d;
+      if (k === 'h') { if (x) el.style.setProperty('--lh', x + 'vh'); else el.style.removeProperty('--lh'); }
+      else el.style.setProperty('--' + k, u === '%' ? String(x / 100) : x + u); }); };
+  const panel = () => { document.getElementById('layP')?.remove(); const s = sec(); if (!s) return; const all = load(), v = all[s] || {};
+    const p = document.createElement('div'); p.id = 'layP';
+    p.innerHTML = `<h4>Layout · ${s}</h4>` + F.map(([k, t, mn, mx, stp, u, d]) => `<label>${t} <b data-o="${k}">${v[k] ?? d}${u}</b></label><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${stp}" value="${v[k] ?? d}">`).join('') +
+      `<div class="row"><button class="rs">Reset ${s}</button><button class="dn">Done</button></div>`;
+    p.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; const a = load(); (a[s] ||= {})[k] = +e.target.value; save(a);
+      const f = F.find(x => x[0] === k); p.querySelector(`[data-o="${k}"]`).textContent = e.target.value + f[5]; apply(); dispatchEvent(new Event('resize')); });
+    p.querySelector('.rs').onclick = () => { const a = load(); delete a[s]; save(a); apply(); dispatchEvent(new Event('resize')); panel(); };
+    p.querySelector('.dn').onclick = () => p.remove();
+    document.body.appendChild(p); };
+  const b = document.createElement('button'); b.id = 'layBtn'; b.textContent = '✎ Layout'; b.onclick = () => document.getElementById('layP') ? document.getElementById('layP').remove() : panel();
+  document.body.appendChild(b);
+  const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300);
+    new MutationObserver(() => { apply(); const p = document.getElementById('layP'); if (p && !p.querySelector('h4').textContent.endsWith(sec())) panel(); }).observe(el, { childList: true }); apply(); };
+  start();
+})();
+</script>
 </body></html>
