@@ -631,7 +631,7 @@ async function loadSession(){
     cur.idx.push(idx);
   });
   const repsOf = it => String(it.reps||'').split('|').pop().trim();
-  const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : /MAX/i.test(repsOf(it)) && /wk\s*2/i.test(repsOf(it)) ? (() => { const rg = maxRange(it, it.max_base || MAX_BASE); return `${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || MAX_BASE} Reps, 1 Set x ${rg[0]}-${rg[1]} Reps @ Wk 2 Wt`; })() : /MAX/i.test(repsOf(it)) && /wk\s*1/i.test(repsOf(it)) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets>1?'s':''}`) : repsOf(it);
+  const schemeOf = it => it.max_30 ? `2 x ${it.max_base || MAX_BASE}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb` : /MAX/i.test(repsOf(it)) && /wk\s*2/i.test(repsOf(it)) ? (() => { const rg = maxRange(it, it.max_base || MAX_BASE); return `${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || MAX_BASE} Reps<br>1 Set x ${rg[0]}-${rg[1]} Reps @ Wk 2 Wt`; })() : /MAX/i.test(repsOf(it)) && /wk\s*1/i.test(repsOf(it)) ? `${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || MAX_BASE}, 1 x MAX @ Wk 1 Or 2 Top Weight` : it.sets ? (repsOf(it) ? `${it.sets} x ${repsOf(it)}` : `${it.sets} set${it.sets>1?'s':''}`) : repsOf(it);
 
   // Blank sets/reps = same as the exercise before it in the block
   blocks.forEach(b=>b.idx.forEach((ix,k)=>{ const it=items[ix];

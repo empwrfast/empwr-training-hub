@@ -367,7 +367,7 @@ const pad = n => String(n).padStart(2,'0');
 const titleCase = s => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&)(\w)/g,(m,a,b)=>a+b.toUpperCase()) : s;
 const scheme = r => { const reps = String(r.reps||'').split('|').pop().trim();
   if (r.max_30) return `2 x ${r.max_base || 6}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb`;
-  if (/MAX/i.test(reps) && /wk\s*2/i.test(reps)) { const g = reps.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo = g ? +g[1] : Math.round((r.max_base || 6) * 1.5), hi = g ? +g[2] : lo + 2; return `${Math.max(1, (r.sets || 2) - 1)} Sets x ${r.max_base || 6} Reps, 1 Set x ${lo}-${hi} Reps @ Wk 2 Wt`; }   // Rich's wording (Dec 21)   // (Rich, Dec 21)
+  if (/MAX/i.test(reps) && /wk\s*2/i.test(reps)) { const g = reps.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo = g ? +g[1] : Math.round((r.max_base || 6) * 1.5), hi = g ? +g[2] : lo + 2; return `${Math.max(1, (r.sets || 2) - 1)} Sets x ${r.max_base || 6} Reps<br>1 Set x ${lo}-${hi} Reps @ Wk 2 Wt`; }   // Rich's wording (Dec 21)   // (Rich, Dec 21)
   if (/MAX/i.test(reps) && /wk\s*1/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6}, 1 x MAX @ Wk 1 Or 2 Top Weight`;
   // sets x reps big, the (coaching note) smaller on its own line so it reads from across the room (Rich, Dec 9)
   const m = reps.match(/^([^(]*)(\(.*\))?\s*$/) || [, reps, ''], main = (m[1] || '').trim(), note = (m[2] || '').replace(/^\(|\)$/g, '').trim();
@@ -473,7 +473,8 @@ function draw(){
   if (pageIdx >= pages.length) pageIdx = 0;
   // Week-4 style 'MAX @ wk 1 wt': spell out how the sets run
   const maxRule = it => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*[12]/i.test(r)) return '';
-    if (/wk\s*2/i.test(r)) { const rg2 = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo2 = rg2 ? +rg2[1] : Math.round((it.max_base || 6) * 1.5), hi2 = rg2 ? +rg2[2] : lo2 + 2; return `Use Your Week 3 Top Weight For The First ${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || 6}, Then Set ${it.sets || 4}: Max Reps (Min ${lo2}, Max ${hi2}) At Your Week 2 Weight.`; }
+    if (/wk\s*2/i.test(r)) return '';   // week 4 text off the TV, the scheme says it (Rich, Dec 21)
+    if (0) { const rg2 = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo2 = rg2 ? +rg2[1] : Math.round((it.max_base || 6) * 1.5), hi2 = rg2 ? +rg2[2] : lo2 + 2; return `Use Your Week 3 Top Weight For The First ${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || 6}, Then Set ${it.sets || 4}: Max Reps (Min ${lo2}, Max ${hi2}) At Your Week 2 Weight.`; }
     if (it.max_30) return `Use Your Week 1 Top Weight. 2 x ${it.max_base || 6}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb. One Side, Go Do The Rest, Then Come Back For The Other Side.`;
     const rg = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i);
     const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);
