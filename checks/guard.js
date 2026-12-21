@@ -8,6 +8,8 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['coach', 'whichever side of set 1 was filled fills both sides', 'Coach: Apply To All fills L & R'],
+  ['member', 'one side filled fills both sides, same reps', 'Member: Apply To All fills L & R'],
   // TV
   ['tv', 'w4Txt(m.id, l)', 'TV: week 4 numbers next to initials'],
   ['member', 'wk3Max', 'member app: week 4 wk 3 top wt + wk 2 wt'],
