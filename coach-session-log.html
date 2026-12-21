@@ -839,6 +839,8 @@ const fillSt = (from, to, reps = true) => ['data-w', 'data-r', 'data-r2'].forEac
 // Fill Row: set 1 down the rest of this person's sets
 $('board').addEventListener('click', e => { const b = e.target.closest('.fillr'); if (!b) return; const st = b.closest('.sets').querySelectorAll('.st');
   // copy set 1's weight AND reps over every other set (the max set keeps its reps blank to fill in)
+  // L & R lifts: whichever side of set 1 was filled fills both sides of every set, same reps (Rich, Dec 21)
+  { const a1 = st[0] && st[0].querySelector('[data-r]'), a2 = st[0] && st[0].querySelector('[data-r2]'); if (a1 && a2) { if (a1.value === '' && a2.value !== '') { a1.value = a2.value; a1.dispatchEvent(new Event('input', { bubbles: true })); } else if (a2.value === '' && a1.value !== '') { a2.value = a1.value; a2.dispatchEvent(new Event('input', { bubbles: true })); } } }
   st.forEach((x, i) => { if (!i) return; ['data-w', 'data-r', 'data-r2'].forEach(k => { const a = st[0].querySelector(`[${k}]`), t = x.querySelector(`[${k}]`);
     if (!a || !t || a.value === '' || (k !== 'data-w' && t.hasAttribute('data-min'))) return; t.value = a.value; t.dispatchEvent(new Event('input', { bubbles: true })); }); }); totals(); });
 // Fill Everyone: first person with numbers typed, copied set by set to everyone else doing the same version of this exercise
@@ -1210,6 +1212,7 @@ document.addEventListener('input', () => setTimeout(pickSync, 0));
       // Apply To All: the most recent set with numbers in it (weight and reps) fills every empty box; nothing already typed gets changed (Rich, Dec 15)
       if (b.dataset.all) { const row = el.closest('.st'); if (row) { const Q = ['[data-w]', '[data-r]', '[data-r2]'], rows = [...row.parentElement.querySelectorAll(':scope > .st')], val = (x, q) => ((x.querySelector(q) || {}).value || '').trim();
         const src = Q.map(q => { const hit = rows.filter(x => val(x, q) !== '').pop(); return hit ? val(hit, q) : ''; });
+        if (src[1] === '') src[1] = src[2]; if (src[2] === '') src[2] = src[1];   // L & R lifts: one side filled fills both sides, same reps (Rich, Dec 21)
         rows.forEach(x => Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || f.type === 'hidden' || src[i] === '' || (f.value || '').trim() !== '') return; set(f, src[i]); })); } return box.remove(); }
       if (b.dataset.v != null) { set(el, b.dataset.v); box.remove(); } });
     document.getElementById('wchips')?.remove(); document.body.appendChild(box); draw();

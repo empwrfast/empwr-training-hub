@@ -950,6 +950,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
   // Apply To All: the most recent set with numbers in it (weight and reps) fills every empty box; nothing already typed gets changed (Rich, Dec 15)
   const copyRow = (row, rows, set) => { const Q = ['[data-w]', '[data-r]', '[data-r2]'], val = (x, q) => ((x.querySelector(q) || {}).value || '').trim();
     const src = Q.map(q => { const hit = rows.filter(x => val(x, q) !== '').pop(); return hit ? val(hit, q) : ''; });
+        if (src[1] === '') src[1] = src[2]; if (src[2] === '') src[2] = src[1];   // L & R lifts: one side filled fills both sides, same reps (Rich, Dec 21)
     rows.forEach(x => Q.forEach((q, i) => { const f = x.querySelector(q); if (!f || f.type === 'hidden' || src[i] === '' || (f.value || '').trim() !== '') return; set(f, src[i]); })); };
   const kind = el => el.hasAttribute('data-r2') ? 'r2' : el.hasAttribute('data-r') ? 'r' : 'w';
   const css = document.createElement('style');
