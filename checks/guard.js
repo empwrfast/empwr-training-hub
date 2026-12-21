@@ -9,8 +9,9 @@ const F = {
 // [file, text that must be in it, what it is]
 const MUST = [
   // TV
+  ['tv', 'w4Txt(m.id, l)', 'TV: week 4 numbers next to initials'],
   ['member', 'wk3Max', 'member app: week 4 wk 3 top wt + wk 2 wt'],
-  ['tv', '@ Wk 3 Top Wt, 1 x MAX @ Wk 2 Wt', 'TV: week 4 scheme'],
+  ['tv', 'Reps, 1 Set x ${lo}-${hi} Reps @ Wk 2 Wt', 'TV: week 4 scheme'],
   ['fw', 'KB defaults to KG', 'kettlebell cards start on KG'],
   ['member', 'msc = el.closest', 'member app: rower / ski pad in seconds'],
   ['tv', 'prCelebrate', 'PR celebration: confetti + name + one of Rich lines on the TV'],
