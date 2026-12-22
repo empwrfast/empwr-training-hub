@@ -266,25 +266,42 @@ const isLbl = t => /^([A-Z]\d+\)|[ivx]+\))$/i.test(String(t || '').trim());
 async function renderProgram() {
   const today = ymd(new Date());
   const { data: bl } = await sb.from('program_blocks').select('id,name,start_date,end_date').order('start_date');
-  P.blocks = (bl || []).filter(b => b.start_date <= today);
+  P.blocks = (bl || []).filter(b => b.start_date <= today && !/^\s*(archive|1-on-1)/i.test(b.name || ''));   // internal archive and 1-on-1 clients' blocks never show to members
   if (!P.blocks.length) { $('prog').innerHTML = '<div class="card">No programming yet.</div>'; return; }
-  const past = P.blocks.filter(b => b.end_date < today);
-  if (P.b == null) P.b = (past[past.length - 1] || P.blocks[P.blocks.length - 1]).id;   // default: the last finished phase
+  if (!P.blocks.some(b => b.id === P.b)) {   // default: the phase we're in now, on today's day and week
+    const now = P.blocks.filter(b => b.end_date >= today), b = now[now.length - 1] || P.blocks[P.blocks.length - 1];
+    P.b = b.id; P.d = null; P.today = true;
+    P.w = Math.max(1, Math.floor((new Date(today + 'T12:00') - new Date(b.start_date + 'T12:00')) / 6048e5 + 0.01) + 1);
+  }
   await loadBlock();
 }
 async function loadBlock() {
-  const { data: ss } = await sb.from('program_sessions').select('id,week,day,title,slot').eq('block_id', P.b).order('week');
-  P.ses = ss || [];
+  const blk = P.b, { data: ss } = await sb.from('program_sessions').select('id,week,day,title,slot').eq('block_id', P.b).order('week');
+  if (blk !== P.b) return;
+  P.ses = ss || []; P.items = {};
   const days = [...new Set(P.ses.map(s => s.day + '|' + s.slot))].sort((a, b) => DAYORD.indexOf(a.split('|')[0]) - DAYORD.indexOf(b.split('|')[0]) || a.localeCompare(b));
-  if (!days.includes(P.d)) P.d = days[0];
   const weeks = [...new Set(P.ses.map(s => s.week))].sort((a, b) => a - b);
-  if (!weeks.includes(P.w)) P.w = weeks[0];
-  const ids = P.ses.map(s => s.id);
-  const { data: it } = ids.length ? await sb.from('program_items').select('*').in('session_id', ids).order('item_order') : { data: [] };
-  P.items = {}; (it || []).forEach(x => (P.items[x.session_id] ||= []).push(x));
-  const exIds = [...new Set((it || []).map(x => x.exercise_id).filter(id => id && !D.ex[id]))];
-  if (exIds.length) { const { data: ex } = await sb.from('exercises').select('id,name,family_id').in('id', exIds); (ex || []).forEach(e => D.ex[e.id] = e); }
-  P.days = days; P.weeks = weeks; drawProgram();
+  if (!weeks.includes(P.w)) P.w = P.w > weeks[weeks.length - 1] ? weeks[weeks.length - 1] : weeks[0];
+  if (!days.includes(P.d)) {
+    const t = P.today ? (new Date().getDay() + 6) % 7 : 0;
+    const has = days.filter(d => P.ses.some(s => s.day + '|' + s.slot === d && s.week === P.w));   // skip one-off slots with nothing that week
+    P.d = has.find(d => DAYORD.indexOf(d.split('|')[0]) >= t) || has[0] || days[0];
+  }
+  P.today = false;
+  P.days = days; P.weeks = weeks; await showSession();
+}
+// load ONE session's exercises at a time: a whole phase is 3,000+ rows and the database only sends 1,000, which cut off the lifts (Dec 22)
+async function showSession() {
+  const s = P.ses.find(x => x.day + '|' + x.slot === P.d && x.week === P.w);
+  if (s && !P.items[s.id]) {
+    const { data: it, error } = await sb.from('program_items').select('*').eq('session_id', s.id).order('item_order');
+    if (!error) {
+      const exIds = [...new Set((it || []).map(x => x.exercise_id).filter(id => id && !D.ex[id]))];
+      if (exIds.length) { const { data: ex } = await sb.from('exercises').select('id,name,family_id').in('id', exIds); (ex || []).forEach(e => D.ex[e.id] = e); }
+      P.items[s.id] = it || [];
+    }
+  }
+  drawProgram();
 }
 function drawProgram() {
   const b = P.blocks.find(x => x.id === P.b) || {}, multiSlot = new Set(P.days.map(d => d.split('|')[0])).size < P.days.length;
@@ -314,9 +331,9 @@ function drawProgram() {
     html += '</div>';
   }
   $('prog').innerHTML = html;
-  $('prog').querySelectorAll('[data-pb]').forEach(x => x.onclick = () => { P.b = +x.dataset.pb; $('prog').innerHTML = '<div class="card">Loading...</div>'; loadBlock(); });
-  $('prog').querySelectorAll('[data-pd]').forEach(x => x.onclick = () => { P.d = x.dataset.pd; drawProgram(); });
-  $('prog').querySelectorAll('[data-pw]').forEach(x => x.onclick = () => { P.w = +x.dataset.pw; drawProgram(); });
+  $('prog').querySelectorAll('[data-pb]').forEach(x => x.onclick = () => { P.b = +x.dataset.pb; P.d = null; P.w = 1; $('prog').innerHTML = '<div class="card">Loading...</div>'; loadBlock(); });
+  $('prog').querySelectorAll('[data-pd]').forEach(x => x.onclick = () => { P.d = x.dataset.pd; showSession(); });
+  $('prog').querySelectorAll('[data-pw]').forEach(x => x.onclick = () => { P.w = +x.dataset.pw; showSession(); });
 }
 const fmtSlot = sl => { if (!sl) return ''; const [h, m] = sl.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
 

@@ -39,4 +39,6 @@ This is the rulebook for the TV, Coach Log, member app and My Progress. Every ch
 - Chin-up progression, machine picker, two clips, bigger clips.
 
 **My Progress**
+- Program opens on the current phase, today's day and week, and loads one session at a time so the lifts always show.
+- Archive and 1-on-1 blocks never show in the Program tab.
 - Tempo weeks are labelled and left out of est. 5RM and heaviest.
