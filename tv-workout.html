@@ -505,17 +505,14 @@ const PRESET_W = 728, PRESETS = [{
 const presetFor = pg => { if (!pg || pg.last || !pg.items || !pg.items.length) return null; const U = x => String(x || '').toUpperCase().trim();
   return PRESETS.find(P => pg.items.length === Object.keys(P).length && pg.items.every(r => P[U(r.exercise)])) || null; };
 const presetHtml = pg => { const P = presetFor(pg), U = x => String(x || '').toUpperCase().trim(), e = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>');
-  const gap = 8, tot = pg.items.reduce((a, r) => a + P[U(r.exercise)].h, 0) + gap * (pg.items.length - 1);
-  const at = (p, h) => `left:${(p[0] * PRESET_W / 100).toFixed(1)}px;top:${(p[1] * h / 100).toFixed(1)}px`;
-  return `<div class="apre" data-h="${tot}" style="width:${PRESET_W}px;height:${tot}px">` + pg.items.map(r => { const c = P[U(r.exercise)], reps = String(r.reps || '').split('|').pop();
+  // Rich's idea kept (his text, his sizes, same order left to right), but laid out in columns so nothing can overlap; the fitter below shrinks a row until it all shows (Dec 22)
+  return `<div class="apre">` + pg.items.map(r => { const c = P[U(r.exercise)], reps = String(r.reps || '').split('|').pop();
     const sc = c.scT && (!c.scWk || c.scWk.test(reps)) ? e(c.scT) : scheme(r), v = vids(r);
-    return `<div class="apr" style="height:${c.h}px">
-      <div class="ap" style="${at(c.lbP, c.h)};font:400 26px 'Bebas Neue';color:#EB5345">${e(r.tempo || '')}</div>
-      <div class="ap" style="${at(c.nmP, c.h)};font:400 ${c.nm}px/1.05 'Bebas Neue';color:#12161F;${c.nmw ? `width:${c.nmw * PRESET_W / 100}px;white-space:normal` : 'white-space:nowrap'}">${e(c.nmT || r.exercise)}</div>
-      ${r.cue ? `<div class="ap" style="${at(c.hvP, c.h)};font:400 ${c.hv}px/1 'Mr Dafoe';color:#EB5345;white-space:nowrap;transform:rotate(${c.tilt}deg)">${e(r.cue)}</div>` : ''}
-      <div class="ap" style="${at(c.scP, c.h)};font:400 ${c.sc}px/1.1 'Bebas Neue';color:#12161F;text-align:right;${c.scw ? `width:${c.scw * PRESET_W / 100}px;white-space:normal` : 'white-space:nowrap'}">${sc}</div>
-      <div class="ap apl" style="${at(c.ltP, c.h)};font-size:${c.lt}px">${lastLn(r)}</div>
-      ${v.length ? `<div class="ap" style="${at(c.vdP, c.h)};display:flex;gap:6px">${v.map(u => `<div style="position:relative;width:${c.vw}px;height:${c.vh}px"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;object-position:50% 40%;border-radius:6px;background:#000;display:block"></video>${u.includes('#') ? `<b style="position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#fff;font:800 10px Montserrat,sans-serif;text-shadow:0 1px 3px #000">${e(decodeURIComponent(u.split('#')[1]))}</b>` : ''}</div>`).join('')}</div>` : ''}
+    return `<div class="apr" style="flex:${c.h} 1 0;--nm:${c.nm};--sc:${c.sc};--hv:${c.hv};--lt:${c.lt}">
+      <div class="apm"><div class="apn"><span class="apl0">${e(r.tempo || '')}</span><span class="apnm">${e(c.nmT || r.exercise)}</span></div><div class="aplt">${lastLn(r)}</div></div>
+      <div class="apw">${r.cue ? `<span style="transform:rotate(${c.tilt}deg)">${e(r.cue)}</span>` : ''}</div>
+      <div class="aps">${sc}</div>
+      <div class="apv">${v.map(u => `<div class="apc"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>${u.includes('#') ? `<b>${e(decodeURIComponent(u.split('#')[1]))}</b>` : ''}</div>`).join('')}</div>
     </div>`; }).join('') + `</div>`; };
 // Pages with lots of lifts or "Choose 1" boxes: shrink the blocks just enough that the whole workout fits on screen
 // demo clip beside the lift, looping, no sound (Rich, Dec 11). Only our own short clips (videos/*.mp4), not YouTube links.
@@ -922,22 +919,38 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
 })();
 </script>
 <script>
-// scale Rich's A-section layout to fill the space under the band, keeping its shape (Dec 21)
+// Rich's A section: rows fill the screen; each row shrinks its text until nothing overlaps or gets cut off (Dec 22)
 (function(){
-  const st = document.createElement('style'); st.textContent = `.apre{position:relative;transform-origin:0 0;display:flex;flex-direction:column;gap:8px}
-  .apr{position:relative;background:#F2F3F5;border-left:8px solid #EB5345;border-radius:10px;overflow:hidden;flex:none}
-  .ap{position:absolute}.apl .lastln{margin:0;font-size:1em;gap:2px 1.1em}.apl .lastln b{font-size:1.15em}.apl .lastln i{font-size:1.15em}.apl .lastln .tl{font-size:.7em}`;
+  const st = document.createElement('style'); st.textContent = `
+  .apre{display:flex;flex-direction:column;gap:1vh;width:100%}
+  .apr{--k:1;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;column-gap:1.6vw;background:#F2F3F5;border-left:.6vw solid #EB5345;border-radius:1vw;padding:1vh 1vw 1vh 1.4vw;min-height:0;overflow:hidden}
+  .apm{min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:.6vh;overflow:hidden}
+  .apn{display:flex;gap:.8vw;align-items:baseline;min-width:0}
+  .apl0{font:400 calc(var(--u) * 26px * var(--k)) 'Bebas Neue';color:#EB5345;flex:none}
+  .apnm{font:400 calc(var(--u) * var(--nm) * 1px * var(--k))/1.02 'Bebas Neue';color:#12161F}
+  .aplt{font-size:calc(var(--u) * var(--lt) * 1px * var(--k));min-width:0}
+  .aplt .lastln{margin:0;font-size:1em;flex-wrap:wrap;gap:.3em 1.2em}
+  .aplt .lastln i,.aplt .lastln b{font-size:1.15em}.aplt .lastln .tl{font-size:.62em}
+  .apw{align-self:stretch;display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:calc(var(--u) * var(--hv) * 2.7px * var(--k))}
+  .apw span{font:400 calc(var(--u) * var(--hv) * 1px * var(--k) * var(--kw,1))/1 'Mr Dafoe';color:#EB5345;white-space:nowrap;display:inline-block;padding:.12em .2em}
+  .aps{font:400 calc(var(--u) * var(--sc) * 1px * var(--k))/1.08 'Bebas Neue';color:#12161F;text-align:right;white-space:nowrap}
+  .apv{align-self:stretch;display:flex;gap:.5vw;height:100%;min-height:0}
+  .apc{position:relative;height:100%;aspect-ratio:9/16}.apc video{width:100%;height:100%;object-fit:cover;object-position:50% 40%;border-radius:.6vw;background:#000;display:block}
+  .apc b{position:absolute;left:0;right:0;bottom:.5vh;text-align:center;color:#fff;font:800 1.1vh Montserrat,sans-serif;text-shadow:0 1px 3px #000}`;
   document.head.appendChild(st);
-  const fit = () => { const a = document.querySelector('#lifts .apre'); if (!a) return; const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
-    a.style.transform = 'none'; const top = a.getBoundingClientRect().top, H = (nav ? nav.getBoundingClientRect().top : innerHeight) - top - 14, W = L.clientWidth || (document.querySelector('#band') || L).clientWidth;
-    // fill the height, then stretch the rows to the full width (spots keep their % across, sizes stay as Rich set them) (Dec 21 12:17)
-    const k = Math.min(W / 728, H / +a.dataset.h), SW = 728;   /* exact shape Rich built, no stretching (Dec 21 12:22) */ a.style.width = SW + 'px';
-    a.querySelectorAll('.ap').forEach(n => { if (n.dataset.x == null) { n.dataset.x = parseFloat(n.style.left) / 7.28; if (n.style.width) n.dataset.w = parseFloat(n.style.width) / 7.28; }
-      n.style.left = (+n.dataset.x * SW / 100) + 'px'; if (n.dataset.w) n.style.width = (+n.dataset.w * SW / 100) + 'px'; });
-    a.style.transform = `scale(${k})`; a.style.marginLeft = Math.max(0, (W - SW * k) / 2) + 'px'; a.style.marginBottom = (+a.dataset.h * (k - 1)) + 'px'; };
-  let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+  const over = el => el && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
+  const fit = () => { const a = document.querySelector('#lifts .apre'); if (!a) return; const nav = document.getElementById('navrow');
+    const top = a.getBoundingClientRect().top, H = (nav ? nav.getBoundingClientRect().top : innerHeight) - top - 14;
+    a.style.height = H + 'px'; a.style.setProperty('--u', (H / 569).toFixed(4));   // 569 = Rich's editor height, so his sizes keep their proportions
+    a.querySelectorAll('.apr').forEach(row => { let k = 1; row.style.setProperty('--k', k);
+      row.style.setProperty('--kw', 1);
+      for (let n = 0; n < 40 && (over(row) || over(row.querySelector('.apm')) || over(row.querySelector('.aps'))); n++) { k *= 0.95; row.style.setProperty('--k', k.toFixed(3)); }
+      // the tilted Heavy / Fast word only shrinks itself until its tilted box fits its own column
+      const w = row.querySelector('.apw'), sp = w && w.firstElementChild; if (sp) { let kw = 1; const fits = () => { const a = sp.getBoundingClientRect(), b = w.getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.left >= b.left - 1 && a.right <= b.right + 1; };
+        for (let n = 0; n < 30 && !fits(); n++) { kw *= 0.94; row.style.setProperty('--kw', kw.toFixed(3)); } } }); };
+  let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 150); };
   const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(go).observe(el, { childList: true }); go(); };
-  start(); addEventListener('resize', go);
+  start(); addEventListener('resize', go); if (document.fonts) document.fonts.ready.then(go);
 })();
 </script>
 </body></html>
