@@ -15,6 +15,7 @@ const MUST = [
   ['coach', 'saveCore(true, i)', 'Coach: Next Section saves that section (PR celebration per section)'],
   ['coach', 'data-g="lload"', 'Coach: lunge load DB / SSB on the card'],
   // TV
+  ['tv', "document.body.classList.toggle('fewpage'", 'TV: 1-2 exercise pages fill the screen'],
   ['tv', 'Med Ball Slam stays a choice in the Coach Log', 'TV: Mon/Tue A4 shows Ski Erg only'],
   ['tv', 'each row shrinks its text until nothing overlaps', 'TV: A section never overlaps'],
   ['tv', 'body.jpage #lifts > .lift, body.jpage #lifts > .choose{flex:1 1 0', 'TV: Reactive drills fill the screen'],
