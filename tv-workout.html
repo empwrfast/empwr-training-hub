@@ -521,7 +521,7 @@ const vids = r => String(r && r.video_url || '').split('|').filter(u => /\.mp4($
 const vidOf = r => { const v = vids(r); if (!v.length) return ''; if (v.length === 1) return `<video class="lv" src="${v[0].split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>`;
   return `<div class="lv lvd">${v.map(u => `<div class="lvi"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>${u.includes('#') ? `<b>${decodeURIComponent(u.split('#')[1])}</b>` : ''}</div>`).join('')}</div>`; };
 function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
-  if (L.querySelector('.hkw, .res, .ltwrap, .apre') || document.body.classList.contains('jpage')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
+  if (L.querySelector('.hkw, .res, .ltwrap, .apre') || document.body.classList.contains('jpage') || document.body.classList.contains('fewpage')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
   const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
   const set = z => kids.forEach(c => c.style.zoom = z);
   set(1); let z = 1;
@@ -798,6 +798,7 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
     '#lifts .qrrow .box h3{font-size:4.2vh}#lifts .qrrow .box div[style]{font-size:2.4vh!important}'+
     '#lifts .qrrow #qr img,#lifts .qrrow #qr canvas{width:20vh!important;height:20vh!important}#lifts .qrrow .big{font-size:11vh}' +
     /* Reactive jump page: the drills fill the screen top to bottom so the clips are big; QR strip kept short (Rich, Dec 21) */
+    'body.fewpage #lifts > .lift, body.fewpage #lifts > .choose{flex:1 1 0;min-height:0}body.fewpage #lifts > div:not(.lift):not(.choose):has(.lift){flex:1 1 0;min-height:0;display:flex;flex-direction:column}body.fewpage #lifts > div:not(.lift):not(.choose):has(.lift) .lift{flex:1 1 0;min-height:0}' +
     'body.jpage #lifts > .lift, body.jpage #lifts > .choose{flex:1 1 0;min-height:0}body.jpage #lifts > .lift .ex{font-size:7vh}' +
     'body.jpage #lifts .qrrow{padding-top:.5vh}body.jpage #lifts .qrrow .box{flex-direction:row;gap:1.5vw;padding:.8vh 1.5vw}body.jpage #lifts .qrrow .box h3{font-size:3vh}' +
     'body.jpage #lifts .qrrow #qr img,body.jpage #lifts .qrrow #qr canvas{width:11vh!important;height:11vh!important}body.jpage #lifts .qrrow .big{font-size:6vh}';
@@ -809,6 +810,9 @@ setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
     d0();
     const pg = pages[pageIdx], intro = !!(pg && pg.nm === 'REACTIVE' && /intro/i.test(pg.q)), jp = !!(pg && !pg.last && pg.nm === 'REACTIVE' && !intro);
     document.body.classList.toggle('jpage', jp); document.body.classList.toggle('ipage', intro);
+    // pages with only 1 or 2 exercises: the exercises fill the screen so the clips are as big as possible (Rich, Dec 22)
+    { const L = document.getElementById('lifts'), n = L ? L.querySelectorAll('.lift').length : 0; const few = !jp && !intro && !(pg && pg.last) && n > 0 && n <= 2 && L && !L.querySelector('.apre, .hkw, .res, .ltwrap');
+      document.body.classList.toggle('fewpage', !!few); if (few) { [...L.children].forEach(c => c.style.zoom = ''); setTimeout(() => dispatchEvent(new Event('resize')), 60); } }
     // Resiliency: the banner QR opens the phone logger for this session only (phone-resiliency.html); hide the lift QR so there's one code to scan
     const rp = !!(pg && /RESIL/i.test(pg.nm)); document.body.classList.toggle('ipage', intro || rp);
     const rq = rp && document.querySelector('#lifts .rqr'); const sidR = sessionId || (pages.flatMap(p => p.items || []).find(r => r.session_id) || {}).session_id;   // QR was blank: sessionId never set (fixed Dec 16)
