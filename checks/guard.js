@@ -98,6 +98,9 @@ const MUST = [
   // My Progress
   ['prog', 'isTmp', 'tempo weeks left out of est. 5RM and heaviest'],
   ['prog', 'Tempo Week', 'tempo week label'],
+  ['prog', "eq('session_id', s.id)", 'My Progress: Program loads one session at a time (lifts never cut off at 1,000 rows)'],
+  ['prog', "the phase we're in now", 'My Progress: Program opens on the current phase, day and week'],
+  ['prog', '(archive|1-on-1)', 'My Progress: archive and 1-on-1 blocks hidden from members'],
   // Cardio tracker (iPad + phone)
   ['ipadres', "f('pace', 'Avg Pace /500m'", 'Concept 2 rower / ski: avg watts, pace, stroke rate'],
   ['ipadres', "f('top_speed', 'Top Speed (mph)'", 'Woodway: top speed instead of cals'],
