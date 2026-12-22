@@ -16,7 +16,7 @@ const MUST = [
   ['coach', 'data-g="lload"', 'Coach: lunge load DB / SSB on the card'],
   // TV
   ['tv', 'Med Ball Slam stays a choice in the Coach Log', 'TV: Mon/Tue A4 shows Ski Erg only'],
-  ['tv', 'SW = 728;   /* exact shape', 'TV: A section exact shape, no stretch'],
+  ['tv', 'each row shrinks its text until nothing overlaps', 'TV: A section never overlaps'],
   ['tv', 'body.jpage #lifts > .lift, body.jpage #lifts > .choose{flex:1 1 0', 'TV: Reactive drills fill the screen'],
   ['tv', "Any \"more\" is a PR", 'TV: PR on any more (weight, reps, volume, total reps, sets)'],
   ['tv', "sb.channel('prx-sets')", 'TV: PR check the moment sets save'],
