@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EMPWR Today's Lift</title>
+<link rel="apple-touch-icon" href="icon-main-tv.png"><link rel="icon" type="image/png" href="icon-main-tv.png"><meta name="apple-mobile-web-app-title" content="Main TV">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="fw.js?v=ls2"></script>
+<script src="auth.js" data-mode="staff"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6}
+body.dark{--bg:var(--onyx);--fg:var(--wht);--card:#1C2230}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:Montserrat,sans-serif;height:100vh;display:flex;flex-direction:column;padding:2.5vh 3vw}
+header{display:flex;justify-content:space-between;align-items:center}
+header img{height:9vh}
+body.dark .logo-onyx,body:not(.dark) .logo-white{display:none}
+#toggle{background:none;border:2px solid var(--fg);color:var(--fg);border-radius:50%;width:5vh;height:5vh;font-size:2.4vh;cursor:pointer}
+.title{text-align:center;margin:2vh 0}
+.title h1{font-family:'Bebas Neue';font-size:9vh;letter-spacing:.05em;line-height:1}
+.title h2{font-family:'Mr Dafoe';color:var(--red);font-size:6vh;margin-top:-2vh}
+main{flex:1;display:grid;grid-template-columns:1fr 26vw;gap:3vw;min-height:0}
+#lifts{display:flex;flex-direction:column;gap:1.6vh;overflow:hidden}
+.lift{background:var(--card);border-left:1vh solid var(--red);border-radius:1.2vh;padding:1.8vh 2vw;display:grid;grid-template-columns:6vw 1fr auto;align-items:center}
+.lift .n{font-family:'Bebas Neue';font-size:7vh;color:var(--red)}
+.lift .ex{font-family:'Bebas Neue';font-size:5.5vh;letter-spacing:.03em}
+.lift .meta{font-size:2.2vh;opacity:.75;margin-top:.4vh}
+.lift .scheme{font-family:'Bebas Neue';font-size:6vh}
+aside{display:flex;flex-direction:column;gap:2vh}
+.box{background:var(--card);border-radius:1.2vh;padding:2vh;text-align:center}
+.box h3{font-family:'Bebas Neue';font-size:4vh;letter-spacing:.05em}
+#qr{background:#fff;padding:1.5vh;border-radius:1vh;display:inline-block;margin:1.5vh 0}
+.big{font-family:'Bebas Neue';font-size:12vh;color:var(--red);line-height:1}
+#feed{text-align:left;font-size:2vh;line-height:1.7}
+footer{display:flex;justify-content:flex-end;padding-top:1vh}
+footer img{height:7vh}
+#feed{max-height:none;overflow:hidden}
+#feed .prx{margin-bottom:1.6vh}#feed .prx b{display:block;font-family:'Bebas Neue';font-size:2.8vh;letter-spacing:.04em;line-height:1.1;color:var(--red)}#feed .prx div{font-size:2.4vh;line-height:1.5}#feed .prx i{font-style:normal;color:#5E6778;font-weight:700;margin-right:.6vw}
+.empty{font-size:3vh;opacity:.7;text-align:center;margin-top:10vh}
+
+/* ===== v2: header line, block banner, paged blocks ===== */
+.title{display:none}
+header{gap:1.4vw}
+#hdrT{flex:1;display:flex;align-items:center;gap:1.2vw;min-width:0;font-family:'Bebas Neue';letter-spacing:.04em}
+#hdrT .tl{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;gap:.8vw;line-height:1}
+#hdrT .ph{font-size:3.6vh;white-space:nowrap}
+.cur{font-family:'Mr Dafoe';color:var(--red);text-transform:none;letter-spacing:0;white-space:nowrap}
+#hdrR{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+#tclk{font-size:6vh;color:var(--red)}
+#hdrR .dt{font-size:2.2vh;opacity:.7;white-space:nowrap}
+#toggle{display:none}
+main{margin-top:1.5vh}
+#lifts{display:flex;flex-direction:column;gap:1.3vh;overflow:hidden}
+#band{display:flex;justify-content:space-between;align-items:center;background:var(--red);color:#fff;border-radius:1vh;padding:.8vh 1.6vw;margin-bottom:.4vh}
+#band .l{display:flex;align-items:baseline;gap:1.4vw}
+#band .nm{font-family:'Bebas Neue';font-size:4.6vh;line-height:1;letter-spacing:.04em}
+#band .q{font-family:'Mr Dafoe';font-size:3.8vh;line-height:1}
+#band .tm{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.06em}
+.lift{padding:1.6vh 1.4vw;grid-template-columns:5.5vw 1fr auto}
+.lift>div:nth-child(2){min-width:0}
+.lift .n{font-size:4.6vh}
+.lift .ex{white-space:nowrap;overflow:hidden;line-height:1.05}
+.lift .note{font-size:2.2vh;color:var(--red);font-weight:700;margin-top:.3vh}
+.lift .scheme{font-size:4.2vh;margin-left:1.2vw;white-space:nowrap}
+#navrow{display:flex;justify-content:center;align-items:center;gap:1.2vw;position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);z-index:5}   /* pinned: same spot on every page */
+#lifts{padding-bottom:6.5vh}
+#navrow .dot{width:1.6vh;height:1.6vh;border-radius:50%;background:var(--fg);opacity:.2;cursor:pointer}
+#navrow .dot.on{opacity:1;background:var(--red);width:4vh;border-radius:1vh}
+#navrow .nb{width:4.6vh;height:4.6vh;border-radius:50%;border:2px solid var(--fg);background:none;color:var(--fg);font:600 2.6vh Montserrat;line-height:1;cursor:pointer;opacity:.5}
+/* v3: letter groups + choose one */
+.lift.gap,.choose.gap{margin-top:3.5vh}
+.choose{border:.4vh dashed var(--red);border-radius:1.4vh;padding:.8vh .8vw 1vh;display:flex;flex-direction:column;gap:.5vh}
+.chz{font-family:'Bebas Neue';color:var(--red);font-size:3vh;letter-spacing:.08em;line-height:1}
+.choose.pairs{border:0;padding:0}.pathrow{display:grid;grid-template-columns:1fr auto 1fr;gap:.6vw;align-items:stretch}.pathrow .or{align-self:center}.pathrow .lift{grid-template-columns:4.5vw 1fr}.pathrow .lift .scheme{grid-column:2;margin-left:0;text-align:left;white-space:normal;font-size:3.6vh}.pairbox{display:flex;flex-direction:column;gap:.5vh;border:.4vh dashed var(--red);border-radius:1.2vh;padding:.6vh .6vw}.choose.then{border:.4vh solid var(--fg);margin-top:1vh}.choose.then .chz{color:var(--fg)}.pairh{font-family:'Bebas Neue';font-size:2.6vh;letter-spacing:.08em;color:var(--fg)}
+.lift.stk{grid-template-columns:1fr auto auto}.stkl{display:grid;grid-template-columns:5.5vw 1fr;align-items:center}.stkl+.stkl{margin-top:.6vh}.stkl .sn{font-family:'Bebas Neue';font-size:4.6vh;color:var(--red)}
+.stc{font-family:'Mr Dafoe';color:var(--red);font-size:9vh;line-height:1;padding:0 2vw 0 1vw;border-left:.3vh solid rgba(235,83,69,.35);align-self:stretch;display:flex;align-items:center}.stc:empty{display:none}
+.lastln .tl{font:800 1.7vh Montserrat,sans-serif;color:#EB5345;letter-spacing:.02em;margin-left:.3vw;text-transform:uppercase}.lift .lastln{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.4vh 1.8vw;margin-top:.6vh;font:700 2.6vh Montserrat,sans-serif;color:#5E6778}.lastln span{white-space:nowrap}.lastln i{font-size:3vh}.lastln b{font-family:'Bebas Neue';font-weight:400;font-size:2.6vh;letter-spacing:.05em;color:var(--red)}.lastln i{font-style:normal;font-weight:800;color:#12161F}
+.orw{font-family:'Mr Dafoe';color:var(--red);text-transform:none;font-size:1.25em;margin:0 .25em;letter-spacing:0;font-weight:400}
+.or{font-family:'Mr Dafoe';color:var(--red);font-size:3.6vh;text-align:center;line-height:.9}
+/* long pages (warm-up) go two columns */
+#lifts.many{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:1vh 1vw}
+#lifts.many #band,#lifts.many #navrow{grid-column:1/-1}
+#lifts.many .lift{padding:.9vh 1vw}
+#lifts.many .lift .scheme{font-size:3.2vh}
+.lift:has(.n:empty){grid-template-columns:1fr auto}
+.lift .n:empty{display:none}
+#lifts.many{grid-template-rows:auto repeat(6,minmax(0,1fr)) auto;height:100%}
+#lifts.many .lift .ex{white-space:normal;line-height:1.1}
+/* warm-up (RELEASE) layout */
+.coachnote{font-size:2vh;font-style:italic;opacity:.7;margin:.2vh 0 .4vh}
+.foam{background:var(--onyx);color:#fff;font-family:'Bebas Neue';font-size:4vh;letter-spacing:.04em;border-radius:1vh;padding:1vh 1.4vw}
+body.dark .foam{background:var(--card)}
+.setlbl{font-family:'Mr Dafoe';color:var(--red);font-size:4.4vh;line-height:1;margin:.8vh 0 .2vh}
+.wucols{display:grid;grid-template-columns:1fr 1fr;gap:2vw;min-height:0}
+.wusec{display:flex;flex-direction:column;gap:.8vh}
+.wuh{background:var(--onyx);color:#fff;font-family:'Bebas Neue';font-size:2.8vh;letter-spacing:.08em;border-radius:.8vh;padding:.5vh 1vw}
+.wuh b{color:var(--red);margin-right:.6vw}
+body.dark .wuh{background:var(--card)}
+.wu{background:var(--card);border-left:.6vh solid var(--red);border-radius:1vh;padding:1vh 1vw;display:flex;justify-content:space-between;align-items:center;gap:1vw}
+.wn{font-family:'Bebas Neue';font-size:3.1vh;line-height:1.05}
+.wnum{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:50%;background:var(--red);color:#fff;font-weight:400;margin-right:.45em;vertical-align:.08em;font-size:.85em}
+.wr{font-family:'Bebas Neue';font-size:2.7vh;color:var(--red);white-space:nowrap}
+/* compact warm-up */
+.rr{color:var(--red);font-style:normal}
+.foam{font-size:3.2vh;padding:.7vh 1.2vw}
+.setlbl{font-size:3.6vh;margin:.5vh 0 0}
+.wusec{gap:.5vh}
+.wu{padding:.6vh .9vw}
+.wn{font-size:2.6vh}
+.wr{font-size:2.3vh}
+.coachnote{font-size:1.8vh}
+/* v5: bigger warm-up text, smaller QR side, PRs hidden for now */
+main{grid-template-columns:1fr 15vw;gap:2vw}
+aside{gap:1.4vh}
+.box{padding:1.4vh 1vh}
+.box h3{font-size:2.8vh}
+.box div[style]{font-size:1.6vh!important}
+#qr{padding:1vh;margin:1vh 0}
+#qr img,#qr canvas{width:14vh!important;height:14vh!important}
+.big{font-size:7vh}
+.foam{font-size:4.6vh;padding:1vh 1.4vw}
+.setlbl{font-size:5vh;margin:.6vh 0 .2vh}
+.wuh{font-size:3.8vh;padding:.6vh 1vw}
+.wusec{gap:.8vh}
+.wu{padding:1vh 1.1vw}
+.wn{font-size:4.2vh}
+.wr{font-size:3.6vh}
+.coachnote{font-size:2.6vh}
+/* v6: warm-up text auto-fits the screen (as big as it can go) */
+.foam{font-size:calc(4.6vh*var(--k,1))}
+.setlbl{font-size:calc(5vh*var(--k,1))}
+.wuh{font-size:calc(3.8vh*var(--k,1))}
+.wn{font-size:calc(4.2vh*var(--k,1))}
+.wr{font-size:calc(3.6vh*var(--k,1));white-space:normal;text-align:right;max-width:45%}
+.wu{padding:calc(1vh*var(--k,1)) 1.1vw;gap:1vw}
+.wusec{gap:calc(.8vh*var(--k,1))}
+.coachnote{font-size:calc(2.6vh*var(--k,1))}
+.lift .note{white-space:normal;line-height:1.25;font-size:2.4vh}
+.weekSel,.blockSel,.daySel{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.slotSelT{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.slotBtn{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted currentColor;padding:0;cursor:pointer;letter-spacing:inherit}
+.cue{font-family:'Mr Dafoe';font-weight:400;color:var(--red);font-size:1.9em;line-height:.6;margin-left:.8em;letter-spacing:.02em;text-transform:none;white-space:nowrap}
+/* Resiliency: numbered machines, one protocol, then the finisher */
+.res{display:flex;flex-direction:column;gap:2.4vh;padding-top:1.2vh}
+.res .rsub{font-family:'Bebas Neue';color:var(--red);font-size:6.4vh;letter-spacing:.04em;line-height:1}
+.res .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vh 1.2vw}
+.res .rm{background:var(--card);border-left:1vh solid var(--red);border-radius:1.2vh;padding:1.6vh 1.4vw;display:flex;align-items:center;gap:1.4vw;font-family:'Bebas Neue';font-size:5.4vh;letter-spacing:.03em;line-height:1}
+.res .rm b{color:var(--red);font-size:7vh;font-weight:400;min-width:3vw}
+.res .rproto{background:var(--onyx);color:#fff;border-radius:1.4vh;padding:2.2vh 2vw;display:flex;align-items:baseline;gap:2.4vw;flex-wrap:wrap;font-family:'Bebas Neue';letter-spacing:.04em;line-height:1}
+.res .rproto span{font-size:4.4vh;opacity:.75}.res .rproto b{font-size:7.5vh;font-weight:400}.res .rproto b.s{color:var(--red)}
+.res .rlog{background:var(--red);color:#fff;border-radius:1.4vh;padding:1.4vh 1.6vw;display:flex;flex-direction:row;align-items:center;gap:2vw}.res .rlt{display:flex;flex-direction:column;gap:.6vh;flex:1}.res .rqr{background:#fff;padding:.8vh;border-radius:1vh;line-height:0}.res .rqr img,.res .rqr canvas{width:13vh!important;height:13vh!important}.res .rlog b{font-family:'Bebas Neue';font-weight:400;font-size:5vh;letter-spacing:.04em;line-height:1}.res .rlog span{font-family:Montserrat,sans-serif;font-weight:700;font-size:2.4vh}
+.res .rfin{font-family:'Bebas Neue';font-size:5.6vh;letter-spacing:.04em;line-height:1}.res .rfin em{font-family:'Mr Dafoe';font-style:normal;color:var(--red);font-size:7vh;letter-spacing:0;margin-right:1vw}
+/* v6 (Rich, Dec 9): slimmer side panel, bigger lift names, tighter name / cue / reps */
+main{grid-template-columns:1fr 11vw;gap:1.2vw}
+.box{padding:1vh .5vw}.box h3{font-size:2.3vh}.big{font-size:6vh}
+#feed .prx{margin-bottom:1.2vh}#feed .prx b{font-size:2.1vh}#feed .prx div{font-size:2vh;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#feed .prx i{font-size:2.6vh;margin-right:.3vw;color:var(--fg)}#feed .prx em{font-style:normal;font-weight:800;color:var(--red)}
+.lift{grid-template-columns:4.2vw 1fr auto}.pathrow .lift{grid-template-columns:3.6vw 1fr}
+.cue{margin-left:.3em}
+.lift .scheme{margin-left:.6vw}
+#lifts{padding-bottom:1vh}.lift{padding:1.1vh 1.2vw}
+/* side panel uses the full height: Logged Today, A1 PRs (stretches), small QR at the bottom */
+aside{min-height:0;overflow:hidden}aside .box:first-child{order:3}aside .box:first-child div[style]{display:none}aside .box:first-child h3{font-size:2.2vh}#qr{margin:.6vh 0 0;padding:.6vh}#qr img,#qr canvas{width:12vh!important;height:12vh!important}
+aside .box:last-child{flex:1;display:flex;flex-direction:column;min-height:0}#feed{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;text-align:left}#feed .prx{margin:0}#feed .prx b{font-size:2.6vh;line-height:1.05}#feed .prx div{white-space:normal;font-size:2.1vh;line-height:1.2;margin-top:.6vh}#feed .prx i{font-size:3vh}#feed .prx em{display:block;font-family:'Bebas Neue';font-size:3.8vh;line-height:1;font-weight:400;margin-left:2.2vw}#feed .prx div{margin-top:.3vh}#feed{justify-content:space-around}
+/* clearer sets x reps (Rich, Dec 9) */
+.lift .scheme .sx{display:block;font-family:'Bebas Neue';font-weight:400;color:var(--red);font-size:1.25em;line-height:1;letter-spacing:.03em}
+.lift .scheme .sn2{display:block;font-family:Montserrat,sans-serif;font-weight:800;font-size:.6em;line-height:1.15;color:#3A4150;white-space:normal;max-width:22vw;margin-top:.3vh}
+.lift .scheme .sn2.tmp{display:inline-block;background:#EB5345;color:#fff;font-size:.62em;padding:.5vh .9vw;border-radius:.8vh;margin-top:.6vh;max-width:none;white-space:nowrap}.lastln span{display:inline-block;vertical-align:top}.lastln .tl{display:block;margin-left:0;font-size:1.6vh;margin-top:.2vh}.lt td .tl{display:block;font-family:Montserrat,sans-serif;font-weight:800;font-size:.42em;color:#EB5345;letter-spacing:.02em;margin-top:.2vh}.lift .scheme{text-align:right}.pathrow .lift .scheme{text-align:left;font-size:4.4vh}.pathrow .lift .scheme .sn2{max-width:none}
+.lift .lv{grid-column:4;grid-row:1 / span 3;height:15vh;aspect-ratio:9/16;object-fit:cover;border-radius:1vh;margin-left:1.2vw;background:#000;align-self:center}.pathrow .lift .lv{grid-column:3;height:13vh}#lifts.many .lift .lv{height:10vh}
+
+/* bigger exercise names and Heavy / Fast cues (Rich, Dec 14) */
+
+/* Heavy / Fast in their own column on the right, centered top to bottom, big; names fill the rest (Rich, Dec 14) */
+#lifts .lift:not(.stk){grid-template-columns:4.2vw minmax(0,1fr) auto auto}
+#lifts .lift:not(.stk) > .n{grid-column:1;grid-row:1}
+#lifts .lift:not(.stk) > div:nth-child(2){grid-column:2;grid-row:1;min-width:0}
+#lifts .lift:not(.stk) > .stc{grid-column:3}
+#lifts .lift:not(.stk) > .scheme{grid-column:4;grid-row:1}
+#lifts .lift.stk{grid-template-columns:minmax(0,1fr) auto auto}
+#lifts .lift.stk > div:first-child{grid-column:1;grid-row:1;min-width:0}
+#lifts .lift.stk > .stc{grid-column:2}
+#lifts .lift.stk > .scheme{grid-column:3;grid-row:1}
+#lifts .stkl{grid-template-columns:5.5vw minmax(0,1fr)}
+#lifts .lift .ex{min-width:0}
+#lifts .lift .cin{display:none}
+#lifts .pathrow .lift .cin{display:inline}
+#lifts .pathrow .lift .stc{display:none}
+#lifts .lift .stc{grid-row:1 / span 2;font-size:13vh;line-height:.9;justify-content:center;padding:0 3.2vw 0 1.4vw;margin-left:1vw}
+#lifts .lift:not(.stk) .lastln{grid-column:1 / 3}
+#lifts .lift.stk .lastln{grid-column:1 / 2}
+#lifts .lift.hasvid:not(.stk){grid-template-columns:4.2vw minmax(0,1fr) auto auto auto}#lifts .lift.hasvid:not(.stk) .lv{grid-column:5;grid-row:1 / span 2}
+#lifts.many .lift .stc{font-size:7vh}
+#lifts .pathrow > .lift:not(.stk){grid-template-columns:3.6vw minmax(0,1fr)}
+#lifts .pathrow > .lift:not(.stk) > .scheme{grid-column:2;grid-row:auto}
+#lifts .pathrow > .lift:not(.stk) > div:nth-child(2){grid-row:auto}
+#lifts .pathrow > .lift:not(.stk) .lastln{grid-column:1 / -1}
+#lifts .pathrow > .lift.hasvid:not(.stk){grid-template-columns:3.6vw minmax(0,1fr) auto}#lifts .pathrow > .lift.hasvid:not(.stk) .lv{grid-column:3}
+.lift .lv.lvd{aspect-ratio:auto;display:flex;gap:.6vw;background:none;width:auto}.lift .lv.lvd .lvi{position:relative;height:100%}.lift .lv.lvd video{height:100%;aspect-ratio:9/16;object-fit:cover;border-radius:1vh;background:#000;display:block}.lift .lv.lvd b{position:absolute;left:0;right:0;bottom:.4vh;text-align:center;font:800 1.5vh Montserrat,sans-serif;color:#fff;text-shadow:0 0 .6vh #000}
+
+/* bigger demo clips (Rich, Dec 16): taller, and a 3:4 frame so the person fills more of it */
+#lifts .lift .lv{height:22vh;aspect-ratio:3/4;object-position:50% 40%}#lifts .pathrow .lift .lv{height:18vh}#lifts.many .lift .lv{height:14vh}#lifts .lift .lv.lvd{aspect-ratio:auto}#lifts .lift .lv.lvd video{aspect-ratio:3/4;object-position:50% 40%}
+</style><style>/* side panel removed: no QR, Logged Today or PRs, more room for videos (Rich, Dec 16) */aside,#lifts .qrrow{display:none!important}main{grid-template-columns:1fr!important}#lifts .pathrow .lift .tmpw{grid-column:2 / -1;margin-top:-.2vh}#lifts .pathrow .lift .tmpw .sn2.tmp{font-size:2.8vh;font-weight:800;padding:.4vh .8vw;margin-top:.2vh}#lifts .pairbox .lift:not(.stk){grid-template-columns:3.6vw minmax(0,1fr) auto!important}#lifts .pairbox .lift.hasvid:not(.stk){grid-template-columns:3.6vw minmax(0,1fr) auto auto!important}#lifts .pairbox .lift:not(.stk)>.n{grid-column:1;grid-row:1}#lifts .pairbox .lift:not(.stk)>div:nth-child(2){grid-column:2;grid-row:1}#lifts .pairbox .lift:not(.stk)>.stc{display:none}#lifts .pairbox .lift:not(.stk)>.scheme{grid-column:3;grid-row:1}#lifts .pairbox .lift:not(.stk)>.tmpw{grid-column:2 / 4;grid-row:2}#lifts .pairbox .lift:not(.stk)>.lastln{grid-column:1 / 4}#lifts .pairbox .lift.hasvid:not(.stk)>.lv{grid-column:4;grid-row:1 / span 3}#lifts .pairbox .tmpw .sn2.tmp{font-size:2.6vh!important}#lifts .pairbox .lift:not(.stk)>.scheme{margin-left:1vw}/* path cards: explicit grid so names stay big next to clips (Rich, Dec 16) */.lift.stk.hasvid{grid-template-columns:1fr auto auto auto}#lifts .lift .scheme .sn2:not(.tmp){font-size:min(.6em,2.4vh)}#lifts .lift .scheme .sn2.tmp{display:block;width:max-content;max-width:11vw;white-space:normal;line-height:1.15;margin:.4vh 0 0 auto;text-align:center;font-size:2.4vh!important}#lifts[data-vn='1'] .lift .lv{height:46vh}#lifts[data-vn='2'] .lift .lv{height:32vh}#lifts[data-vn='3'] .lift .lv{height:25vh}#lifts[data-vn='4'] .lift .lv{height:19vh}#lifts[data-vn] .pairbox .lift .lv{height:20vh}/* reps = name size, tempo under reps, clip size by lift count (Rich, Dec 16) */#lifts .rlog{display:none!important}/* no CTA / QR banner on Resiliency, a gym sign or NFC does that job (Rich, Dec 17) */</style>
+</head>
+<body>
+<header>
+  <img class="logo-onyx" src="empwr-logo-en-tag-onyx.svg" alt="EMPWR Fitness and Sports Training">
+  <img class="logo-white" src="empwr-logo-en-tag-white.svg" alt="EMPWR Fitness and Sports Training">
+  <div id="hdrT"><div class="tl"><span class="ph" id="phase"></span><span class="cur" id="aim"></span></div><div id="hdrR"><span id="tclk"></span><span class="dt" id="dt"></span></div></div>
+  <button id="toggle" title="Theme">☀️</button>
+</header>
+<div class="title"><h1 id="sessTitle">Today's Lift</h1><h2 id="sessSub"></h2></div>
+<main>
+  <section id="lifts"><div class="empty">Loading today's session...</div></section>
+  <aside>
+    <div class="box"><h3>Log Your Lift</h3>
+      <div style="font-size:2vh">Open the EMPWR app, or scan</div>
+      <div id="qr"></div></div>
+    <div class="box"><h3>Logged Today</h3><div class="big" id="count">0</div></div>
+    <div class="box"><h3>A1 PRs</h3><div id="feed"></div></div>
+  </aside>
+</main>
+<footer><img src="pitter-patter-red.svg" alt="Pitter Patter Make It Matter"></footer>
+<script>
+// ===== CONFIG: paste from Supabase > Project Settings > API =====
+const SUPABASE_URL = "https://utljgnuieyjdqclfiwqz.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_2nvvJMGijP5Q2OKHZMphEg_fVhCMeW3";
+const APP_URL = "https://empwrfast.github.io/empwr-training-hub/ipad-log-lifts.html";
+// ================================================================
+const sb = EMPWR.sb; // shared signed-in client (auth.js)
+// Class time slots: shows the class on now (from 20 min before it starts); tap the time to switch classes
+const fmtSlot = s => { if (!s) return ''; const [h, m] = s.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
+function pickedSlot(){ try { const v = JSON.parse(localStorage.getItem('empwrSlot') || 'null'); if (v && (v.until > Date.now() || new Date(v.until).toDateString() === new Date().toDateString())) return v.slot; } catch (e) {} return null; }   // a pick made today holds all day
+// the TV stays on the session that was picked (or the first one it showed today) until Rich switches it; it never moves on its own (Rich, Dec 14)
+function pickSlot(s){ try { const e = new Date(); e.setHours(23, 59, 59, 0); localStorage.setItem('empwrSlot', JSON.stringify({ slot: s, until: e.getTime() })); } catch (e) {} }
+let SLOTS = [];
+// ===== 1-ON-1 on the Coach Board TV: only when the coach taps TV inside a 1-on-1. Their own program, same pages and look as SGPT (Rich, Dec 18)
+const is1on1 = s => String(s || '').startsWith('1on1:');
+async function clientRows(p){ const sid = +p.slice(5); const { data: ses } = await sb.from('program_sessions').select('id,title,week,day').eq('id', sid).single();
+  const { data: pi } = await sb.from('program_items').select('*').eq('session_id', sid).order('item_order'); const ids = [...new Set((pi || []).map(x => x.exercise_id).filter(Boolean))];
+  const { data: ex } = ids.length ? await sb.from('exercises').select('id,name,video_url').in('id', ids) : { data: [] }; const by = Object.fromEntries((ex || []).map(e => [e.id, e]));
+  return { data: (pi || []).map(x => ({ session_id: sid, title: (ses || {}).title, week: (ses || {}).week || 1, day: (ses || {}).day, slot: p, item_order: x.item_order, exercise: (by[x.exercise_id] || {}).name ?? null,
+    sets: x.sets, reps: x.reps, tempo: x.tempo, rest: x.rest, intensity: x.intensity, coach_note: x.coach_note, video_url: (by[x.exercise_id] || {}).video_url ?? null })) }; }
+async function baseRows(cols){
+  const { data: all } = await sb.from('day_sessions').select('slot');
+  SLOTS = [...new Set((all || []).map(r => r.slot))].sort();
+  const p = pickedSlot();
+  if (is1on1(p)) return clientRows(p);   // a 1-on-1 cast from the Coach Log (Rich, Dec 18)
+  if (p && SLOTS.includes(p)) return sb.from('day_sessions').select(cols || '*').eq('slot', p).order('item_order');
+  // first load of the day: the session that has started (not the next one), then pin it: no switching by the clock
+  const mn = x => { const [h, m] = String(x || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); }, now = new Date(), started = SLOTS.filter(x => mn(x) <= now.getHours() * 60 + now.getMinutes()).pop();
+  if (started) { pickSlot(started); return sb.from('day_sessions').select(cols || '*').eq('slot', started).order('item_order'); }
+  const res = await sb.from('todays_session').select(cols || '*').order('item_order');
+  try { const v = res.data && res.data[0] && res.data[0].slot; if (v) pickSlot(v); } catch (e) {}
+  return res;
+}
+// ===== PROGRAM WEEK: defaults to this week; pick another week of the same block (kept on this device for today)
+let WEEKS = [], baseWeek = null;
+const todayKey = () => new Date().toLocaleDateString('en-CA');
+function pickedWeek(){ try { const v = JSON.parse(localStorage.getItem('empwrWeek') || 'null'); if (v && v.day === todayKey()) return v.week; } catch (e) {} return null; }
+function pickWeek(w){ try { localStorage.setItem('empwrWeek', JSON.stringify({ week: w, day: todayKey() })); } catch (e) {} }
+// which month's program: the coach can run next month's block early (or last month's), for today only
+function pickedBlock(){ try { const v = JSON.parse(localStorage.getItem('empwrBlock') || 'null'); if (v && v.day === todayKey()) return v.block; } catch (e) {} return null; }
+function pickBlock(b){ try { localStorage.setItem('empwrBlock', JSON.stringify({ block: b, day: todayKey() })); localStorage.removeItem('empwrWeek'); } catch (e) {} }
+let BLOCKS = [], curBlock = null;
+const blockMon = b => { const d = new Date(b.start_date + 'T12:00:00'), m = d.getDate() > 20 ? (d.getMonth() + 1) % 12 : d.getMonth(); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]; };
+const blockSel = () => BLOCKS.length > 1 ? `<select class="blockSel" title="Which month's program?">${BLOCKS.map(b => `<option value="${b.id}"${b.id === curBlock ? ' selected' : ''}>${blockMon(b)} Program</option>`).join('')}</select> · ` : '';
+// ===== PROGRAM DAY: Day 1 = Mon/Tue, Day 2 = Wed/Thu, Day 3 = Fri/Sat. Pick another day's workout, kept on this device for today (Rich, Dec 9)
+const DAYS3 = [['Mon', 'Tue'], ['Wed', 'Thu'], ['Fri', 'Sat']], dayNo = d => DAYS3.findIndex(p => p.includes(d)) + 1;
+let curDayNo = null;
+function pickedDay(){ try { const v = JSON.parse(localStorage.getItem('empwrDay') || 'null'); if (v && v.day === todayKey()) return v.n; } catch (e) {} return null; }
+function pickDay(n){ try { localStorage.setItem('empwrDay', JSON.stringify({ n, day: todayKey() })); } catch (e) {} }
+const daySel = () => curDayNo ? `<select class="daySel" title="Which day's workout?">${[1, 2, 3].map(n => `<option value="${n}"${n === curDayNo ? ' selected' : ''}>Day ${n} (${DAYS3[n - 1].join('/')})</option>`).join('')}</select> · ` : '';
+async function sessionRows(cols){ const res = await baseRows(); let rows = res.data || [];
+  if (!rows.length) return res; baseWeek = rows[0].week;
+  if (is1on1(rows[0].slot)) { BLOCKS = []; WEEKS = []; curDayNo = null; return res; }   // 1-on-1: their program as written
+  try {
+    let { data: cur } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('id', rows[0].session_id).single();
+    if (!cur) return res;
+    // Day 1 / 2 / 3 picker: same week, the other day's session closest to this class time
+    const pdN = pickedDay(); let dayMove = false;
+    if (pdN && pdN !== dayNo(cur.day)) { const { data: cand } = await sb.from('program_sessions').select('id,block_id,day,slot,week').eq('block_id', cur.block_id).eq('week', cur.week).in('day', DAYS3[pdN - 1]);
+      const mins = s => { const [h, m] = String(s || '0:0').split(':'); return (+h || 0) * 60 + (+m || 0); }, me = mins(cur.slot);
+      if (cand && cand.length) { cur = cand.slice().sort((a, b) => Math.abs(mins(a.slot) - me) - Math.abs(mins(b.slot) - me))[0]; dayMove = true; } }
+    curDayNo = dayMove ? pdN : (dayNo(cur.day) || null);
+    // programs (months) that have this class: the current one, the one before, and any coming up
+    const { data: bs } = await sb.from('program_sessions').select('block_id').eq('day', cur.day).eq('slot', cur.slot).eq('week', 1);
+    const bIds = [...new Set((bs || []).map(x => x.block_id))], { data: bl } = bIds.length ? await sb.from('program_blocks').select('id,name,start_date').in('id', bIds).order('start_date') : { data: [] };
+    const ci = (bl || []).findIndex(b => b.id === cur.block_id); BLOCKS = ci < 0 ? [] : bl.slice(Math.max(0, ci - 1));
+    const pb = pickedBlock(), blk = pb && BLOCKS.some(b => b.id === pb) ? pb : cur.block_id; curBlock = blk;
+    const { data: sib } = await sb.from('program_sessions').select('id,week,title,day,slot').eq('block_id', blk).eq('day', cur.day).eq('slot', cur.slot).order('week');
+    WEEKS = [...new Set((sib || []).map(s => s.week))];
+    const toRows = async (pi, tgt) => { const ids = [...new Set((pi || []).map(x => x.exercise_id).filter(Boolean))];
+      const { data: ex } = ids.length ? await sb.from('exercises').select('id,name,video_url').in('id', ids) : { data: [] };
+      const by = Object.fromEntries((ex || []).map(e => [e.id, e]));
+      return (pi || []).map(x => ({ session_id: tgt.id, title: tgt.title, week: tgt.week, day: tgt.day, slot: rows[0].slot, item_order: x.item_order,
+        exercise: (by[x.exercise_id] || {}).name ?? null, sets: x.sets, reps: x.reps, tempo: x.tempo, rest: x.rest, intensity: x.intensity, video_url: (by[x.exercise_id] || {}).video_url ?? null })); };
+    const w = pickedWeek(), ww = w || (blk !== cur.block_id ? 1 : null) || (dayMove ? cur.week : null), tgt = ww && (dayMove || ww !== cur.week || blk !== cur.block_id) && (sib || []).find(s => s.week === ww);
+    if (tgt) { const { data: pi } = await sb.from('program_items').select('*').eq('session_id', tgt.id).order('item_order'); rows = await toRows(pi, tgt); }
+    // Resiliency "choose #1-6": the sheet puts option 1 on the Wk 2 row, option 2 on Wk 3, etc., so the sync spreads them across weeks.
+    // Pull every numbered option for this class from all weeks of the block and show them all, every week.
+    const { data: allp } = await sb.from('program_items').select('*').in('session_id', (sib || []).map(s => s.id)).order('item_order');
+    const wkOf = Object.fromEntries((sib || []).map(s => [s.id, s.week])), W = rows[0].week;
+    // Lifts with options (A1) etc.): the sheet's Wk 2 / Wk 3 / Wk 4 rows can carry an option exercise, so the sync puts that week's reps
+    // on the option and leaves the main lift on its Wk 1 reps. Use that week's reps for the whole group and offer every option every week.
+    const LBL = /^[A-Z]\d\)$/, key = r => (r.intensity || '').trim() + '|' + (r.tempo || '').trim();
+    for (const k of [...new Set(rows.filter(r => LBL.test((r.tempo || '').trim()) && !/^RESILIENCY/i.test((r.intensity || '').trim())).map(key))]) {
+      const grp = (allp || []).filter(x => key(x) === k && x.exercise_id); if (grp.length < 2) continue;
+      const inRows = rows.filter(r => key(r) === k), main = inRows.find(r => r.sets) || inRows[0]; if (!main) continue;
+      // weekly prescription: start from the main lift, then carry forward whatever the option rows set in weeks 2..W (blank = same as before)
+      const w1 = grp.filter(x => wkOf[x.session_id] === Math.min(...grp.map(y => wkOf[y.session_id]))), mainId = (w1.find(x => x.sets) || w1[0] || {}).exercise_id;
+      const tail = v => String(v || '').split('|').pop().trim(); let S = main.sets, R = tail(main.reps);
+      for (let w = 2; w <= W; w++) { const o = grp.find(x => wkOf[x.session_id] === w && x.exercise_id !== mainId && !/^x\s*\d/i.test(x.coach_note || '')); if (!o) continue; if (o.sets) S = o.sets; if (tail(o.reps)) R = tail(o.reps); }
+      // each exercise can carry its own reps in its note (e.g. DEADLIFT x20, FLY x15e); otherwise the shared weekly reps
+      const { data: gx } = await sb.from('exercises').select('id,name').in('id', [...new Set(grp.map(x => x.exercise_id))]), idOf = Object.fromEntries((gx || []).map(e => [e.name, e.id]));
+      const own = id => { const cand = grp.filter(x => x.exercise_id === id && /^x\s*\d/i.test(x.coach_note || '')), n = String((cand.find(x => wkOf[x.session_id] === W) || cand[0] || {}).coach_note || '').trim(); const m = n.match(/^x\s*(\S+)/i); if (m) return m[1];
+        // words instead of a rep number this week (e.g. sled push: Length Of Turf) stay on that exercise only (Rich, Dec 11)
+        const t = grp.find(x => x.exercise_id === id && wkOf[x.session_id] === W && /[A-Za-z]{3,}/.test(tail(x.reps))); if (t) return tail(t.reps);
+        // this week's reps were changed on purpose for this exercise (e.g. split squat hold 35s, TRX hold 25s): keep its own (Rich, Dec 14)
+        const c = grp.find(x => x.exercise_id === id && wkOf[x.session_id] === W && tail(x.reps)), f = grp.filter(x => x.exercise_id === id && tail(x.reps)).sort((p, q) => wkOf[p.session_id] - wkOf[q.session_id])[0];
+        return c && f && W > 1 && tail(c.reps) !== tail(f.reps) ? tail(c.reps) : ''; };
+      inRows.forEach(r => { r.sets = S; r.reps = own(idOf[r.exercise]) || R; });
+      const have = new Set(inRows.map(r => r.exercise)), extra = [];
+      // a later week's "A / B" that just adds to this week's single lift (e.g. week 1 = Skater Squat only) stays out of this week (Rich, Dec 4)
+      const nmOf = id => ((gx || []).find(e => e.id === id) || {}).name || '', mainNm = String(main.exercise || '').toUpperCase().trim();
+      for (const x of grp) { if (x.exercise_id === mainId || extra.some(e => e.exercise_id === x.exercise_id)) continue;
+        if (mainNm && !/\s\/\s/.test(mainNm) && /\s\/\s/.test(nmOf(x.exercise_id)) && nmOf(x.exercise_id).toUpperCase().split(/\s+\/\s+/).includes(mainNm)) continue; extra.push({ ...x, sets: S, reps: own(x.exercise_id) || R, item_order: main.item_order }); }
+      const me2 = (sib || []).find(s => s.week === W) || { id: rows[0].session_id, title: rows[0].title, week: W, day: rows[0].day };
+      const add = (await toRows(extra, me2)).filter(r => !have.has(r.exercise)).map(r => ({ ...r, intensity: main.intensity }));
+      if (add.length) { const last = rows.lastIndexOf(inRows[inRows.length - 1]); rows.splice(last + 1, 0, ...add); } }
+    // Final week "MAX @ wk 1 wt": programmed sets at last week's reps (e.g. 3 x 6), then 1 extra set for max reps, all at week 1 top weight
+    rows.forEach(r => { if (!/MAX/i.test(r.reps || '') || !/wk\s*[12]/i.test(r.reps || '') || r.max_base !== undefined) return;
+      const prev = (allp || []).filter(x => key(x) === key(r) && wkOf[x.session_id] === W - 1);
+      const pr = prev.find(x => !x.sets && (x.reps || '').replace(/[|\s]/g, '')) || prev.find(x => (x.reps || '').replace(/[|\s]/g, ''));
+      r.max_base = pr ? (parseInt(String(pr.reps).split('|').pop()) || null) : null; if (r.sets && !/wk\s*2/i.test(r.reps || '')) r.sets = +r.sets + 1; });   // wk 2 style: sets stay as written (3 + 1 max set) (Rich, Dec 21)
+    // Friday 1 leg squat, final week: 2 x 6, then 1 x max reps in 30s at week 1 weight minus 10 lb
+    rows.forEach(r => { if ('max_base' in r && /1\s*LEG\s*SQUAT/i.test(r.exercise || '')) { r.max_30 = true; r.sets = 3; } });
+    const rp = (allp || []).filter(x => /^RESILIENCY/i.test((x.intensity || '').trim()));
+    const opts = []; (rp || []).forEach(x => { if (x.exercise_id && !opts.some(o => o.exercise_id === x.exercise_id)) opts.push(x); });
+    if (opts.length > 1 && rows.filter(r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise).length < 2) { const me = (sib || []).find(s => s.week === rows[0].week) || { id: rows[0].session_id, title: rows[0].title, week: rows[0].week, day: rows[0].day };
+      opts.sort((a, b) => (parseInt(a.tempo) || 99) - (parseInt(b.tempo) || 99));
+      const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, at = rows.findIndex(isR), inten = at >= 0 ? rows[at].intensity : null;
+      const all = (await toRows(opts.map(o => ({ ...o, sets: o.sets || 1 })), me)).map(r => ({ ...r, intensity: inten || r.intensity }));
+      const kept = rows.filter(r => !isR(r)), pos = at < 0 ? kept.length : at;
+      rows = [...kept.slice(0, pos), ...all, ...kept.slice(pos)]; }
+    // arm workouts: offered at the end alongside the cardio choices (the list lives in fw.js)
+    { const isR = r => /^RESILIENCY/i.test((r.intensity || '').trim()) && !!r.exercise, last = rows.map(isR).lastIndexOf(true);
+      if (last >= 0 && typeof ARMS !== 'undefined' && !rows.some(r => r.arm)) rows.splice(last + 1, 0, ...ARMS.map((a, i) => ({ ...rows[last], exercise: 'ARMS • ' + a.name, exercise_id: null, video_url: a.video, tempo: '', sets: null, reps: ' | 2-3 sets', item_order: rows[last].item_order + 0.1 * (i + 1), arm: true }))); }
+    // "Heavy" / "Fast" cues from the sheet's notes column, shown next to the lift
+    // "Choose 2" in the note: those back-to-back lifts form one pick-2 group
+    rows.forEach(r => { const x = (allp || []).find(p => p.session_id === r.session_id && p.item_order === r.item_order && (p.tempo || '') === (r.tempo || '')), n = (x && x.coach_note) || '';
+      const c = n.match(/\b(heavy|fast)\b/i); if (c) r.cue = c[1][0].toUpperCase() + c[1].slice(1).toLowerCase();
+      const k = n.match(/choose\s*(\d)/i); if (k) r.pick = +k[1]; const pq = n.match(/\bpair\s*([A-Z0-9])\b/i); if (pq) r.pair = pq[1].toUpperCase(); const sq = n.match(/\bSS\s*(\d)\b/i); if (sq) r.ss = +sq[1];
+      const g = n.match(/^goal:\s*(.+)$/i); if (g) r.goal = g[1].trim(); });
+    return { data: rows };
+  } catch (e) { return res; } }
+const weekSel = w => WEEKS.length > 1 ? `<select class="weekSel" title="Which week of the program?">${WEEKS.map(x => `<option value="${x}"${x === w ? ' selected' : ''}>Week ${x}</option>`).join('')}</select>` : `Week ${w}`;
+const nextSlot = cur => SLOTS.length ? SLOTS[(SLOTS.indexOf(cur) + 1) % SLOTS.length] : cur;
+const slotBtn = s => SLOTS.length > 1 ? `<select class="slotSelT" title="Which class?">${SLOTS.map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${fmtSlot(x)}</option>`).join('')}</select>` : fmtSlot(s);
+
+const t = document.getElementById('toggle');
+t.onclick = () => { document.body.classList.toggle('dark');
+  t.textContent = document.body.classList.contains('dark') ? '🌙' : '☀️'; };
+
+// Section quality + time come from the sheet. Labels (A1, i, ...) are stored in "tempo",
+// the section's time window (e.g. "22-38") in "rest" by the sheet sync.
+const pad = n => String(n).padStart(2,'0');
+const titleCase = s => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&)(\w)/g,(m,a,b)=>a+b.toUpperCase()) : s;
+const scheme = r => { const reps = String(r.reps||'').split('|').pop().trim();
+  if (r.max_30) return `2 x ${r.max_base || 6}, 1 x MAX In 30s @ Wk 1 Weight - 10 lb`;
+  if (/MAX/i.test(reps) && /wk\s*2/i.test(reps)) { const g = reps.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo = g ? +g[1] : Math.round((r.max_base || 6) * 1.5), hi = g ? +g[2] : lo + 2; return `${Math.max(1, (r.sets || 2) - 1)} Sets x ${r.max_base || 6} Reps<br>1 Set x Minimum ${lo} Reps, Maximum ${hi}${/MAX\s*\d+\s*-\s*\d+\s*e\b/i.test(reps) ? ' Each (L & R)' : ''}`; }   // Rich's wording (Dec 21)   // (Rich, Dec 21)
+  if (/MAX/i.test(reps) && /wk\s*1/i.test(reps)) return `${Math.max(1, (r.sets || 2) - 1)} x ${r.max_base || 6}, 1 x MAX @ Wk 1 Or 2 Top Weight`;
+  // sets x reps big, the (coaching note) smaller on its own line so it reads from across the room (Rich, Dec 9)
+  const m = reps.match(/^([^(]*)(\(.*\))?\s*$/) || [, reps, ''], main = (m[1] || '').trim(), note = (m[2] || '').replace(/^\(|\)$/g, '').trim();
+  const big = r.sets ? (main ? `${r.sets} × ${main}` : `${r.sets} Set${r.sets > 1 ? 's' : ''}`) : main;
+  const tmp = TEMPO_RX.test(note);   // tempo this week: red badge so it reads across the room (Rich, Dec 14)
+  return `<b class="sx">${big}</b>${note ? `<small class="sn2${tmp ? ' tmp' : ''}">${tmp ? '⏱ ' : ''}${note}</small>` : ''}`; };
+const TEMPO_RX = /\b\d+\s*s(ec)?\b.*\b(hold|down|up|pause|bottom|top|lower)|\btempo\b|\b(hold|pause)\s*@/i;
+let pages = [], pageIdx = 0, sessionId = null, curSlot = null; let curWeek = null;
+
+function setHeader(s){
+  const t = (s.title||'').trim();
+  const ph = (t.match(/\[\s*(phase\s*\d+)\s*\]/i)||[])[1] || '';
+  const aim = t.split('--').pop().replace(/\[.*?\]/g,'').trim();
+  document.getElementById('phase').textContent = ph ? titleCase(ph.replace(/\s+/,' ')) : '';
+  document.getElementById('aim').textContent = titleCase(aim);
+  const d = new Date();
+  const dayName = d.toLocaleDateString('en-CA',{weekday:'long'});
+  const md = d.toLocaleDateString('en-CA',{month:'short',day:'numeric'}).replace(/\./g,'');
+  document.getElementById('dt').innerHTML = `${dayName} · ${md} · ${blockSel()}${daySel()}${weekSel(s.week)} · ${slotBtn(s.slot)}`;
+  fitAim();
+}
+function fitAim(){
+  const t = document.querySelector('#hdrT .tl'), a = document.getElementById('aim');
+  let f = 20; a.style.fontSize = f+'px';
+  while (t.scrollWidth <= t.clientWidth && f < innerHeight*0.1){ f++; a.style.fontSize = f+'px'; }
+  if (t.scrollWidth > t.clientWidth) a.style.fontSize = (f-1)+'px';
+}
+function fitNames(){
+  // clip size goes with how many lifts are on the page: 1 lift big, 2 large, 3 medium, 4+ about the old size (Rich, Dec 16)
+  const L = document.getElementById('lifts'), nL = L.querySelectorAll('.lift').length; L.dataset.vn = nL <= 1 ? 1 : nL === 2 ? 2 : nL === 3 ? 3 : 4;
+  // reps as big as the lift name, tempo badge right under the reps (Rich, Dec 16)
+  document.querySelectorAll('.lift .ex').forEach(e=>{
+    const many = L.classList.contains('many'), sc = e.closest('.lift') && e.closest('.lift').querySelector(':scope > .scheme');
+    let f = innerHeight*(many?0.065:0.085); const set = () => { e.style.fontSize = f+'px'; if (sc) sc.style.fontSize = f+'px'; }; set();   // lift names as big as they fit (Rich, Dec 14)
+    while (e.scrollWidth > e.clientWidth && f > 14){ f--; set(); }
+  });
+}
+
+// ===== RESISTANCE VIDEO WALL (Rich, Dec 23): list on the left, every clip playing on the right, one column per path / pair,
+// stacked in the same order as the list (Path 1: A1 over A2, Path 2: A1 over A2, Everyone: A3 over A4). Only Resistance pages with clips.
+const wallOk = pg => pg && !pg.last && /^RESISTANCE$/i.test(String(pg.nm || '').trim()) && pg.items.some(r => vids(r).length);
+function wallHtml(pg){
+  const it = pg.items, tmp = document.createElement('div');
+  tmp.innerHTML = groupHtml(it, r => `<div class="wli" data-i="${it.indexOf(r)}"></div>`);
+  const G = []; let solo = null;
+  tmp.querySelectorAll('.wli').forEach(el => { const r = it[+el.dataset.i]; if (!r) return; const pb = el.closest('.pairbox'), ch = el.closest('.choose');
+    let key, head, col, cls;
+    if (pb) { const pi = [...pb.parentElement.querySelectorAll(':scope > .pairbox')].indexOf(pb); key = pb; head = (pi ? 'Or ' : '') + 'Path ' + (pi + 1); col = 'Path ' + (pi + 1); cls = pi ? 'w2' : 'w1'; }
+    else if (ch) { key = ch; const t = (ch.querySelector('.chz') || {}).textContent || ''; head = t; col = /everyone/i.test(t) ? 'Everyone' : t.replace(/^Then\s+/i, '').replace(/\s*Paired$/i, ''); cls = /everyone/i.test(t) ? 'w3' : 'w1'; }
+    else { const L = letterOf(r); if (!solo || solo.L !== L) { solo = { L, k: {} }; } key = solo.k; head = ''; col = ''; cls = 'w1'; }
+    let g = G.find(x => x.key === key); if (!g) G.push(g = { key, head, col, cls, L: [] }); g.L.push(r); });
+  G.forEach((g, i) => { const lb = g.L.map(r => (r.tempo || '').replace(/\)$/, '')).filter(Boolean);
+    if (!g.col) { g.col = [...new Set(lb)].join(' + '); g.head = g.L.length > 1 ? g.col + ' Paired' : ''; }
+    if (i && g.cls === 'w1' && G[i - 1].cls === 'w1' && !/^Path/.test(g.col)) g.cls = G[i - 1].alt ? 'w1' : 'w3', g.alt = g.cls === 'w3'; });
+  const lab = r => (r.tempo || '').replace(/\)$/, '');
+  const list = G.map(g => (g.head ? `<div class="wgh ${g.cls}">${g.head}</div>` : '') + g.L.map(r => `<div class="wr ${g.cls}"><div class="wlb">${lab(r)}</div><div class="wt"><div class="wnm">${String(r.exercise || '').replace(/\s+\/\s+/g, '<br><span class="orw">or</span> ')}</div>${lastLn(r)}</div><div class="ws"><div class="ww">${r.cue || ''}</div><div class="wsc">${scheme(r)}</div></div></div>`).join('')).join('');
+  const tile = (r, u, cls) => `<div class="wtl ${cls}"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video><div class="wtag">${lab(r)}</div>${u.includes('#') ? `<div class="wcap">${decodeURIComponent(u.split('#')[1])}</div>` : ''}</div>`;
+  const wall = G.filter(g => g.L.some(r => vids(r).length)).map(g => `<div class="wc ${g.cls}"><div class="wch">${g.col}</div>${g.L.filter(r => vids(r).length).map(r => `<div class="wrw">${vids(r).map(u => tile(r, u, g.cls)).join('')}</div>`).join('')}</div>`).join('');
+  return `<div class="vwall"><div class="wlist">${list}</div><div class="wwall" style="grid-template-columns:repeat(${Math.max(1, G.filter(g => g.L.some(r => vids(r).length)).length)},1fr)">${wall}</div></div>`; }
+(() => { const st = document.createElement('style'); st.textContent = `
+#lifts .vwall{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;margin-top:.6vh}
+#lifts .wlist{--k:1;display:flex;flex-direction:column;gap:.7vh;min-height:0;overflow:hidden}
+#lifts .wgh{font:800 calc(1.7vh*var(--k)) Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#EB5345;margin-top:.3vh}#lifts .wgh.w3{color:#12161F}
+#lifts .wr{flex:1 1 auto;min-height:0;display:flex;align-items:center;gap:.9vw;background:#fff;border-radius:1.2vh;padding:.6vh .9vw;border-left:.8vh solid #EB5345}
+#lifts .wr.w2{border-left-style:dashed}#lifts .wr.w3{border-left-color:#12161F}
+#lifts .wlb{font-family:'Bebas Neue';font-size:calc(5vh*var(--k));color:#fff;background:#EB5345;border-radius:.8vh;padding:.5vh .8vh .1vh;line-height:1;flex:0 0 auto}
+#lifts .wt{flex:1;min-width:0}#lifts .wnm{font-family:'Bebas Neue';font-size:calc(4.4vh*var(--k));line-height:1.02;letter-spacing:.02em}#lifts .wnm .orw{color:#EB5345;font-size:.7em}
+#lifts .wt .lastln{margin-top:.4vh;font-size:calc(2.2vh*var(--k));gap:.2vh 1.2vw}
+#lifts .ws{text-align:right;flex:0 1 auto;max-width:50%}#lifts .ww{font-family:'Mr Dafoe';color:#EB5345;font-size:calc(5.2vh*var(--k));line-height:1}
+#lifts .wsc{font-family:'Bebas Neue';color:#EB5345;font-size:calc(3.6vh*var(--k));line-height:1.05}#lifts .wsc .sn2,#lifts .wsc small{font-size:.6em}
+#lifts .wwall{display:grid;gap:.7vw;min-height:0}
+#lifts .wc{display:flex;flex-direction:column;gap:.7vh;min-height:0;background:#fff;border-radius:1.4vh;padding:.7vh;border:.4vh solid #EB5345}#lifts .wc.w2{border-style:dashed}#lifts .wc.w3{border-color:#12161F}
+#lifts .wch{font:800 2.2vh Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#EB5345}#lifts .wc.w3 .wch{color:#12161F}
+#lifts .wrw{flex:1 1 0;min-height:0;display:flex;gap:.5vw}
+#lifts .wtl{position:relative;flex:1 1 0;min-width:0;border-radius:1vh;overflow:hidden;background:#12161F;border:.4vh solid #EB5345}#lifts .wtl.w2{border-style:dashed}#lifts .wtl.w3{border-color:#12161F}
+#lifts .wtl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+#lifts .wtag{position:absolute;left:.6vh;top:.6vh;background:#EB5345;color:#fff;font-family:'Bebas Neue';font-size:5vh;line-height:1;padding:.5vh .8vh .2vh;border-radius:.8vh}
+#lifts .wcap{position:absolute;left:0;right:0;bottom:0;padding:1vh .6vw;background:linear-gradient(transparent,rgba(18,22,31,.9));color:#fff;font:800 1.9vh Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase}`;
+  document.head.appendChild(st);
+  // the list shrinks its words until nothing spills over (no overlap, ever)
+  const fit = () => { const W = document.querySelector('#lifts .wlist'); if (!W) return; let k = 1; W.style.setProperty('--k', k);
+    const over = () => W.scrollHeight > W.clientHeight + 1 || [...W.querySelectorAll('.wr')].some(r => r.scrollWidth > r.clientWidth + 1 || r.scrollHeight > r.clientHeight + 1);
+    while (over() && k > 0.45) { k -= 0.04; W.style.setProperty('--k', k.toFixed(2)); } };
+  let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+  const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(go).observe(el, { childList: true }); go(); };
+  start(); addEventListener('resize', go); })();
+// Same label twice in a row (B1 / B1) = choose one. New letter (B > C) = extra space.
+const letterOf = r => ((r.tempo||'').match(/^[A-Z]/i)||[''])[0].toUpperCase();
+function groupHtml(list, card){
+  let html = '', prev = null;
+  for (let k = 0; k < list.length; k++){
+    const r = list[k], lbl = r.tempo || '', L = letterOf(r);
+    const gap = prev !== null && L && L !== prev; prev = L || prev;
+    if (r.ss){   // "SS 1" / "SS 2": lifts done back to back, boxed together
+      const run = [r]; while (list[k+1] && list[k+1].ss === r.ss) run.push(list[++k]);
+      const lb = [...new Set(run.map(x => (x.tempo || '').replace(/\)$/, '')))].join(' + '), first = !html.includes('ssbox');
+      html += `<div class="choose then ssbox${gap?' gap':''}"><div class="chz">${first ? '' : 'Then '}${lb} Paired</div>${groupHtml(run.map(x => ({ ...x, ss: null })), card)}</div>`;
+    } else if (r.pair){   // "Pair A" / "Pair B": pick one pairing (e.g. A1 + A2 together)
+      const run = [r]; while (list[k+1] && list[k+1].pair) run.push(list[++k]);
+      const ps = []; run.forEach(x => { const g = ps.find(q => q.p === x.pair); g ? g.l.push(x) : ps.push({ p: x.pair, l: [x] }); });
+      html += `<div class="choose pairs${gap?' gap':''}"><div class="chz">Choose 1 Path</div><div class="pathrow">${ps.map((g, i) => `<div class="pairbox"><div class="pairh">Path ${i + 1}</div>${g.l.map(x=>card(x,false)).join('')}</div>`).join('<div class="or">or</div>')}</div></div>`;
+      // the rest of the same letter (e.g. A3 + A4) is the next combo, for everyone
+      const lt = letterOf(r), nxt = []; while (list[k+1] && !list[k+1].pair && !list[k+1].pick && letterOf(list[k+1]) === lt) nxt.push(list[++k]);
+      if (nxt.length) html += `<div class="choose then"><div class="chz">Then Everyone: ${nxt.map(x => (x.tempo || '').replace(/\)$/, '')).join(' + ')}</div>${nxt.map(x=>card(x,false)).join('')}</div>`;
+    } else if (r.pick && list[k+1] && list[k+1].pick){
+      const grp = [r]; while (list[k+1] && list[k+1].pick){ grp.push(list[++k]); }
+      html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose ${r.pick}</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;
+    } else if (lbl && list[k+1] && list[k+1].tempo === lbl){
+      const grp = [r]; while (list[k+1] && list[k+1].tempo === lbl){ grp.push(list[++k]); }
+      html += `<div class="choose${gap?' gap':''}"><div class="chz">Choose 1</div>${grp.map(x=>card(x,false)).join('<div class="or">or</div>')}</div>`;
+    } else html += card(r, gap);
+  }
+  return html;
+}
+// Blank sets/reps = same as the exercise before it in the block
+function fillReps(list){
+  list.forEach((r,i)=>{ const reps = String(r.reps||'').split('|').pop().trim();
+    if (r.tempo && !WU.test(r.tempo) && !r.sets && !reps && i > 0){ r.sets = list[i-1].sets; r.reps = list[i-1].reps; }
+    else if (r.tempo && !r.sets && i > 0 && list[i-1].tempo === r.tempo && list[i-1].sets) r.sets = list[i-1].sets; });   // choose-1 option with its own reps: same sets
+}
+// Warm-up: coach note, foam roll, then the set split into two sections
+const WU = /^(COACH|FOAM|SET|TURF|FLOOR)$/;
+function releaseHtml(list){
+  const by = t => list.filter(r => (r.tempo||'') === t);
+  const crawlLast = (a,b) => /KOMODO|CRAWL/i.test(a.exercise) - /KOMODO|CRAWL/i.test(b.exercise);
+  const rest = list.filter(r => !WU.test(r.tempo||''));
+  const row = (r, i) => `<div class="wu"><span class="wn"><b class="wnum">${i + 1}</b>${r.exercise.replace(/\bx\d+( each side)?/gi, m=>`<em class="rr">${m}</em>`)}</span><span class="wr">${(scheme(r)||'').replace(/<small[^>]*>/, ' (').replace(/<\/small>/, ')').replace(/<[^>]+>/g, '')}</span></div>`;
+  const sec = (n, title, rows) => rows.length ? `<div class="wusec"><div class="wuh"><b>${n}</b>${title}</div>${rows.map(row).join('')}</div>` : '';
+  // 1-on-1: every warm-up line; foam roll is just the 5 clips (they have their titles on them) (Rich, Dec 18)
+  if (is1on1(curSlot)) { const FR = ['dqq7NiCjcO4', 'Z9Bzmqm8HXQ', 'r-P6UQabO0k', 'JR3xEW2Pr9M', 'kZna7n_WL1A'], foam = list.some(r => r.tempo === 'FOAM' || /FOAM/i.test(r.exercise || ''));
+    const rest1 = list.filter(r => (r.exercise || '').trim() && !(r.tempo === 'FOAM' || /FOAM/i.test(r.exercise || '')));
+    return (rest1.length ? `<div class="wucols">${sec(1, 'Warm-Up', rest1)}</div>` : '') + (foam ? `<div class="fr1">${FR.map(id => `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&rel=0&playsinline=1&modestbranding=1" allow="autoplay; encrypted-media" frameborder="0"></iframe>`).join('')}</div>` : ''); }
+  return '' + // cyclical task coach note left off the TV
+    // foam roll line left off the TV (it has its own screen)
+    by('SET').map(s=>`<div class="setlbl">${s.exercise}</div>`).join('') +
+    `<div class="wucols">${sec(1,'Turf Drills', by('TURF'))}${sec(2,'Lunges, Hips + Crawl', by('FLOOR').sort(crawlLast).concat(rest))}</div>`;
+}
+// Resiliency page: the machines as a numbered list, the protocol once, then the finisher
+const resName = s => titleCase(String(s || '').split('•')[0].trim()).replace(/^True ?Form Runner$/i, 'True Form').replace(/Woodway\s*(4|Four)\s*Front/i, 'Woodway 4Front');
+const RES_ORD = ['ECHO', 'SKI', 'TRUE', 'WOODWAY', 'ROW', 'VERSA'], resRank = r => { const k = RES_ORD.findIndex(w => String(r.exercise || '').toUpperCase().startsWith(w)); return k < 0 ? 99 : k; };
+function resHtml(items){ const ms = items.filter(r => !r.arm && (r.exercise || '').trim()).sort((x, y) => resRank(x) - resRank(y));
+  const r0 = ms[0] || {}, task = String(r0.exercise || '').split('•').slice(1).map(s => s.trim()).filter(Boolean).join(', ').replace(/\bON\b/g, 'On').replace(/\bOFF\b/g, 'Off');
+  const goal = (ms.find(r => r.goal) || {}).goal || '';
+  return `<div class="res">${goal ? `<div class="rsub">${goal}</div>` : ''}<div class="rgrid">${ms.map((r, i) => `<div class="rm"><b>${i + 1}</b><span>${resName(r.exercise)}</span></div>`).join('')}</div>
+    <div class="rproto"><span>Machine Of Choice</span><b>${task}</b>${r0.sets ? `<b class="s">${r0.sets} Sets</b>` : ''}</div>
+    <div class="rlog"><div class="rlt"><b>Want To Log Your Own Numbers And Bring This Program With You?</b><span>Ask Your Coach Or Scan Here</span></div><div class="rqr"></div></div>
+    <div class="rfin"><em>When Complete</em>Arm Or Glute Finisher</div></div>`; }
+function draw(){
+  const el = document.getElementById('lifts');
+  if (!pages.length){ el.innerHTML = '<div class="empty">No session programmed for today.</div>'; return; }
+  if (pageIdx >= pages.length) pageIdx = 0;
+  // Week-4 style 'MAX @ wk 1 wt': spell out how the sets run
+  const maxRule = it => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*[12]/i.test(r)) return '';
+    if (/wk\s*2/i.test(r)) return '';   // week 4 text off the TV, the scheme says it (Rich, Dec 21)
+    if (0) { const rg2 = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo2 = rg2 ? +rg2[1] : Math.round((it.max_base || 6) * 1.5), hi2 = rg2 ? +rg2[2] : lo2 + 2; return `Use Your Week 3 Top Weight For The First ${Math.max(1, (it.sets || 2) - 1)} Sets x ${it.max_base || 6}, Then Set ${it.sets || 4}: Max Reps (Min ${lo2}, Max ${hi2}) At Your Week 2 Weight.`; }
+    if (it.max_30) return `Use Your Week 1 Top Weight. 2 x ${it.max_base || 6}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb. One Side, Go Do The Rest, Then Come Back For The Other Side.`;
+    const rg = r.match(/MAX\s*(\d+)\s*-\s*(\d+)/i);
+    const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);
+    const lo = rg ? +rg[1] : Math.round((it.max_base || 6) * 1.5), hi = rg ? +rg[2] : lo + 2;
+    return `Use Your Week 1 Or Week 2 Top Weight. ${Math.max(1, (it.sets || 2) - 1)} x ${it.max_base || 6}, Then 1 x Max Reps (Min ${lo}, Max ${hi})${uni ? '. One Side, Go Do The Rest, Then Come Back For The Other Side' : ''}.`; };
+  const pg = pages[pageIdx];
+  el.classList.toggle('many', pg.items.length > 6 && pg.nm !== 'RELEASE' && !/^RESILIENCY/i.test(pg.nm));
+  el.innerHTML =
+    `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
+    `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
+    (pg.last ? lastHtml() : wallOk(pg) ? wallHtml(pg) : presetFor(pg) ? presetHtml(pg) : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}${vidOf(r)?' hasvid':''}">
+      <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>` : `<div class="lift${gap?' gap':''}${vidOf(r)?' hasvid':''}"><div class="n">${r.tempo||''}</div>
+      <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue cin">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
+      <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>`))+
+    `<div id="navrow"><button class="nb" data-d="-1">‹</button>${pages.map((_,j)=>`<span class="dot${j===pageIdx?' on':''}" data-j="${j}"></span>`).join('')}<button class="nb" data-d="1">›</button></div>`;
+  el.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{ pageIdx = +d.dataset.j; draw(); });
+  el.querySelectorAll('.nb').forEach(b=>b.onclick=()=>go(+b.dataset.d));
+  fitNames(); requestAnimationFrame(fitLifts); setTimeout(() => trimNames(document.getElementById('lifts')), 1200); setTimeout(() => trimNames(document.getElementById('lifts')), 4000);
+}
+// Rich's own layout for the Mon/Tue A section, built in the chat editor (Dec 21). Sizes are in editor pixels (728 wide); the whole block is scaled to fit the TV.
+// Keyed by exercise name. txt = his wording for the name (/ = new line); sc = his wording for sets/reps (only when the week's reps match wk); null = the normal sets/reps.
+const PRESET_W = 728, PRESETS = [{
+  'REVERSE LUNGE W/GLIDER': { h: 170, nmT: 'REVERSE LUNGE\nW/GLIDER', nm: 46, nmP: [6, 5], scT: '4 TOTAL SETS:\n3 SETS X 4 REPS\nthen\n1 set X 9 (min) - 11(MAX) EA', scWk: /MAX/i, sc: 27, scw: 34, scP: [44, 14], hv: 89, tilt: -23, hvP: [35, -1], lt: 16, ltP: [1, 69], vw: 72, vh: 150, vdP: [78, 8], lbP: [2, 9] },
+  'ECHO BIKE SPRINT': { h: 110, nm: 34, nmP: [7, 21], sc: 40, scP: [76, 32], hv: 85, tilt: -16, hvP: [53, 5], lt: 16, ltP: [1, 65], vw: 78, vh: 100, vdP: [88, 5], lbP: [2, 25] },
+  'OVR UNDER GRIP CHINUP / LAT PULLDOWN SAME REPS ON EACH SIDE': { h: 175, nmT: 'OVER/UNDER GRIP CHINUP\n\nOVER/UNDER GRIP LAT PULLDOWN', nm: 30, nmw: 48, nmP: [7, 10], sc: 42, scP: [58, 61], hv: 88, tilt: -16, hvP: [52, 1], lt: 16, ltP: [2, 72], vw: 78, vh: 165, vdP: [77, 2], lbP: [2, 10] },
+  'SKI ERG': { h: 90, nm: 34, nmP: [7, 10], sc: 40, scP: [74, 26], hv: 74, tilt: -16, hvP: [54, 3], lt: 16, ltP: [3, 63], vw: 66, vh: 85, vdP: [90, 0], lbP: [2, 14] } }];
+const presetFor = pg => { if (!pg || pg.last || !pg.items || !pg.items.length) return null; const U = x => String(x || '').toUpperCase().trim();
+  return PRESETS.find(P => pg.items.length === Object.keys(P).length && pg.items.every(r => P[U(r.exercise)])) || null; };
+const presetHtml = pg => { const P = presetFor(pg), U = x => String(x || '').toUpperCase().trim(), e = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>');
+  // Rich's idea kept (his text, his sizes, same order left to right), but laid out in columns so nothing can overlap; the fitter below shrinks a row until it all shows (Dec 22)
+  return `<div class="apre">` + pg.items.map(r => { const c = P[U(r.exercise)], reps = String(r.reps || '').split('|').pop();
+    const sc = c.scT && (!c.scWk || c.scWk.test(reps)) ? e(c.scT) : scheme(r), v = vids(r);
+    return `<div class="apr" style="flex:${c.h} 1 0;--nm:${c.nm};--sc:${c.sc};--hv:${c.hv};--lt:${c.lt}">
+      <div class="apm"><div class="apn"><span class="apl0">${e(r.tempo || '')}</span><span class="apnm">${e(c.nmT || r.exercise)}</span></div><div class="aplt">${lastLn(r)}</div></div>
+      <div class="apw">${r.cue ? `<span style="transform:rotate(${c.tilt}deg)">${e(r.cue)}</span>` : ''}</div>
+      <div class="aps">${sc}</div>
+      <div class="apv">${v.map(u => `<div class="apc"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>${u.includes('#') ? `<b>${e(decodeURIComponent(u.split('#')[1]))}</b>` : ''}</div>`).join('')}</div>
+    </div>`; }).join('') + `</div>`; };
+// Pages with lots of lifts or "Choose 1" boxes: shrink the blocks just enough that the whole workout fits on screen
+// demo clip beside the lift, looping, no sound (Rich, Dec 11). Only our own short clips (videos/*.mp4), not YouTube links.
+// one clip, or two side by side ('a.mp4#SSB|b.mp4#DB'), each with its label (Rich, Dec 15)
+const vids = r => String(r && r.video_url || '').split('|').filter(u => /\.mp4($|[?#])/i.test(u));
+const vidOf = r => { const v = vids(r); if (!v.length) return ''; if (v.length === 1) return `<video class="lv" src="${v[0].split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>`;
+  return `<div class="lv lvd">${v.map(u => `<div class="lvi"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>${u.includes('#') ? `<b>${decodeURIComponent(u.split('#')[1])}</b>` : ''}</div>`).join('')}</div>`; };
+function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
+  if (L.querySelector('.hkw, .res, .ltwrap, .apre, .vwall') || document.body.classList.contains('jpage') || document.body.classList.contains('fewpage')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
+  const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
+  const set = z => kids.forEach(c => c.style.zoom = z);
+  set(1); let z = 1;
+  const cut = () => [...L.querySelectorAll('.lift .ex')].some(e => e.scrollWidth > e.clientWidth + 1);   // a name that no longer fits across (Rich, Dec 14)
+  while (L.scrollHeight <= L.clientHeight + 1 && z < 1.6 && !cut()) { z += 0.04; set(z.toFixed(2)); }   // short pages (e.g. Wed / Thu): grow to fill the screen (Rich, Dec 9)
+  while ((L.scrollHeight > L.clientHeight + 1 || cut()) && z > 0.5) { z -= 0.03; set(z.toFixed(2)); }
+  trimNames(L); }
+// last pass on every page: any name still wider than its row gets a smaller font, never cut off (Rich, Dec 14)
+function trimNames(L){ (L || document).querySelectorAll('.lift .ex').forEach(e => { let f = parseFloat(e.style.fontSize) || parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && f > 12) { f -= 1; e.style.fontSize = f + 'px'; } }); }
+if (document.fonts) document.fonts.ready.then(() => { fitNames(); fitLifts(); });
+function go(dir){ if(!pages.length) return; pageIdx = (pageIdx + dir + pages.length) % pages.length; draw(); }
+document.addEventListener('change', e=>{ const sel = e.target.closest('.blockSel'); if (!sel) return; pickBlock(+sel.value); pageIdx = 0; loadSession(); });
+document.addEventListener('change', e=>{ const sel = e.target.closest('.daySel'); if (!sel) return; pickDay(+sel.value); pageIdx = 0; loadSession(); });
+document.addEventListener('change', e=>{ const sel = e.target.closest('.weekSel'); if (!sel) return; pickWeek(+sel.value); pageIdx = 0; loadSession(); });
+document.addEventListener('change', e=>{ const sel = e.target.closest('.slotSelT'); if (!sel) return; pickSlot(sel.value); pageIdx = 0; loadSession(); });
+document.addEventListener('keydown', e=>{
+  if (e.key==='s' || e.key==='S'){ pickSlot(nextSlot(curSlot)); pageIdx = 0; loadSession(); return; }
+  if (e.key==='ArrowRight' || e.key===' ') go(1);
+  if (e.key==='ArrowLeft') go(-1);
+});
+addEventListener('resize', ()=>{ fitAim(); fitNames(); fitLifts(); });
+setInterval(()=>{ const d=new Date(); document.getElementById('tclk').textContent = `${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }, 1000);
+
+async function loadSession(){
+  const { data, error } = await sessionRows();
+  if (error || !data || !data.length){ pages = []; draw(); return null; }
+  setHeader(data[0]); if (data[0].slot !== curSlot) pageIdx = 0; curSlot = data[0].slot; curWeek = data[0].week; setTimeout(loadLast, 1500);
+  pages = []; let cur = null;
+  data.forEach(r=>{
+    const raw = (r.intensity||'').replace(/\s+/g,' ').trim();
+    const nm = raw.replace(/\[.*?\]/g,'').trim().split(' ')[0] || 'Today';
+    let q = (raw.match(/\[(.*?)\]/)||[])[1] || raw.replace(/\[.*?\]/g,'').trim().split(' ').slice(1).join(' ');
+    if (nm.includes('☠')) q = 'Choose 🤗 1';
+    if (!cur || cur.raw !== raw){ cur = { raw, nm, q: titleCase(q), tm: r.rest || '', items: [] }; pages.push(cur); }
+    cur.items.push(r);
+  });
+  pages.forEach(pg=>fillReps(pg.items));
+  // Mon/Tue A4: the board shows just the Ski Erg; Med Ball Slam stays a choice in the Coach Log and member app (Rich, Dec 21)
+  pages.forEach(pg => { const U = r => String(r.exercise || '').toUpperCase(); if (pg.items.some(r => U(r) === 'SKI ERG')) pg.items = pg.items.filter(r => !(/MED\s*BALL\s*SLAM|MB\s*SLAM/.test(U(r)) && pg.items.some(x => U(x) === 'SKI ERG' && x.tempo === r.tempo))); });
+  // LAST TIME page goes right before the lift
+  // (LAST TIME page removed Dec 7: each person's last numbers now sit under each lift on the Resistance page)
+  // Warm-up gets 2 pages so the text can be big: 1) foam roll + turf drills, 2) lunges, hips + crawl
+  { const i = pages.findIndex(p => p.nm === 'RELEASE');
+    if (i > -1) { const p = pages[i], t = r => r.tempo || '';
+      const a = p.items.filter(r => ['COACH','FOAM','SET','TURF'].includes(t(r)));
+      const b = p.items.filter(r => !['COACH','FOAM','TURF'].includes(t(r)));
+      if (a.some(r => t(r) === 'TURF') && b.some(r => t(r) === 'FLOOR')) pages.splice(i, 1, Object.assign({}, p, {items: a}), Object.assign({}, p, {items: b})); } }
+  draw(); setTimeout(loadStats, 0);
+  return data[0].session_id;
+}
+async function loadStats(){
+  const today = new Date().toISOString().slice(0,10);
+  const { count } = await sb.from('workout_logs').select('id',{count:'exact',head:true}).eq('log_date', today);
+  document.getElementById('count').textContent = count || 0;
+  const ini = m => ((m.first_name || '')[0] || '').toUpperCase() + '.' + ((m.last_name || '')[0] || '').toUpperCase() + '.';   // initials only, e.g. R.H.
+  // PR board (Rich, Dec 9): only the A1 main lift(s) of this session, top man and top woman, heaviest ever
+  const rp = pages.find(p => /^RESISTANCE/i.test(p.nm)), a1 = [...new Set(((rp && rp.items) || []).filter(r => /^A1\)?$/i.test(String(r.tempo || '').trim())).flatMap(r => String(r.exercise || '').split(/\s+\/\s+/)).map(n => n.trim()).filter(Boolean))];
+  const nm = m => `${(m.first_name || '')} ${((m.last_name || '')[0] || '')}.`;
+  const out = [];
+  for (const name of a1) {
+    const { data: ex } = await sb.from('exercises').select('id').eq('name', name);
+    const ids = (ex || []).map(e => e.id); if (!ids.length) continue;
+    const { data: pr } = await sb.from('personal_records').select('value,members(first_name,last_name,sex)').in('exercise_id', ids).eq('pr_type', 'heaviest').order('value', { ascending: false }).limit(300);
+    const top = sx => (pr || []).find(p => p.members && p.members.sex === sx && +p.value > 0);
+    const M = top('M'), F = top('F');
+    out.push(`<div class="prx"><b>${name}</b><div><i>\u2642\uFE0E</i>${M ? `${nm(M.members)} <em>${fmtW(M.value)}</em>` : '-'}</div><div><i>\u2640\uFE0E</i>${F ? `${nm(F.members)} <em>${fmtW(F.value)}</em>` : '-'}</div></div>`);
+  }
+  document.getElementById('feed').innerHTML = out.join('') || 'No A1 lift today.';
+}
+(async()=>{
+  const sid = await loadSession();
+  new QRCode(document.getElementById('qr'), {text:`${APP_URL}?log=${sid||''}`, width:220, height:220});
+  loadStats();
+  sb.channel('floor').on('postgres_changes',{event:'INSERT',schema:'public',table:'set_logs'},loadStats)
+    .on('postgres_changes',{event:'*',schema:'public',table:'personal_records'},loadStats).subscribe();
+  setInterval(()=>{ loadSession(); loadStats(); }, 5*60*1000);
+})();
+// follow the Coach Board: when the coach switches sections, jump to the same section (and class / week if different)
+const secKey = s => String(s || '').includes('☠') ? '☠' : String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
+sb.channel('empwr-tv').on('broadcast', { event: 'sec' }, async ({ payload: p }) => { if (!p || !p.nm) return; let re = false;
+  if (is1on1(p.slot)) { const m = JSON.stringify(p.mids || []); if (m !== localStorage.getItem('empwr1on1Mids')) { localStorage.setItem('empwr1on1Mids', m); re = true; } }
+  if (p.slot && p.slot !== curSlot) { pickSlot(p.slot); re = true; }
+  if (!is1on1(p.slot)) {
+  if ((p.block || null) !== (pickedBlock() || null)) { if (p.block) pickBlock(p.block); else localStorage.removeItem('empwrBlock'); re = true; }
+  if (p.week && p.week !== curWeek) { pickWeek(p.week); re = true; }
+  if ((p.day || null) !== (pickedDay() || null)) { if (p.day) pickDay(p.day); else localStorage.removeItem('empwrDay'); re = true; } }
+  if (re) await loadSession();
+  const j = pages.findIndex(pg => !pg.last && secKey(pg.nm) === secKey(p.nm)); if (j > -1 && j !== pageIdx) { pageIdx = j; draw(); } }).subscribe();
+</script><script>
+// Shrink the warm-up page just enough to fit, so text stays as big as possible
+function fitWU(){ const L = document.getElementById('lifts'); if (!L) return;
+  const W = L.querySelector('.wucols'); if (!W) { L.style.removeProperty('--k'); return; }
+  const over = () => L.scrollHeight > L.clientHeight + 2 || W.scrollHeight > W.clientHeight + 2;
+  let k = 1; L.style.setProperty('--k', k);
+  while (over() && k > 0.45) { k -= 0.03; L.style.setProperty('--k', k.toFixed(2)); } }
+new MutationObserver(() => requestAnimationFrame(fitWU)).observe(document.getElementById('lifts'), {childList:true});
+addEventListener('resize', fitWU);
+</script>
+<script>
+// v7 warm-up legibility: shared rep note moves to the section bar, a lone section splits in 2 columns, bolder text, grows to fill the screen
+(function(){ const st = document.createElement('style');
+  st.textContent = '.fr1{display:grid;grid-template-columns:repeat(5,1fr);gap:1vw;margin-top:2vh;height:50vh}.fr1 iframe{width:100%;height:100%;border-radius:1vh;background:#000;pointer-events:none}.wn{-webkit-text-stroke:.035em currentColor;letter-spacing:.02em}.wuh .same{margin-left:1vw;color:#fff;opacity:.75;font-size:.8em}.wusec.allsame .wr{display:none}'
+    + '.wucols.one{grid-template-columns:1fr}.wusec.split{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;align-content:start;column-gap:1.2vw}.wusec.split .wuh{grid-column:1/-1;grid-row:1}';
+  document.head.appendChild(st); })();
+function fitWU(){ const L = document.getElementById('lifts'); if (!L) return;
+  const W = L.querySelector('.wucols'); if (!W) { L.style.removeProperty('--k'); return; }
+  const secs = [...W.querySelectorAll('.wusec')];
+  secs.forEach(sec => { if (sec.dataset.done) return; sec.dataset.done = 1;
+    const r = [...sec.querySelectorAll('.wr')].map(x => x.textContent.trim()); const h = sec.querySelector('.wuh');
+    if (r.length > 1 && r[0] && r.every(x => x === r[0]) && h) { sec.classList.add('allsame'); h.insertAdjacentHTML('beforeend', '<span class="same">' + r[0] + ' Each</span>'); } });
+  if (secs.length === 1 && !W.classList.contains('one')) { const n = secs[0].querySelectorAll('.wu').length; W.classList.add('one');
+    if (n >= 4) { secs[0].classList.add('split'); secs[0].style.gridTemplateRows = 'auto repeat(' + Math.ceil(n / 2) + ', auto)'; } }
+  const over = () => L.scrollHeight > L.clientHeight + 2 || W.scrollHeight > W.clientHeight + 2;
+  let k = 2.4; L.style.setProperty('--k', k);
+  while (over() && k > 0.45) { k -= 0.03; L.style.setProperty('--k', k.toFixed(2)); } }
+</script>
+<script>
+// REACTIVE INTRO: drills are coach-led (not shown); members go jump on the Hawkin force plates
+function introHtml(list){ const fp = list.find(r => /force\s*plate/i.test(r.exercise));
+  const cue = '3 Counter-Movement Jumps, Hands On Hips';
+  return '<div class="hkw"><div class="hkt"><img class="hkl" src="https://www.hawkindynamics.com/hs-fs/hubfs/Brand%20Guidelines%202026/Logos/logo_horz-white.png" alt="Hawkin Dynamics"><div class="hkh">Go Jump On The Hawkin Force Plates</div><div class="hkc">' + cue + '</div></div>'
+    + '<img class="hkp" src="force-plate.jpg" alt="Jumping on the Hawkin force plates at EMPWR" onerror="this.style.display=\'none\'">'
+    + '<img class="hkp" src="force-plate-2.jpg" alt="Jumping on the Hawkin force plates at EMPWR" onerror="this.style.display=\'none\'"></div>'; }
+(function(){ const st = document.createElement('style');
+  st.textContent = '.hkw{display:flex;gap:2vw;align-items:stretch;height:100%;min-height:0}.hkt{flex:1;background:var(--onyx,#12161F);color:#fff;border-radius:1.4vh;padding:4vh 3vw;display:flex;flex-direction:column;justify-content:center;gap:2.4vh}.hkl{height:9vh;width:auto;align-self:flex-start}.hkh{font-family:"Bebas Neue";font-size:9vh;line-height:.95;letter-spacing:.02em}.hkc{font-family:"Bebas Neue";font-size:5vh;color:#EB5345;letter-spacing:.03em}.hkp{flex:0 0 auto;height:100%;width:auto;max-width:28%;aspect-ratio:9/16;object-fit:cover;object-position:center top;border-radius:1.4vh}';
+  document.head.appendChild(st); })();
+// LAST TIME page: who checked in on the iPad today + their top set last time on each main lift
+let __lt = null;
+const lastLn = r => { const L = __lt && __lt.byName && String(r.exercise || '').split(/\s+\/\s+/).flatMap(x => __lt.byName[x.trim()] || []); return L && L.length ? `<div class="lastln"><b>Last Time</b>${L.map(x => `<span>${x.n} <i>${x.v}</i></span>`).join('')}</div>` : ''; };
+function lastHtml(){
+  if (!__lt) return '<div class="empty">Loading...</div>';
+  if (!__lt.rows.length) return '<div class="empty">Check in on the iPad and your numbers from last time show up here.</div>';
+  return `<div class="ltwrap"><table class="lt"><tr><th></th>${__lt.lifts.map(l => `<th><b>${l.tempo || ''}</b> ${titleCase(l.exercise)}</th>`).join('')}</tr>` +
+    __lt.rows.map(r => `<tr><td class="ltn">${r.name}</td>${r.vals.map(v => `<td>${v}</td>`).join('')}</tr>`).join('') + '</table></div>';
+}
+async function loadLast(){ try {
+  // history under every lift block: Resistance, Reinforce and the ☠️ extra credit (Rich, Dec 9)
+  // every lift page, Reactive and Run too (Rich, Dec 10). Not the warm-up, the force plate intro or cardio.
+  const LP = p => !p.last && !/^(RELEASE|RESILIENCY)/i.test(p.nm) && !(p.nm === 'REACTIVE' && /intro/i.test(p.q));
+  const lp = pages.filter(LP); if (!lp.length) return; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const seen = new Set(), lifts = lp.flatMap(p => p.items).filter(r => r.sets).flatMap(r => String(r.exercise || '').split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean).map(x => ({ ...r, exercise: x, combo: String(r.exercise || '').trim() }))).filter(r => !seen.has(r.exercise) && seen.add(r.exercise));   // 'A / B' choices: history for each option
+  // split choices ('CHINUP / LAT PULLDOWN SAME REPS...'): match the logged exercise by name prefix, and count logs saved under the combo too (Rich, Dec 14)
+  const pre = n => { const w = n.split(/\s+/); return w.map((_, i) => w.slice(0, i + 1).join(' ')).filter(x => x.split(' ').length >= 2 || w.length === 1); };
+  const { data: ex } = await sb.from('exercises').select('id,name').in('name', [...new Set(lifts.flatMap(l => [l.exercise, l.combo, ...pre(l.exercise)]).filter(Boolean))]);
+  const exN = Object.fromEntries((ex || []).map(e => [e.name, e.id]));
+  const idBy = {}; lifts.forEach(l => { const hit = [l.exercise, ...pre(l.exercise).reverse()].find(n => exN[n]); if (hit) idBy[l.exercise] = exN[hit]; });
+  const comboId = l => l.combo && l.combo !== l.exercise ? exN[l.combo] : null;
+  const PULLD = /PULL\s*-?\s*DOWN|PULLDOWN/i;
+  const d = new Date(), days = [d.toLocaleDateString('en-CA'), d.toISOString().slice(0, 10)];
+  const { data: ck } = await sb.from('readiness_checkins').select('member_id').in('checkin_date', days);
+  let { data: ro } = await sb.from('class_roster').select('member_id').eq('day', d.toLocaleDateString('en-CA')).eq('slot', curSlot || '');   // the class list from the Coach Board
+  // names saved under a session time that doesn't exist today (Coach Log left open from yesterday) still count (Rich, Dec 10)
+  // ...but only if they were added during this session's hour, so they don't follow onto the next session (Rich, Dec 10)
+  { const { data: all } = await sb.from('class_roster').select('member_id,slot,added_at').eq('day', d.toLocaleDateString('en-CA'));
+    const [h, m] = String(curSlot || '0:0').split(':').map(Number), st = new Date(d); st.setHours(h || 0, m || 0, 0, 0);
+    const inHour = r => { const t = new Date(r.added_at); return t >= st - 30 * 60000 && t < st.getTime() + 60 * 60000; };
+    ro = [...(ro || []), ...(all || []).filter(r => SLOTS.length && !SLOTS.includes(r.slot) && r.added_at && inHour(r))]; }
+  // anyone who already logged this session counts too, even if they're not on the class list (Rich, Dec 14)
+  let lg = [], other = new Set(); try { const [h, m] = String(curSlot || '0:0').split(':').map(Number), st = new Date(d); st.setHours(h || 0, m || 0, 0, 0);
+    // matched by the session they were logged under (7AM people logged late still belong to 7AM, not 8AM) (Rich, Dec 14)
+    const { data } = await sb.from('workout_logs').select('member_id,session_id,created_at').in('log_date', days); const L0 = data || [];
+    const sids = [...new Set(L0.map(x => x.session_id).filter(Boolean))], { data: ps } = sids.length ? await sb.from('program_sessions').select('id,slot').in('id', sids) : { data: [] }, slotOf = Object.fromEntries((ps || []).map(x => [x.id, x.slot]));
+    lg = L0.filter(x => x.session_id && slotOf[x.session_id] ? String(slotOf[x.session_id]).slice(0, 5) === String(curSlot || '').slice(0, 5) : (new Date(x.created_at) >= st - 15 * 60000 && new Date(x.created_at) < st.getTime() + 60 * 60000));
+    L0.forEach(x => { if (x.session_id && slotOf[x.session_id] && String(slotOf[x.session_id]).slice(0, 5) !== String(curSlot || '').slice(0, 5)) other.add(x.member_id); }); } catch (e) {}
+  let ids = [...new Set([...(ro || []), ...lg].map(c => c.member_id))];   // only the session list from the Coach Board + logs under this session. Readiness check-ins no longer add people: they pulled in the whole day (Rich, Dec 16)
+  // only people logged into THIS session show (roster, check-in or a log under this slot). No regulars fallback (Rich, Dec 16 11:43)
+  if (is1on1(curSlot)) { try { ids = JSON.parse(localStorage.getItem('empwr1on1Mids') || '[]'); } catch (e) { ids = []; } }   // 1-on-1: just the client's numbers
+  let rows = [];
+  if (ids.length) {
+    const { data: ms } = await sb.from('members').select('id,first_name,last_name').in('id', ids);
+    // the same lift under another name ("BARBELL BENCH PRESS / DB BENCH PRESS (FLAT)", "45 DEG HYPER or DB DEADLIFT"): its history counts too (Rich, Dec 16)
+    const U = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim(), BWX = /HYPER|PUSH\s*-?\s*UP|PLANK|HANG|TRX|CRAWL/i;
+    if (!window.__allEx) { const { data: ax } = await sb.from('exercises').select('id,name').limit(6000); window.__allEx = (ax || []).map(e => ({ id: e.id, parts: U(e.name).split(/\s+\/\s+|\s+OR\s+/).map(U) })).filter(e => e.parts.length > 1); }
+    const relOf = {}; lifts.forEach(l => { const n = U(l.exercise); relOf[l.exercise] = window.__allEx.filter(e => e.id !== idBy[l.exercise] && e.id !== comboId(l) && e.parts.some(q => q === n || (q.split(' ').length >= 2 && n.startsWith(q + ' ')) || (n.split(' ').length >= 2 && q.startsWith(n + ' '))))
+      .map(e => ({ id: e.id, parts: e.parts, me: e.parts.findIndex(q => q === n || n.startsWith(q + ' ') || q.startsWith(n + ' ')) })); });
+    const exIds = [...new Set(lifts.flatMap(l => [idBy[l.exercise], comboId(l), ...relOf[l.exercise].map(x => x.id)]).filter(Boolean))];
+    let h = [];
+    if (exIds.length) { const r = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,workout_log_id,created_at').in('member_id', ids).in('exercise_id', exIds).order('created_at', { ascending: false }).limit(3000); h = r.data || []; }
+    const best = {}, wl = {}, nmBy = Object.fromEntries(Object.entries(idBy).map(([n, i]) => [i, n]));
+    // pick for a split option: its own log, or a combo log that fits it (pulldown = stack weight 60+, chin-up = BW or added load), newest wins
+    const bestFor = (mid, l) => { const a = best[mid + '|' + idBy[l.exercise]], ci = comboId(l), c = ci && best[mid + '|' + ci];
+      const fit = c && (PULLD.test(l.exercise) ? +c.weight >= 60 : /CHIN|PULL\s*-?\s*UP/i.test(l.exercise) ? +c.weight < 60 : false);
+      // other-name logs: the option they picked if it was saved, else bodyweight goes to the bodyweight option (hyper) and loaded goes to the loaded one
+      const rel = relOf[l.exercise].map(x => { const r = best[mid + '|' + x.id]; if (!r) return null; const ch = (chOf[r.workout_log_id] || {})[x.id];
+        if (ch) return x.parts.findIndex(q => q === U(ch) || q.startsWith(U(ch)) || U(ch).startsWith(q)) === x.me ? r : null;
+        const bwi = x.parts.findIndex(q => BWX.test(q)); if (bwi < 0) return x.me === 0 ? r : null; return ((+r.weight || 0) === 0) === (bwi === x.me) ? r : null; }).filter(Boolean);
+      return [a, fit ? c : null, ...rel].filter(Boolean).sort((x, y) => new Date(y.created_at) - new Date(x.created_at))[0]; };
+    h.forEach(r => { if (new Date(r.created_at) >= t0) return; const k = r.member_id + '|' + r.exercise_id;
+      if (!(k in wl)) wl[k] = r.workout_log_id; if (wl[k] !== r.workout_log_id) return;
+      const mt = (MEAS(nmBy[r.exercise_id]) || {}).k === 'time'; if (!best[k] || (mt ? +r.weight < +best[k].weight : +r.weight > +best[k].weight)) best[k] = r; });
+    try { await loadTools(sb, Object.values(best).map(b => b.workout_log_id)); } catch (e) {}
+    const chOf = {}; try { const wid = [...new Set(Object.values(best).map(b => b.workout_log_id))]; if (wid.length) { const { data: wn } = await sb.from('workout_logs').select('id,notes').in('id', wid);
+      (wn || []).forEach(w => { let n; try { n = JSON.parse(w.notes || '{}'); } catch (e) { return; } ((n && n.choices) || []).forEach(c => { (chOf[w.id] ||= {})[c.exercise_id] = c.chose; }); }); } } catch (e) {}
+    // last time they modified this lift (e.g. NH did a 1 arm cable press on the Ancore X instead of bench): their top set + what they did, small, like the tool tag (Rich, Dec 16)
+    const MODS = {}; try { const since = new Date(Date.now() - 120 * 864e5).toLocaleDateString('en-CA');
+      const { data: wm } = await sb.from('workout_logs').select('id,member_id,log_date,created_at,notes').in('member_id', ids).gte('log_date', since).lt('log_date', d.toLocaleDateString('en-CA')).order('log_date', { ascending: false }).limit(2000);
+      const need = []; (wm || []).forEach(w => { let n; try { n = JSON.parse(w.notes || '{}'); } catch (e) { return; } ((n && n.mods) || []).forEach(x => { if (!x.swapped_to_id && !x.tool) return; need.push({ ...x, wl: w.id, mid: w.member_id, at: w.created_at }); }); });
+      const sl = need.length ? (await sb.from('set_logs').select('workout_log_id,exercise_id,weight,reps').in('workout_log_id', [...new Set(need.map(x => x.wl))])).data || [] : [];
+      need.forEach(x => { const s2 = sl.filter(r => r.workout_log_id === x.wl && r.exercise_id === (x.swapped_to_id || x.exercise_id)); if (!s2.length) return; const top = s2.reduce((a, r) => +r.weight > +a.weight ? r : a, s2[0]);
+        (MODS[x.mid] ||= []).push({ ...x, top }); }); } catch (e) {}
+    const tc2 = t => String(t || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Db|Kb|Mb|Ssb|Rdl|Trx)\b/g, m => m.toUpperCase());
+    const modFor = (mid, l) => { const ok = new Set([idBy[l.exercise], comboId(l), ...relOf[l.exercise].map(x => x.id)].filter(Boolean)), n = U(l.exercise);
+      return (MODS[mid] || []).find(x => ok.has(x.exercise_id) || U(x.exercise).split(/\s+\/\s+|\s+OR\s+/).includes(n)) || null; };
+    // week 4 "MAX @ Wk 2 Wt": each person's own numbers next to their initials, week 3 top weight x reps for sets 1-3, then week 2 weight x the max range (Rich, Dec 21)
+    const WK = { 2: {}, 3: {} }; { const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7) - 7 * (((typeof baseWeek !== 'undefined' && baseWeek) || 1) - 1));
+      h.forEach(r => { const wi = Math.floor((new Date(r.created_at) - d0) / 6048e5) + 1; if (wi === 2 || wi === 3) { const k = r.member_id + '|' + r.exercise_id; WK[wi][k] = Math.max(WK[wi][k] || 0, +r.weight || 0); } }); }
+    const w4Txt = (mid, l) => { const reps = String(l.reps || '').split('|').pop(); if (!/MAX/i.test(reps) || !/wk\s*2/i.test(reps)) return null; const id = idBy[l.exercise], w2 = WK[2][mid + '|' + id], w3 = WK[3][mid + '|' + id] || w2;
+      if (!w2 && !w3) return null; const g = reps.match(/MAX\s*(\d+)\s*-\s*(\d+)/i), lo = g ? +g[1] : Math.round((l.max_base || 6) * 1.5), hi = g ? +g[2] : lo + 2;
+      return `${w3} × ${l.max_base || 6} <small class="tl">then</small> ${w3} × ${lo}-${hi}`; };
+    rows = (ms || []).sort((a, b) => a.first_name.localeCompare(b.first_name)).map(m => ({ id: m.id, name: `${m.first_name} ${(m.last_name || '').slice(0, 1)}.`,
+      vals: lifts.map(l => { const b = bestFor(m.id, l), md = modFor(m.id, l), w4 = w4Txt(m.id, l); if (w4) return w4;
+        if (md && (!b || new Date(md.at) > new Date(b.created_at))) return `${+md.top.weight || 'BW'} × ${md.top.reps}${ISO_RX.test(md.swapped_to || l.exercise) ? 's' : ''} <small class="tl">${[md.swapped_to ? tc2(md.swapped_to) : '', md.tool].filter(Boolean).join(' · ')}</small>`;
+        return b ? (MEAS(l.exercise) ? measTxt(MEAS(l.exercise), b.weight) : `${isInertia(b.weight) ? wCombo(b.weight) : (+b.weight || 'BW')} × ${b.reps}${ISO_RX.test(l.exercise) ? 's' : ''}`) + (toolOf(b.workout_log_id, b.exercise_id) ? ` <small class="tl">${toolOf(b.workout_log_id, b.exercise_id)}</small>` : '') : '<span class="ltnew">New</span>'; }) }));
+  }
+  // under each lift on the TV: first name + last number, for everyone in this class (Rich, Dec 7)
+  // initials only, so there's room for the top set (Rich, Dec 7); two people with the same initials get one more letter
+  const ini = r => { const p = r.name.trim().split(/\s+/); return ((p[0] || '')[0] || '') + ((p[p.length - 1] || '')[0] || ''); }, cnt = {}; rows.forEach(r => { const k = ini(r).toUpperCase(); cnt[k] = (cnt[k] || 0) + 1; });
+  const tag = r => { const k = ini(r).toUpperCase(); if (cnt[k] < 2) return k; const p = r.name.trim().split(/\s+/); return (p[0].slice(0, 2) + (p[p.length - 1] || '')[0]).toUpperCase(); };
+  const byName = {}; lifts.forEach((l, i) => { byName[l.exercise] = rows.map(r => ({ n: tag(r), v: r.vals[i] })).filter(x => !/ltnew/.test(x.v)); });
+  const chg = JSON.stringify(byName) !== JSON.stringify((__lt || {}).byName || {});
+  // RESILIENCY (cardio) columns: last distance / cals / time, from their last logged workout
+  const cp = pages.find(p => /^RESILIENCY/i.test(p.nm)), cardio = cp ? cp.items.filter(r => (r.exercise || '').trim()) : [];
+  if (cardio.length) { const cv = {};
+    if (ids.length) { const { data: wls } = await sb.from('workout_logs').select('member_id,notes,created_at').in('member_id', ids).order('created_at', { ascending: false }).limit(1000);
+      (wls || []).forEach(w => { if (new Date(w.created_at) >= t0) return; let x; try { x = JSON.parse(w.notes || '{}'); } catch (e) { return; }
+        ((x && x.cardio) || []).forEach(c => { const k = w.member_id + '|' + (c.exercise || '').trim().toUpperCase(); if (k in cv) return;
+          cv[k] = c.distance ? `${+c.distance} ${c.unit || ''}`.trim() : c.cals ? `${+c.cals} cal` : c.time ? c.time : c.watts ? `${+c.watts} W` : ''; }); }); }
+    lifts.push(...cardio);
+    rows.forEach((r, i) => cardio.forEach(c => { const v = cv[r.id + '|' + (c.exercise || '').trim().toUpperCase()]; r.vals.push(v || '<span class="ltnew">New</span>'); })); }
+  __lt = { lifts, rows, byName };
+  if (chg && pages[pageIdx] && LP(pages[pageIdx])) draw();
+} catch (e) { console.log('loadLast', e); } }
+function fitLT(){ const L = document.getElementById('lifts'), T = L && L.querySelector('.lt'); if (!T) return; const W = T.parentElement; let k = 1.6; L.style.setProperty('--lk', k);
+  while ((W.scrollHeight > W.clientHeight + 2 || T.scrollWidth > W.clientWidth + 2) && k > 0.4) { k -= 0.04; L.style.setProperty('--lk', k.toFixed(2)); } }
+new MutationObserver(() => requestAnimationFrame(fitLT)).observe(document.getElementById('lifts'), { childList: true });
+setTimeout(loadLast, 2500); setInterval(loadLast, 60000);
+(function(){ const st = document.createElement('style');
+  st.textContent = '.ltwrap{overflow:hidden}.lt{width:100%;border-collapse:separate;border-spacing:0 calc(.7vh*var(--lk,1))}.lt th{font-family:"Bebas Neue";font-size:calc(2.4vh*var(--lk,1));letter-spacing:.04em;text-align:left;opacity:.75;padding:0 1vw;font-weight:400}.lt th b{color:var(--red);font-weight:400}.lt td{background:var(--card);font-family:"Bebas Neue";font-size:calc(3.6vh*var(--lk,1));letter-spacing:.03em;padding:calc(.8vh*var(--lk,1)) 1vw;white-space:nowrap}.lt td.ltn{border-left:.6vh solid var(--red);border-radius:1vh 0 0 1vh}.lt td:last-child{border-radius:0 1vh 1vh 0}.ltnew{opacity:.45}';
+  document.head.appendChild(st); })();
+</script>
+<script>
+// Coach Board remote: a coach's laptop can flip these pages (warm-up, jumps, every page) from the Coach Board tab
+(function(){ const ch = sb.channel('empwr-tv-remote');
+  const names = () => { const n = {}, tot = {}; pages.forEach(p => { const b = p.nm === 'RELEASE' ? 'WARM-UP' : p.nm; tot[b] = (tot[b] || 0) + 1; });
+    return pages.map(p => { const b = p.nm === 'RELEASE' ? 'WARM-UP' : p.nm; n[b] = (n[b] || 0) + 1; return tot[b] > 1 ? `${b} ${n[b]}` : b; }); };
+  let t = null; const send = () => { clearTimeout(t); t = setTimeout(() => { try { ch.send({ type: 'broadcast', event: 'state', payload: { pages: names(), idx: pageIdx } }); } catch (e) {} }, 150); };
+  const d0 = draw; draw = function(){ const r = d0.apply(this, arguments); send(); return r; };
+  ch.on('broadcast', { event: 'nav' }, ({ payload: p }) => { if (!p || !pages.length) return;
+      if (p.j != null) { pageIdx = Math.max(0, Math.min(pages.length - 1, +p.j)); draw(); } else if (p.d) go(+p.d); })
+    .on('broadcast', { event: 'ping' }, send).subscribe(s => { if (s === 'SUBSCRIBED') send(); });
+})();
+</script>
+<script>
+// Warm-up pages: every drill on one line (the page shrinks the text to fit), and no PR box beside them
+(function(){ const st = document.createElement('style');
+  st.textContent = '#lifts .wucols .wn,#lifts .wucols .wr{white-space:nowrap}#lifts .wucols .wu{overflow:hidden}#lifts .wusec.split .wu{flex-direction:column;align-items:flex-start;justify-content:center;gap:.3vh}#lifts .wusec.split .wn{white-space:normal}#lifts .wusec.split .wr{font-size:calc(3.3vh*var(--k,1));max-width:none;text-align:left;padding-left:2.2em}#lifts .wusec.split .wn{line-height:1.05}body.wupage aside .box:nth-child(3){display:none}';
+  document.head.appendChild(st);
+  const f0 = fitWU;
+  fitWU = function(){ f0(); const L = document.getElementById('lifts'), W = L && L.querySelector('.wucols'); document.body.classList.toggle('wupage', !!W); if (!W) return;
+    const wide = () => [...W.querySelectorAll('.wu,.wu .wn,.wu .wr')].some(x => x.scrollWidth > x.clientWidth + 1);
+    const over = () => L.scrollHeight > L.clientHeight + 2 || W.scrollHeight > W.clientHeight + 2 || wide();
+    const fit = () => { let k = 2.4; L.style.setProperty('--k', k); while (over() && k > 0.35) { k -= 0.03; L.style.setProperty('--k', k.toFixed(2)); } return k; };
+    // a single section: try it in 2 columns and in 1 full-width column, keep whichever gives bigger text
+    return fit(); };   // 2 columns (Rich: easier to read than one long stack)
+  addEventListener('resize', () => fitWU()); })();
+</script>
+<script>
+// QR placement (Rich): none on the warm-up pages, under the drills on the jumps pages, back on the side from the lift on
+(function(){ const st = document.createElement('style');
+  st.textContent = '#lifts .qrrow .box:first-child{display:none!important}' +   /* QR only at the bottom of the side panel (Rich, Dec 9) */
+    'body.wupage main,body.jpage main{grid-template-columns:1fr}body.wupage aside,body.jpage aside{display:none}body.ipage aside .box:first-child{display:none}'+
+    '#lifts .qrrow{display:flex;gap:2vw;align-items:stretch;justify-content:center;margin-top:auto;padding-top:1vh}'+
+    '#lifts .qrrow .box{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:18vw}'+
+    '#lifts .qrrow .box h3{font-size:4.2vh}#lifts .qrrow .box div[style]{font-size:2.4vh!important}'+
+    '#lifts .qrrow #qr img,#lifts .qrrow #qr canvas{width:20vh!important;height:20vh!important}#lifts .qrrow .big{font-size:11vh}' +
+    /* Reactive jump page: the drills fill the screen top to bottom so the clips are big; QR strip kept short (Rich, Dec 21) */
+    'body.fewpage #lifts > .lift, body.fewpage #lifts > .choose{flex:1 1 0;min-height:0}body.fewpage #lifts > div:not(.lift):not(.choose):has(.lift){flex:1 1 0;min-height:0;display:flex;flex-direction:column}body.fewpage #lifts > div:not(.lift):not(.choose):has(.lift) .lift{flex:1 1 0;min-height:0}' +
+    'body.jpage #lifts > .lift, body.jpage #lifts > .choose{flex:1 1 0;min-height:0}body.jpage #lifts > .lift .ex{font-size:7vh}' +
+    'body.jpage #lifts .qrrow{padding-top:.5vh}body.jpage #lifts .qrrow .box{flex-direction:row;gap:1.5vw;padding:.8vh 1.5vw}body.jpage #lifts .qrrow .box h3{font-size:3vh}' +
+    'body.jpage #lifts .qrrow #qr img,body.jpage #lifts .qrrow #qr canvas{width:11vh!important;height:11vh!important}body.jpage #lifts .qrrow .big{font-size:6vh}';
+  document.head.appendChild(st);
+  const aside = document.querySelector('aside'), boxes = [...aside.querySelectorAll('.box')].slice(0, 2);
+  const d0 = draw;
+  draw = function(){
+    boxes.forEach((b, i) => { if (b.parentNode !== aside) aside.insertBefore(b, aside.children[i] || null); });
+    d0();
+    const pg = pages[pageIdx], intro = !!(pg && pg.nm === 'REACTIVE' && /intro/i.test(pg.q)), jp = !!(pg && !pg.last && pg.nm === 'REACTIVE' && !intro);
+    document.body.classList.toggle('jpage', jp); document.body.classList.toggle('ipage', intro);
+    // pages with only 1 or 2 exercises: the exercises fill the screen so the clips are as big as possible (Rich, Dec 22)
+    { const L = document.getElementById('lifts'), n = L ? L.querySelectorAll('.lift').length : 0; const few = !jp && !intro && !(pg && pg.last) && n > 0 && n <= 2 && L && !L.querySelector('.apre, .hkw, .res, .ltwrap');
+      document.body.classList.toggle('fewpage', !!few); if (few) { [...L.children].forEach(c => c.style.zoom = ''); setTimeout(() => dispatchEvent(new Event('resize')), 60); } }
+    // Resiliency: the banner QR opens the phone logger for this session only (phone-resiliency.html); hide the lift QR so there's one code to scan
+    const rp = !!(pg && /RESIL/i.test(pg.nm)); document.body.classList.toggle('ipage', intro || rp);
+    const rq = rp && document.querySelector('#lifts .rqr'); const sidR = sessionId || (pages.flatMap(p => p.items || []).find(r => r.session_id) || {}).session_id;   // QR was blank: sessionId never set (fixed Dec 16)
+    if (rq && !rq.children.length && sidR) try { new QRCode(rq, { text: APP_URL.replace(/ipad-log-lifts\.html$/, 'phone-resiliency.html') + '?s=' + sidR, width: 220, height: 220 }); } catch (e) {}   // force plate intro: side boxes as before, minus the QR
+    if (!jp) return;
+    const L = document.getElementById('lifts'), nav = document.getElementById('navrow');
+    const row = document.createElement('div'); row.className = 'qrrow'; boxes.forEach(b => row.appendChild(b));
+    L.insertBefore(row, nav); requestAnimationFrame(fitLifts); [...L.children].forEach(c => c.style.zoom = ''); dispatchEvent(new Event('resize')); };
+  if (pages.length) draw(); })();
+</script>
+<script>
+// clips load after the names are sized: refit once a clip knows its size so names stay as big as they fit (Rich, Dec 16)
+document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.target.closest('#lifts')) return; clearTimeout(window.__rf); window.__rf = setTimeout(() => { try { fitNames(); fitLifts(); trimNames(); } catch (x) {} }, 150); }, true);
+</script>
+<script>
+// ===== PR CELEBRATION (Rich, Dec 19): someone beats their best ever on a lift (not their first time doing it) and the TV pops
+// confetti, their name, the lift and one of Rich's lines. Heaviest ever, or most reps ever at that weight or heavier (week 4 max-rep sets too).
+(function(){
+  const LINES = ["Let's Gooo!", "Ooh Yeah!", "That's What I'm Talking About!", "Look At You!", "Big Moves Today!", "You Earned That One!", "Strong Work!",
+    "Who Is This?!", "Yes Yes Yes!", "That's A PR!", "Way To Go!", "Now We're Rolling!", "Different Level!", "Heck Yeah!", "That Moved!", "Proud Of You!", "Get In There!",
+    "That's How It's Done!", "Love To See It!", "Stronger Than Last Time!", "All Ways Forward!", "Somebody's Been Training!", "Huge!", "That's The One!", "Built Different!",
+    "Keep Stacking Those!", "Unreal!", "Making It Look Easy!", "Yessir!",
+    "No Big Deal.", "Booyah!", "Freakin' Rights!", "Ayyy!", "You're Kind Of A Big Deal!", "All Day!", "Baby!", "Look What You've Become!", "Big Freakin' W!", "Yeah Buddy! Light Weight!", "Ain't No Thing But A Chicken Wing!", "Winner Winner Chicken Dinner!", "Let Him Cook!", "Muy Fuego!", "Main Character Energy!", "Hey Now!", "That's Grown Folks' Weight!", "Save Some Plates For The Rest Of Us!", "Ten Points For Gryffindor!", "Alrighty Then!", "Yeah, Baby!", "Give Your Head A Shake, That Was Huge!", "Beauty, Eh!", "Big Day For You, Bud!", "Absolute Unit Behaviour!", "Gonna Need A Bigger Bar!", "Holy, That Was Beautiful!", "Ferda!"];   // Rich's own (Dec 19)
+  const ADULT = ["King Kong Ain't Got $#!% On You!"];   // athletic adults (SGPT) only, never the athletes (Rich, Dec 19)
+  let bag = []; const line = adult => { if (adult && Math.random() < 1 / 12) return ADULT[Math.floor(Math.random() * ADULT.length)]; if (!bag.length) bag = LINES.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return bag.pop(); };
+  const st = document.createElement('style'); st.textContent = `#prx{position:fixed;inset:0;z-index:9999;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(18,22,31,.55)}
+#prx.on{display:flex}#prx canvas{position:absolute;inset:0;width:100%;height:100%}
+#prx .pc{position:relative;text-align:center;background:#12161F;border:.6vh solid #EB5345;border-radius:3vh;padding:4vh 6vw;color:#fff;transform:scale(.6);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}
+#prx.on .pc{transform:scale(1);opacity:1}#prx .pl{font-family:'Mr Dafoe';color:#EB5345;font-size:11vh;line-height:1}
+#prx .pn{font-family:'Bebas Neue';font-size:16vh;line-height:.95;letter-spacing:.03em;margin-top:1vh}#prx .pt{font:800 3.4vh Montserrat,sans-serif;letter-spacing:.12em;color:#EB5345;margin-top:1vh}
+#prx .pw{font-family:'Bebas Neue';font-size:7vh;margin-top:.5vh}#prx .pw small{font:600 3vh Montserrat,sans-serif;opacity:.75;display:block;letter-spacing:.04em}
+#prx .pc.grp{width:92vw;max-height:90vh;padding:3vh 2.5vw;box-sizing:border-box;display:flex;flex-direction:column}
+#prx .grp .pl{font-size:calc(9vh*var(--s,1))}#prx .pg{display:grid;gap:1.6vh 1.4vw;margin-top:2vh;grid-template-columns:repeat(var(--c,2),1fr);flex:1;min-height:0}
+#prx .pt2{background:rgba(255,255,255,.06);border:.3vh solid rgba(235,83,69,.6);border-radius:1.6vh;padding:1.4vh 1vw;text-align:left;overflow:hidden;min-width:0}
+#prx .pt2 .nm{font-family:'Bebas Neue';font-size:calc(8vh*var(--s,1));line-height:1;letter-spacing:.03em}
+#prx .pt2 .ln{margin-top:.8vh;font:600 calc(2.6vh*var(--s,1)) Montserrat,sans-serif;line-height:1.25}#prx .pt2 .ln b{font-family:'Bebas Neue';font-weight:400;font-size:1.5em;letter-spacing:.02em}
+#prx .pt2 .ln i{font-style:normal;font-weight:800;color:#EB5345;letter-spacing:.06em;display:block;font-size:.85em}`;
+  document.head.appendChild(st);
+  const box = document.createElement('div'); box.id = 'prx'; box.innerHTML = '<canvas></canvas><div class="pc"><div class="pl"></div><div class="pn"></div><div class="pt"></div><div class="pw"></div></div>'; document.body.appendChild(box);
+  const cv = box.querySelector('canvas'), cx = cv.getContext('2d'); let parts = [], raf = 0;
+  const burst = () => { cv.width = innerWidth; cv.height = innerHeight; const C = ['#EB5345', '#ffffff', '#FFB3AC', '#12161F', '#FF4438'];
+    for (let i = 0; i < 260; i++) { const side = i % 2, a = (side ? -1 : 1) * (0.35 + Math.random() * 0.6) - Math.PI / 2 * 0, v = 9 + Math.random() * 14;
+      parts.push({ x: side ? cv.width + 10 : -10, y: cv.height * (0.55 + Math.random() * 0.4), vx: (side ? -1 : 1) * v * Math.cos(Math.random() * 0.9), vy: -v * (0.8 + Math.random() * 0.7), w: 8 + Math.random() * 10, h: 5 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: C[i % C.length], life: 0 }); }
+    if (!raf) frame(); };
+  const frame = () => { cx.clearRect(0, 0, cv.width, cv.height); parts = parts.filter(p => p.y < cv.height + 40 && p.life < 420);
+    parts.forEach(p => { p.life++; p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life / 6))); cx.restore(); });
+    raf = parts.length ? requestAnimationFrame(frame) : 0; };
+  const Q = []; let busy = false, gt = 0;
+  // everyone on one screen (Rich, Dec 23): PRs that land together show as one board, one tile per person, instead of cycling card by card
+  const esc2 = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const numTxt = p => `${p.w ? p.w + ' × ' : ''}${p.r}${p.w ? '' : ' Reps'}`;
+  const showAll = () => { if (busy || !Q.length) return; if (Q.length === 1) return show(); busy = true;
+    const all = Q.splice(0, 24), ppl = []; all.forEach(p => { let g = ppl.find(x => x.name === p.name); if (!g) ppl.push(g = { name: p.name, adult: p.adult, sex: p.sex, L: [] }); g.L.push(p); });
+    const n = ppl.length, c = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / c), sc = Math.max(.45, Math.min(1, 2.4 / Math.max(rows, c) ));
+    const pc = box.querySelector('.pc'); pc.classList.add('grp'); pc.style.setProperty('--c', c); pc.style.setProperty('--s', sc);
+    const sx = ppl.every(g => g.sex === 'F') ? 'F' : 'M';
+    pc.innerHTML = `<div class="pl">${esc2(line(ppl.every(g => g.adult)).replace('Let Him Cook', sx === 'F' ? 'Let Her Cook' : 'Let Them Cook'))}</div><div class="pg">` + ppl.map(g => `<div class="pt2"><div class="nm">${esc2(g.name)}</div>` +
+      g.L.slice(0, 4).map(p => `<div class="ln"><b>${esc2(numTxt(p))}</b> ${esc2(p.ex)}<i>${esc2((p.kinds && p.kinds.length ? p.kinds.join(' · ') : 'New Personal Best').toUpperCase())}</i></div>`).join('') +
+      (g.L.length > 4 ? `<div class="ln"><i>+ ${g.L.length - 4} More PRs</i></div>` : '') + '</div>').join('') + '</div>';
+    box.classList.add('on'); burst(); setTimeout(burst, 1400); if (n > 3) setTimeout(burst, 2800);
+    setTimeout(() => { box.classList.remove('on'); setTimeout(() => { pc.classList.remove('grp'); pc.innerHTML = '<div class="pl"></div><div class="pn"></div><div class="pt"></div><div class="pw"></div>'; busy = false; showAll(); }, 500); }, Math.min(16000, 8000 + n * 1000)); };
+  const show = () => { if (busy || !Q.length) return; busy = true; const p = Q.shift();
+    box.querySelector('.pl').textContent = line(p.adult).replace('Let Him Cook', p.sex === 'F' ? 'Let Her Cook' : 'Let Him Cook'); box.querySelector('.pn').textContent = p.name; box.querySelector('.pt').textContent = (p.kinds && p.kinds.length ? p.kinds.join(' · ') : p.kind === 'reps' ? 'Most Reps Ever' : p.kind === 'weight' ? 'Heaviest Ever' : 'New Personal Best').toUpperCase();
+    box.querySelector('.pw').innerHTML = `${p.w ? p.w + ' × ' : ''}${p.r}${p.w ? '' : ' Reps'}${p.vol ? ` <span style="opacity:.7">· ${Math.round(p.vol).toLocaleString()} lb Total</span>` : ''}<small>${p.ex}</small>`;
+    box.classList.add('on'); burst(); setTimeout(burst, 1400); setTimeout(() => { box.classList.remove('on'); busy = false; setTimeout(showAll, 700); }, 7000); };
+  // wait a moment so everyone saved in the same tap lands on the same screen
+  window.prCelebrate = p => { Q.push(p); clearTimeout(gt); gt = setTimeout(showAll, 2500); };
+  const tcase = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Db|Kb|Ssb|Trx|Rdl|Bb|Mb|Esd|Ovr)\b/g, m => m.toUpperCase());
+  // watch: every set logged since this screen opened
+  const seen = new Set(), done = new Set(); let since = new Date(Date.now() - 2 * 60000).toISOString();
+  const nameCache = {}, exCache = {}, adultOf = {}, sexOf = {}, e1 = (w, r) => w * (1 + r / 30), NOX = /SLED|JUMP|THROW|SLAM|TOSS|SHOT PUT|\bMB\b|MED ?BALL|SPRINT|BIKE|ROWER|SKI|ERG|CARRY|HOLD|PLANK|HANG|WALK|ROLL/i;
+  // Any "more" is a PR (Rich, Dec 21): heavier, more reps at a weight (or heavier), more bodyweight reps (even 1), more total reps, more total volume, more sets
+  // than any earlier day on that lift. Checked the moment sets land (the Coach Log saves each section when you tap to the next one), one card per person per lift per day.
+  const NOX2 = /SLED|JUMP|THROW|SLAM|TOSS|SHOT PUT|\bMB\b|MED ?BALL|SPRINT|BIKE|ROWER|SKI|ERG|WALK|FOAM|ROLL\b/i, shown = {};
+  const dayOf = x => new Date(x.created_at).toLocaleDateString('en-CA');
+  async function judge(mid, xid, day){
+    const { data: all } = await sb.from('set_logs').select('weight,reps,created_at').eq('member_id', mid).eq('exercise_id', xid).order('created_at').limit(2000);
+    const A = (all || []).filter(x => +x.reps > 0), T = A.filter(x => dayOf(x) === day), P = A.filter(x => dayOf(x) < day);
+    if (!T.length || !P.length) return;   // first time doing it = new data, no party
+    const by = {}; P.forEach(x => (by[dayOf(x)] ||= []).push(x)); const S = Object.values(by);
+    const vol = L => L.reduce((a, x) => a + (+x.weight || 0) * (+x.reps || 0), 0), reps = L => L.reduce((a, x) => a + (+x.reps || 0), 0);
+    const tw = Math.max(...T.map(x => +x.weight || 0)), pw = Math.max(...P.map(x => +x.weight || 0)), K = [];
+    let top = T.reduce((a, x) => (+x.weight || 0) > (+a.weight || 0) || ((+x.weight || 0) === (+a.weight || 0) && +x.reps > +a.reps) ? x : a, T[0]);
+    if (tw > 0 && tw > pw) K.push('Heaviest Ever');
+    const rx = T.find(x => { const w = +x.weight || 0, best = Math.max(0, ...P.filter(y => (+y.weight || 0) >= w).map(y => +y.reps)); return best > 0 && +x.reps > best; });
+    if (rx) { K.push((+rx.weight || 0) ? 'Most Reps At ' + (+rx.weight) : 'Most Reps Ever'); if (!K.includes('Heaviest Ever')) top = rx; }
+    const tv = vol(T), pv = Math.max(...S.map(vol)); if (tv > 0 && tv > pv) K.push('Most Volume Ever');
+    const tr = reps(T), pr = Math.max(...S.map(reps)); if (tr > pr) K.push('Most Total Reps');
+    const ts = T.length, ps = Math.max(...S.map(L => L.length)); if (ts > ps) K.push('Most Sets');
+    const key = mid + '|' + xid + '|' + day, had = shown[key] || []; const fresh = K.filter(k => !had.includes(k)); if (!fresh.length) return; shown[key] = [...had, ...fresh];
+    if (!nameCache[mid]) { const { data: m } = await sb.from('members').select('first_name,last_name,program,sex').eq('id', mid).single(); nameCache[mid] = m ? `${m.first_name || ''} ${(m.last_name || '').slice(0, 1)}`.trim() : ''; adultOf[mid] = !!m && m.program === 'SGPT'; sexOf[mid] = m && m.sex; }
+    prCelebrate({ name: tcase(nameCache[mid]) || 'New PR', ex: exCache[xid], w: +top.weight || 0, r: +top.reps, kinds: fresh, vol: fresh.includes('Most Volume Ever') ? tv : 0, adult: adultOf[mid], sex: sexOf[mid] }); }
+  let running = false, again = false;
+  async function check(){ if (typeof sb === 'undefined') return; if (running) { again = true; return; } running = true; try {
+    const { data: sl } = await sb.from('set_logs').select('member_id,exercise_id,weight,reps,created_at').gt('created_at', since).order('created_at').limit(500);
+    const todo = new Map();
+    for (const s of sl || []) { const key = s.member_id + '|' + s.exercise_id + '|' + s.created_at + '|' + s.weight + '|' + s.reps; if (seen.has(key)) continue; seen.add(key);
+      if (!(+s.reps) || !s.member_id || !s.exercise_id) continue; todo.set(s.member_id + '|' + s.exercise_id, dayOf(s)); }
+    for (const [k, day] of todo) { const [mid, xid] = k.split('|');
+      if (!exCache[xid]) { const { data: e } = await sb.from('exercises').select('name').eq('id', xid).single(); exCache[xid] = e ? tcase(e.name) : ''; }
+      if (NOX2.test(exCache[xid])) continue; try { await judge(mid, xid, day); } catch (e) {} }
+    if (sl && sl.length) since = sl[sl.length - 1].created_at;
+  } catch (e) {} running = false; if (again) { again = false; setTimeout(check, 300); } }
+  // the moment new sets are saved (Coach Log Next Section, Save All, the iPad), check right away
+  try { let t; sb.channel('prx-sets').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'set_logs' }, () => { clearTimeout(t); t = setTimeout(check, 900); }).subscribe(); } catch (e) {}
+  setInterval(check, 15000); setTimeout(check, 4000);
+  if (/[?&]prtest\b/.test(location.search)) setTimeout(() => prCelebrate({ name: 'Rich T', ex: 'DB Bench Press (Flat)', w: 60, r: 6, kind: 'weight' }), 2500);
+  if (/[?&]prgroup\b/.test(location.search)) setTimeout(() => [['Rich T', 'Reverse Lunge W/Glider', 115, 11, ['Heaviest Ever', 'Most Volume Ever']], ['Erica S', 'Ovr Under Grip Chinup', 0, 4, ['Most Reps Ever']], ['Rich T', 'Seesaw DB Row', 55, 8, ['Most Reps At 55']], ['Danika G', 'Reverse Lunge W/Glider', 50, 10, ['Most Total Reps']], ['Leif E', 'Lat Pulldown', 120, 6, ['Heaviest Ever']]].forEach(x => prCelebrate({ name: x[0], ex: x[1], w: x[2], r: x[3], kinds: x[4] })), 2500);   // preview: tv-workout.html?prgroup   // preview: tv-workout.html?prtest
+})();
+</script>
+<script>
+// Coach Board (Rich, Dec 21): the demo clips are the full height of their lift's box, and the intensity word (Heavy etc.) is tilted more and fills the box top to bottom.
+// Both are sized after the page draws and do not move any other wording (the word is scaled with a transform, so its spot in the row stays the same).
+(function(){
+  const fit = () => { const L = document.querySelectorAll('#lifts .lift');
+    L.forEach(l => { const v = l.querySelector(':scope > .lv'); if (!v) return; v.style.height = '0px';
+      const cs = getComputedStyle(l), h = l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); v.style.height = Math.max(40, h) + 'px'; });
+    L.forEach(l => { const c = l.querySelector(':scope > .stc'); if (!c || !c.textContent.trim()) return;
+      let w = c.querySelector('.stw'); if (!w) { w = document.createElement('span'); w.className = 'stw'; while (c.firstChild) w.appendChild(c.firstChild); c.appendChild(w); }
+      w.style.transform = 'none'; const cs = getComputedStyle(l), H = l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const r = w.getBoundingClientRect(), A = 16 * Math.PI / 180, bh = r.width * Math.sin(A) + r.height * Math.cos(A), bw = r.width * Math.cos(A) + r.height * Math.sin(A), cw = c.clientWidth || r.width, k = Math.max(0.4, Math.min(1.6, (H * 0.9) / (bh || 1), (cw * 0.95) / (bw || 1)));   /* stays inside its own box (Rich, Dec 21 8:26) */
+      w.style.transform = `rotate(-16deg) scale(${k.toFixed(3)})`; }); };
+  const st = document.createElement('style'); st.textContent = '#lifts .lift .stc{overflow:hidden;position:relative;z-index:2}#lifts .lift .stc .stw{display:inline-block;transform-origin:50% 50%;line-height:1;white-space:nowrap}#lifts .lift > .lv{align-self:center}';
+  document.head.appendChild(st);
+  let t; const go = d => { clearTimeout(t); t = setTimeout(() => { try { fit(); } catch (e) {} }, d); };
+  const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(() => go(250)).observe(el, { childList: true }); go(250); };
+  start(); addEventListener('resize', () => go(250));
+  document.addEventListener('loadedmetadata', e => { if (e.target.closest && e.target.closest('#lifts')) go(450); }, true);
+})();
+</script>
+<script>
+// Rich's A section: rows fill the screen; each row shrinks its text until nothing overlaps or gets cut off (Dec 22)
+(function(){
+  const st = document.createElement('style'); st.textContent = `
+  .apre{display:flex;flex-direction:column;gap:1vh;width:100%}
+  .apr{--k:1;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;column-gap:1.6vw;background:#F2F3F5;border-left:.6vw solid #EB5345;border-radius:1vw;padding:1vh 1vw 1vh 1.4vw;min-height:0;overflow:hidden}
+  .apm{min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:.6vh;overflow:hidden}
+  .apn{display:flex;gap:.8vw;align-items:baseline;min-width:0}
+  .apl0{font:400 calc(var(--u) * 26px * var(--k)) 'Bebas Neue';color:#EB5345;flex:none}
+  .apnm{font:400 calc(var(--u) * var(--nm) * 1px * var(--k))/1.02 'Bebas Neue';color:#12161F}
+  .aplt{font-size:calc(var(--u) * var(--lt) * 1px * var(--k));min-width:0}
+  .aplt .lastln{margin:0;font-size:1em;flex-wrap:wrap;gap:.3em 1.2em}
+  .aplt .lastln i,.aplt .lastln b{font-size:1.15em}.aplt .lastln .tl{font-size:.62em}
+  .apw{align-self:stretch;display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:calc(var(--u) * var(--hv) * 2.7px * var(--k))}
+  .apw span{font:400 calc(var(--u) * var(--hv) * 1px * var(--k) * var(--kw,1))/1 'Mr Dafoe';color:#EB5345;white-space:nowrap;display:inline-block;padding:.12em .2em}
+  .aps{font:400 calc(var(--u) * var(--sc) * 1px * var(--k))/1.08 'Bebas Neue';color:#12161F;text-align:right;white-space:nowrap}
+  .apv{align-self:stretch;display:flex;gap:.5vw;height:100%;min-height:0}
+  .apc{position:relative;height:100%;aspect-ratio:9/16}.apc video{width:100%;height:100%;object-fit:cover;object-position:50% 40%;border-radius:.6vw;background:#000;display:block}
+  .apc b{position:absolute;left:0;right:0;bottom:.5vh;text-align:center;color:#fff;font:800 1.1vh Montserrat,sans-serif;text-shadow:0 1px 3px #000}`;
+  document.head.appendChild(st);
+  const over = el => el && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
+  const fit = () => { const a = document.querySelector('#lifts .apre'); if (!a) return; const nav = document.getElementById('navrow');
+    const top = a.getBoundingClientRect().top, H = (nav ? nav.getBoundingClientRect().top : innerHeight) - top - 14;
+    a.style.height = H + 'px'; a.style.setProperty('--u', (H / 569).toFixed(4));   // 569 = Rich's editor height, so his sizes keep their proportions
+    a.querySelectorAll('.apr').forEach(row => { let k = 1; row.style.setProperty('--k', k);
+      row.style.setProperty('--kw', 1);
+      for (let n = 0; n < 40 && (over(row) || over(row.querySelector('.apm')) || over(row.querySelector('.aps'))); n++) { k *= 0.95; row.style.setProperty('--k', k.toFixed(3)); }
+      // the tilted Heavy / Fast word only shrinks itself until its tilted box fits its own column
+      const w = row.querySelector('.apw'), sp = w && w.firstElementChild; if (sp) { let kw = 1; const fits = () => { const a = sp.getBoundingClientRect(), b = w.getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.left >= b.left - 1 && a.right <= b.right + 1; };
+        for (let n = 0; n < 30 && !fits(); n++) { kw *= 0.94; row.style.setProperty('--kw', kw.toFixed(3)); } } }); };
+  let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 150); };
+  const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(go).observe(el, { childList: true }); go(); };
+  start(); addEventListener('resize', go); if (document.fonts) document.fonts.ready.then(go);
+})();
+</script>
+</body></html>
