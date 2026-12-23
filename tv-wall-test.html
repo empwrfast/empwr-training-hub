@@ -408,8 +408,8 @@ function fitNames(){
 
 // ===== RESISTANCE VIDEO WALL (Rich, Dec 23): list on the left, every clip playing on the right, one column per path / pair,
 // stacked in the same order as the list (Path 1: A1 over A2, Path 2: A1 over A2, Everyone: A3 over A4). Only Resistance pages with clips.
-// all pages with clips and 2+ exercises (Rich, Dec 23: "what about the other screens"); not Release, Resiliency, the Reactive intro or the last-time page
-const wallOk = pg => pg && !pg.last && !/^(RELEASE|RESILIENCY)/i.test(String(pg.nm || '').trim()) && !(pg.nm === 'REACTIVE' && /intro/i.test(pg.q || '')) && (pg.items || []).length >= 2 && pg.items.some(r => vids(r).length);
+// all pages with clips and 2+ exercises (Rich, Dec 23: "what about the other screens"); not Release, Resiliency, Reactive (its QR strip) or the last-time page
+const wallOk = pg => pg && !pg.last && !/^(RELEASE|RESILIENCY)/i.test(String(pg.nm || '').trim()) && !/^REACTIVE/i.test(String(pg.nm || '').trim()) && (pg.items || []).length >= 2 && pg.items.some(r => vids(r).length);
 function wallHtml(pg){
   const it = pg.items, tmp = document.createElement('div');
   const ix = r => { let i = it.indexOf(r); if (i < 0) i = it.findIndex(x => (x.id != null && x.id === r.id) || (x.exercise === r.exercise && x.tempo === r.tempo)); return i; };   // paired runs are copies, so match by id too
@@ -430,7 +430,10 @@ function wallHtml(pg){
     return c && c.nmT ? c.nmT.replace(/\n\s*\n+/g, '<br><span class="orw">or</span> ').replace(/\n/g, '<br>') : String(r.exercise || '').replace(/\s+\/\s+/g, '<br><span class="orw">or</span> '); };
   const list = G.map(g => (g.head ? `<div class="wgh ${g.cls}">${g.head}</div>` : '') + g.L.map(r => `<div class="wr ${g.cls}"><div class="wlb">${lab(r)}</div><div class="wt"><div class="wnm">${wname(r)}</div>${lastLn(r)}</div><div class="ws"><div class="ww">${r.cue || ''}</div><div class="wsc">${scheme(r)}</div></div></div>`).join('')).join('');
   const tile = (r, u, cls) => `<div class="wtl ${cls}"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video><div class="wtag">${lab(r)}</div>${u.includes('#') ? `<div class="wcap">${decodeURIComponent(u.split('#')[1])}</div>` : ''}</div>`;
-  const wall = G.filter(g => g.L.some(r => vids(r).length)).map(g => `<div class="wc ${g.cls}"><div class="wch">${g.col}</div>${g.L.filter(r => vids(r).length).map(r => `<div class="wrw">${vids(r).map(u => tile(r, u, g.cls)).join('')}</div>`).join('')}</div>`).join('');
+  const wall = G.filter(g => g.L.some(r => vids(r).length)).map(g => { const L = g.L.filter(r => vids(r).length);
+    // 3+ exercises in one box: a grid (left to right, top to bottom) so the clips stay tall instead of thin strips
+    return L.length > 2 ? `<div class="wc ${g.cls}"><div class="wch">${g.col}</div><div class="wgrid">${L.map(r => vids(r).map(u => tile(r, u, g.cls)).join('')).join('')}</div></div>`
+      : `<div class="wc ${g.cls}"><div class="wch">${g.col}</div>${L.map(r => `<div class="wrw">${vids(r).map(u => tile(r, u, g.cls)).join('')}</div>`).join('')}</div>`; }).join('');
   return `<div class="vwall"><div class="wlist">${list}</div><div class="wwall" style="grid-template-columns:repeat(${Math.max(1, G.filter(g => g.L.some(r => vids(r).length)).length)},1fr)">${wall}</div></div>`; }
 (() => { const st = document.createElement('style'); st.textContent = `
 #lifts .vwall{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;margin-top:.6vh}
@@ -446,7 +449,7 @@ function wallHtml(pg){
 #lifts .wwall{display:grid;gap:.7vw;min-height:0}
 #lifts .wc{display:flex;flex-direction:column;gap:.7vh;min-height:0;background:#fff;border-radius:1.4vh;padding:.7vh;border:.4vh solid #EB5345}#lifts .wc.w2{border-style:dashed}#lifts .wc.w3{border-color:#12161F}
 #lifts .wch{font:800 2.2vh Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#EB5345}#lifts .wc.w3 .wch{color:#12161F}
-#lifts .wrw{flex:1 1 0;min-height:0;display:flex;gap:.5vw}
+#lifts .wrw{flex:1 1 0;min-height:0;display:flex;gap:.5vw}#lifts .wgrid{flex:1 1 0;min-height:0;display:grid;gap:.5vw;grid-auto-rows:1fr}#lifts .wgrid .wtl{min-height:0}
 #lifts .wtl{position:relative;flex:1 1 0;min-width:0;border-radius:1vh;overflow:hidden;background:#12161F;border:.4vh solid #EB5345}#lifts .wtl.w2{border-style:dashed}#lifts .wtl.w3{border-color:#12161F}
 #lifts .wtl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
 #lifts .wtag{position:absolute;left:.6vh;top:.6vh;background:#EB5345;color:#fff;font-family:'Bebas Neue';font-size:5vh;line-height:1;padding:.5vh .8vh .2vh;border-radius:.8vh}
@@ -457,7 +460,11 @@ function wallHtml(pg){
   const fit = () => { const W = document.querySelector('#lifts .wlist'); if (!W) return; let k = 1; W.style.setProperty('--k', k);
     const over = () => W.scrollHeight > W.clientHeight + 1 || [...W.querySelectorAll('.wr')].some(r => r.scrollWidth > r.clientWidth + 1);
     while (over() && k > 0.45) { k -= 0.04; W.style.setProperty('--k', k.toFixed(2)); } };
-  let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+  // grid boxes: pick the number of columns that makes each (tall) clip biggest
+  const grid = () => document.querySelectorAll('#lifts .wgrid').forEach(g => { const n = g.children.length, W = g.clientWidth, H = g.clientHeight; let best = [1, 0];
+    for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), tw = W / c, th = H / r, a = Math.min(th, tw * 16 / 9) * Math.min(tw, th * 9 / 16); if (a > best[1]) best = [c, a]; }
+    g.style.gridTemplateColumns = `repeat(${best[0]},1fr)`; g.style.gridTemplateRows = `repeat(${Math.ceil(n / best[0])},1fr)`; });
+  let t; const go = () => { clearTimeout(t); t = setTimeout(() => { fit(); grid(); }, 120); };
   const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(go).observe(el, { childList: true }); go(); };
   start(); addEventListener('resize', go); })();
 // Same label twice in a row (B1 / B1) = choose one. New letter (B > C) = extra space.
