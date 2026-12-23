@@ -432,7 +432,7 @@ function wallHtml(pg){
   const tile = (r, u, cls) => `<div class="wtl ${cls}"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video><div class="wtag">${lab(r)}</div>${u.includes('#') ? `<div class="wcap">${decodeURIComponent(u.split('#')[1])}</div>` : ''}</div>`;
   const wall = G.filter(g => g.L.some(r => vids(r).length)).map(g => { const L = g.L.filter(r => vids(r).length);
     // 3+ exercises in one box: a grid (left to right, top to bottom) so the clips stay tall instead of thin strips
-    return L.length > 2 ? `<div class="wc ${g.cls}"><div class="wch">${g.col}</div><div class="wgrid">${L.map(r => vids(r).map(u => tile(r, u, g.cls)).join('')).join('')}</div></div>`
+    return (L.length > 2 || /choose/i.test(g.col) && L.reduce((n, r) => n + vids(r).length, 0) > 2) ? `<div class="wc ${g.cls}"><div class="wch">${g.col}</div><div class="wgrid">${L.map(r => vids(r).map(u => tile(r, u, g.cls)).join('')).join('')}</div></div>`
       : `<div class="wc ${g.cls}"><div class="wch">${g.col}</div>${L.map(r => `<div class="wrw">${vids(r).map(u => tile(r, u, g.cls)).join('')}</div>`).join('')}</div>`; }).join('');
   return `<div class="vwall"><div class="wlist">${list}</div><div class="wwall" style="grid-template-columns:repeat(${Math.max(1, G.filter(g => g.L.some(r => vids(r).length)).length)},1fr)">${wall}</div></div>`; }
 (() => { const st = document.createElement('style'); st.textContent = `
