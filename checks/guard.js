@@ -8,6 +8,7 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['tv', 'everyone on one screen (Rich, Dec 23)', 'TV: PR celebrations show everyone on one screen'],
   ['coach', 'whichever side of set 1 was filled fills both sides', 'Coach: Apply To All fills L & R'],
   ['member', 'one side filled fills both sides, same reps', 'Member: Apply To All fills L & R'],
   ['coach', "nm && ISO_RX.test(nm) ? 's' : ''", 'Coach: holds show seconds in last time'],
