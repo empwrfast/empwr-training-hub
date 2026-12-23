@@ -843,7 +843,13 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
 #prx .pc{position:relative;text-align:center;background:#12161F;border:.6vh solid #EB5345;border-radius:3vh;padding:4vh 6vw;color:#fff;transform:scale(.6);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}
 #prx.on .pc{transform:scale(1);opacity:1}#prx .pl{font-family:'Mr Dafoe';color:#EB5345;font-size:11vh;line-height:1}
 #prx .pn{font-family:'Bebas Neue';font-size:16vh;line-height:.95;letter-spacing:.03em;margin-top:1vh}#prx .pt{font:800 3.4vh Montserrat,sans-serif;letter-spacing:.12em;color:#EB5345;margin-top:1vh}
-#prx .pw{font-family:'Bebas Neue';font-size:7vh;margin-top:.5vh}#prx .pw small{font:600 3vh Montserrat,sans-serif;opacity:.75;display:block;letter-spacing:.04em}`;
+#prx .pw{font-family:'Bebas Neue';font-size:7vh;margin-top:.5vh}#prx .pw small{font:600 3vh Montserrat,sans-serif;opacity:.75;display:block;letter-spacing:.04em}
+#prx .pc.grp{width:92vw;max-height:90vh;padding:3vh 2.5vw;box-sizing:border-box;display:flex;flex-direction:column}
+#prx .grp .pl{font-size:calc(9vh*var(--s,1))}#prx .pg{display:grid;gap:1.6vh 1.4vw;margin-top:2vh;grid-template-columns:repeat(var(--c,2),1fr);flex:1;min-height:0}
+#prx .pt2{background:rgba(255,255,255,.06);border:.3vh solid rgba(235,83,69,.6);border-radius:1.6vh;padding:1.4vh 1vw;text-align:left;overflow:hidden;min-width:0}
+#prx .pt2 .nm{font-family:'Bebas Neue';font-size:calc(8vh*var(--s,1));line-height:1;letter-spacing:.03em}
+#prx .pt2 .ln{margin-top:.8vh;font:600 calc(2.6vh*var(--s,1)) Montserrat,sans-serif;line-height:1.25}#prx .pt2 .ln b{font-family:'Bebas Neue';font-weight:400;font-size:1.5em;letter-spacing:.02em}
+#prx .pt2 .ln i{font-style:normal;font-weight:800;color:#EB5345;letter-spacing:.06em;display:block;font-size:.85em}`;
   document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'prx'; box.innerHTML = '<canvas></canvas><div class="pc"><div class="pl"></div><div class="pn"></div><div class="pt"></div><div class="pw"></div></div>'; document.body.appendChild(box);
   const cv = box.querySelector('canvas'), cx = cv.getContext('2d'); let parts = [], raf = 0;
@@ -854,12 +860,26 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
   const frame = () => { cx.clearRect(0, 0, cv.width, cv.height); parts = parts.filter(p => p.y < cv.height + 40 && p.life < 420);
     parts.forEach(p => { p.life++; p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life / 6))); cx.restore(); });
     raf = parts.length ? requestAnimationFrame(frame) : 0; };
-  const Q = []; let busy = false;
+  const Q = []; let busy = false, gt = 0;
+  // everyone on one screen (Rich, Dec 23): PRs that land together show as one board, one tile per person, instead of cycling card by card
+  const esc2 = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const numTxt = p => `${p.w ? p.w + ' × ' : ''}${p.r}${p.w ? '' : ' Reps'}`;
+  const showAll = () => { if (busy || !Q.length) return; if (Q.length === 1) return show(); busy = true;
+    const all = Q.splice(0, 24), ppl = []; all.forEach(p => { let g = ppl.find(x => x.name === p.name); if (!g) ppl.push(g = { name: p.name, adult: p.adult, sex: p.sex, L: [] }); g.L.push(p); });
+    const n = ppl.length, c = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / c), sc = Math.max(.45, Math.min(1, 2.4 / Math.max(rows, c) ));
+    const pc = box.querySelector('.pc'); pc.classList.add('grp'); pc.style.setProperty('--c', c); pc.style.setProperty('--s', sc);
+    const sx = ppl.every(g => g.sex === 'F') ? 'F' : 'M';
+    pc.innerHTML = `<div class="pl">${esc2(line(ppl.every(g => g.adult)).replace('Let Him Cook', sx === 'F' ? 'Let Her Cook' : 'Let Them Cook'))}</div><div class="pg">` + ppl.map(g => `<div class="pt2"><div class="nm">${esc2(g.name)}</div>` +
+      g.L.slice(0, 4).map(p => `<div class="ln"><b>${esc2(numTxt(p))}</b> ${esc2(p.ex)}<i>${esc2((p.kinds && p.kinds.length ? p.kinds.join(' · ') : 'New Personal Best').toUpperCase())}</i></div>`).join('') +
+      (g.L.length > 4 ? `<div class="ln"><i>+ ${g.L.length - 4} More PRs</i></div>` : '') + '</div>').join('') + '</div>';
+    box.classList.add('on'); burst(); setTimeout(burst, 1400); if (n > 3) setTimeout(burst, 2800);
+    setTimeout(() => { box.classList.remove('on'); setTimeout(() => { pc.classList.remove('grp'); pc.innerHTML = '<div class="pl"></div><div class="pn"></div><div class="pt"></div><div class="pw"></div>'; busy = false; showAll(); }, 500); }, Math.min(16000, 8000 + n * 1000)); };
   const show = () => { if (busy || !Q.length) return; busy = true; const p = Q.shift();
     box.querySelector('.pl').textContent = line(p.adult).replace('Let Him Cook', p.sex === 'F' ? 'Let Her Cook' : 'Let Him Cook'); box.querySelector('.pn').textContent = p.name; box.querySelector('.pt').textContent = (p.kinds && p.kinds.length ? p.kinds.join(' · ') : p.kind === 'reps' ? 'Most Reps Ever' : p.kind === 'weight' ? 'Heaviest Ever' : 'New Personal Best').toUpperCase();
     box.querySelector('.pw').innerHTML = `${p.w ? p.w + ' × ' : ''}${p.r}${p.w ? '' : ' Reps'}${p.vol ? ` <span style="opacity:.7">· ${Math.round(p.vol).toLocaleString()} lb Total</span>` : ''}<small>${p.ex}</small>`;
-    box.classList.add('on'); burst(); setTimeout(burst, 1400); setTimeout(() => { box.classList.remove('on'); busy = false; setTimeout(show, 700); }, 7000); };
-  window.prCelebrate = p => { Q.push(p); show(); };
+    box.classList.add('on'); burst(); setTimeout(burst, 1400); setTimeout(() => { box.classList.remove('on'); busy = false; setTimeout(showAll, 700); }, 7000); };
+  // wait a moment so everyone saved in the same tap lands on the same screen
+  window.prCelebrate = p => { Q.push(p); clearTimeout(gt); gt = setTimeout(showAll, 2500); };
   const tcase = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Db|Kb|Ssb|Trx|Rdl|Bb|Mb|Esd|Ovr)\b/g, m => m.toUpperCase());
   // watch: every set logged since this screen opened
   const seen = new Set(), done = new Set(); let since = new Date(Date.now() - 2 * 60000).toISOString();
@@ -899,7 +919,8 @@ document.addEventListener('loadedmetadata', e => { if (!e.target.closest || !e.t
   // the moment new sets are saved (Coach Log Next Section, Save All, the iPad), check right away
   try { let t; sb.channel('prx-sets').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'set_logs' }, () => { clearTimeout(t); t = setTimeout(check, 900); }).subscribe(); } catch (e) {}
   setInterval(check, 15000); setTimeout(check, 4000);
-  if (/[?&]prtest\b/.test(location.search)) setTimeout(() => prCelebrate({ name: 'Rich T', ex: 'DB Bench Press (Flat)', w: 60, r: 6, kind: 'weight' }), 2500);   // preview: tv-workout.html?prtest
+  if (/[?&]prtest\b/.test(location.search)) setTimeout(() => prCelebrate({ name: 'Rich T', ex: 'DB Bench Press (Flat)', w: 60, r: 6, kind: 'weight' }), 2500);
+  if (/[?&]prgroup\b/.test(location.search)) setTimeout(() => [['Rich T', 'Reverse Lunge W/Glider', 115, 11, ['Heaviest Ever', 'Most Volume Ever']], ['Erica S', 'Ovr Under Grip Chinup', 0, 4, ['Most Reps Ever']], ['Rich T', 'Seesaw DB Row', 55, 8, ['Most Reps At 55']], ['Danika G', 'Reverse Lunge W/Glider', 50, 10, ['Most Total Reps']], ['Leif E', 'Lat Pulldown', 120, 6, ['Heaviest Ever']]].forEach(x => prCelebrate({ name: x[0], ex: x[1], w: x[2], r: x[3], kinds: x[4] })), 2500);   // preview: tv-workout.html?prgroup   // preview: tv-workout.html?prtest
 })();
 </script>
 <script>
