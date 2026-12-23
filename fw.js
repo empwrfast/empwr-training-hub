@@ -215,16 +215,26 @@ const PM = { cache: {},
     const { data } = await sb.from('workout_logs').select('member_id,log_date,notes').in('member_id', ids).gte('log_date', since).order('log_date', { ascending: false }).limit(3000);
     (data || []).forEach(w => { let n; try { n = typeof w.notes === 'string' ? JSON.parse(w.notes) : w.notes; } catch (e) { return; }
       ((n && n.mods) || []).forEach(m => { const c = PM.cache[w.member_id] || (PM.cache[w.member_id] = {}), r = { ...m, date: w.log_date };
-        if (m.exercise_id && !c[m.exercise_id]) c[m.exercise_id] = r; const kn = 'n:' + String(m.exercise || '').toUpperCase().trim(); if (m.exercise && !c[kn]) c[kn] = r; }); }); },
-  of(mid, it){ const c = PM.cache[mid] || {}; return (it && (c[it.exercise_id] || c['n:' + String(it.exercise || '').toUpperCase().trim()])) || null; },
+        // every different way they did it in past weeks, newest first, up to 4 (Rich, Dec 23)
+        const sig = [m.swapped_to_id || m.swapped_to || '', m.tool || '', m.sets || '', m.reps || '', m.note || ''].join('|').toUpperCase();
+        const add = k => { const a = c[k] || (c[k] = []); if (a.length < 4 && !a.some(x => x._sig === sig)) a.push({ ...r, _sig: sig }); };
+        if (m.exercise_id) add(m.exercise_id); if (m.exercise) add('n:' + String(m.exercise).toUpperCase().trim()); }); }); },
+  all(mid, it){ const c = PM.cache[mid] || {}; if (!it) return []; const a = c[it.exercise_id] || [], b = c['n:' + String(it.exercise || '').toUpperCase().trim()] || [];
+    const out = [...a]; b.forEach(x => { if (!out.some(y => y._sig === x._sig)) out.push(x); }); return out.sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 4); },
+  of(mid, it){ return PM.all(mid, it)[0] || null; },
+  pick(mid, it, btn){ const a = PM.all(mid, it); return a[+((btn && btn.dataset.k) || 0)] || a[0] || null; },
+  lbl(m){ const t = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); return [m.swapped_to ? t(m.swapped_to) : 'Same Lift', m.tool, m.sets ? `${m.sets} x ${m.reps || '?'}` : ''].filter(Boolean).join(' · '); },
   day: d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-  html(m){ const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const t = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-    const bits = [m.swapped_to ? t(m.swapped_to) : 'Same Lift', m.tool, m.sets ? `${m.sets} x ${m.reps || '?'}` : '', m.reason, m.note && m.note !== m.tool ? m.note : ''].filter(Boolean);
-    return `<div class="pmod"><span><b>↺ Modified ${PM.day(m.date)}:</b> ${e(bits.join(' · '))}</span><button class="pmuse" type="button">Use Again</button></div>`; },
+  html(ms){ const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const t = s => String(s || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); ms = Array.isArray(ms) ? ms : [ms]; if (!ms.length || !ms[0]) return '';
+    const line = (m, k) => { const bits = [m.swapped_to ? t(m.swapped_to) : 'Same Lift', m.tool, m.sets ? `${m.sets} x ${m.reps || '?'}` : '', m.reason, m.note && m.note !== m.tool ? m.note : ''].filter(Boolean);
+      return `<div class="pml"><span><b>↺ Modified ${PM.day(m.date)}:</b> ${e(bits.join(' · '))}</span><button class="pmuse" type="button" data-k="${k}">Use Again</button></div>`; };
+    return `<div class="pmod">${ms.map(line).join('')}</div>`; },
   st(m, n){ return { alt: m.swapped_to_id || null, tool: m.tool || '', why: m.reason || '', sets: +m.sets || n || 3, reps: m.reps || '', note: m.note || '', ramp: '', fam: '', side: '', q: '' }; } };
-(() => { const s = document.createElement('style'); s.textContent = `.pmod{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px dashed #EB5345;border-radius:8px;padding:6px 8px;margin:6px 0;font:500 12px Montserrat,sans-serif;line-height:1.35}
-.pmod b{color:#EB5345;font-weight:800}.pmod span{flex:1;min-width:150px}.pmod .pmuse{background:#EB5345;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:800 12px Montserrat,sans-serif;cursor:pointer;width:auto;white-space:nowrap}
+(() => { const s = document.createElement('style'); s.textContent = `.pmod{border:1px dashed #EB5345;border-radius:8px;padding:2px 8px;margin:6px 0;font:500 12px Montserrat,sans-serif;line-height:1.35}
+.pmod .pml{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}.pmod .pml + .pml{border-top:1px dashed rgba(235,83,69,.4)}
+.pmod b{color:#EB5345;font-weight:800}.pmod span{flex:1;min-width:150px}
+.qpm{display:block;width:100%;margin:0 0 3px;background:#fff;color:#EB5345;border:1px dashed #EB5345;border-radius:6px;padding:3px 5px;font:700 10px Montserrat,sans-serif;text-align:left;cursor:pointer;line-height:1.2}.pmod .pmuse{background:#EB5345;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:800 12px Montserrat,sans-serif;cursor:pointer;width:auto;white-space:nowrap}
 .modded .pmod,.swapped .pmod{display:none}`; document.head.appendChild(s); })();
 
 // box stack: tap boxes to add or take away, total shows beside the label (Coach Log + member app) (Rich, Dec 18)

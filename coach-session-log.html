@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-coach-log.png"><link rel="icon" type="image/png" href="icon-coach-log.png"><meta name="apple-mobile-web-app-title" content="Coach Log">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=ls1"></script>
+<script src="fw.js?v=ls2"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--red:#EB5345;--bg:#fff;--fg:#12161F;--card:#F3F4F6;--line:#D9DCE1;--mute:#8a8f98}
@@ -1136,7 +1136,7 @@ function qgDraw(){ const b = $('board'); if (!b) return; const tabs = $('tabs');
     if (!row) return '<td></td>'; if (row.classList.contains('rhide')) return `<td><div class="qn qshow" data-qi="${k.c.dataset.idx}" data-qm="${p.id}" style="cursor:pointer">Picked The Other One · <u>Show</u></div></td>`; // modified lifts log right in the grid too: the swap shows on top (Rich, Dec 14)
     const al = row._mod && row._mod.alt && LIB.find(e => e.id === row._mod.alt), mtop = row._mod ? `<div class="qmod">${esc(al ? al.name : 'Modified')}${row._mod.tool ? ' · ' + esc(row._mod.tool) : ''} · ${row._mod.sets} × ${esc(row._mod.reps || '?')}</div>` : '';
     const ph = ((row.querySelector('.st [data-w]') || {}).placeholder || '').replace(/^lb$/, '');
-    const v = qgRead(row); return `<td>${mtop}<input data-qi="${k.c.dataset.idx}" data-qm="${p.id}" value="${esc(v)}" placeholder="${esc(ph === '0' ? 'BW' : ph ? 'Last ' + ph : 'lb')}" inputmode="text" autocomplete="off" class="${v ? 'ok' : ''}"><div class="qs">${qgSum(row)}</div></td>`; }).join('') + '</tr>').join('');
+    const v = qgRead(row); return `<td>${mtop}${typeof qpmHtml === 'function' && typeof PM !== 'undefined' ? qpmHtml(row) : ''}<input data-qi="${k.c.dataset.idx}" data-qm="${p.id}" value="${esc(v)}" placeholder="${esc(ph === '0' ? 'BW' : ph ? 'Last ' + ph : 'lb')}" inputmode="text" autocomplete="off" class="${v ? 'ok' : ''}"><div class="qs">${qgSum(row)}</div></td>`; }).join('') + '</tr>').join('');
   blk.querySelector('.band').insertAdjacentHTML('afterend', `<div class="qgh">One number = every set. 135 145 155 = one per set. 155x5 = weight x reps (needed for max sets and anything showing reps?). Enter = next person.</div><div class="qgw"><table class="qgt"><thead><tr><th class="nm">Who</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`);
   const ins = [...blk.querySelectorAll('.qgt input')], nc = cols.length;
   ins.forEach((inp, i) => { inp.addEventListener('input', () => { const card = blk.querySelector(`.card.ex[data-idx="${inp.dataset.qi}"]`), row = card && card.querySelector(`.mrow[data-m="${inp.dataset.qm}"]`); if (!row) return;
@@ -1250,11 +1250,17 @@ document.addEventListener('click', e => { const b = e.target.closest('.opt butto
 setInterval(async () => { if (typeof PM === 'undefined') return;
   const rows = [...document.querySelectorAll('#board .mrow[data-m]')].filter(r => r.querySelector('.mod') && !r.dataset.pm); if (!rows.length) return;
   rows.forEach(r => r.dataset.pm = '1'); await PM.load([...new Set(rows.map(r => r.dataset.m))]);
-  rows.forEach(r => { if (r._mod || !r.isConnected) return; const ex = r.closest('.ex'), m = ex && PM.of(r.dataset.m, items[+ex.dataset.idx]);
-    if (m) r.querySelector('.who').insertAdjacentHTML('beforeend', PM.html(m)); }); }, 700);
-document.addEventListener('click', async e => { const b = e.target.closest('.pmuse'); if (!b) return; const row = b.closest('.mrow'); if (!row) return; e.preventDefault(); e.stopPropagation();
-  const m = PM.of(row.dataset.m, items[+row.closest('.ex').dataset.idx]); if (!m) return;
-  row._mod = PM.st(m, row.querySelectorAll('.st').length); row.querySelector('.mp')?.remove(); b.closest('.pmod').remove(); await applyMod(row); }, true);
+  rows.forEach(r => { if (r._mod || !r.isConnected) return; const ex = r.closest('.ex'), ms = ex ? PM.all(r.dataset.m, items[+ex.dataset.idx]) : [];
+    if (ms.length) { r.querySelector('.who').insertAdjacentHTML('beforeend', PM.html(ms)); qpmAdd(r); } }); }, 700);
+// Quick Grid: each past modification is a tap-to-use button in that person's cell (Rich, Dec 23)
+function qpmHtml(row){ if (!row || row._mod) return ''; const ex = row.closest('.ex'); if (!ex) return ''; const ms = PM.all(row.dataset.m, items[+ex.dataset.idx]);
+  return ms.map((m, k) => `<button class="qpm" type="button" data-qi="${ex.dataset.idx}" data-qm="${row.dataset.m}" data-k="${k}">↺ ${esc(PM.lbl(m))}</button>`).join(''); }
+function qpmAdd(row){ const ex = row.closest('.ex'); if (!ex) return; const inp = document.querySelector(`.qgt input[data-qi="${ex.dataset.idx}"][data-qm="${row.dataset.m}"]`);
+  if (!inp || inp.parentElement.querySelector('.qpm')) return; inp.insertAdjacentHTML('beforebegin', qpmHtml(row)); }
+document.addEventListener('click', async e => { const b = e.target.closest('.pmuse, .qpm'); if (!b) return;
+  const row = b.classList.contains('qpm') ? document.querySelector(`.card.ex[data-idx="${b.dataset.qi}"] .mrow[data-m="${b.dataset.qm}"]`) : b.closest('.mrow'); if (!row) return; e.preventDefault(); e.stopPropagation();
+  const m = PM.pick(row.dataset.m, items[+row.closest('.ex').dataset.idx], b); if (!m) return;
+  row._mod = PM.st(m, row.querySelectorAll('.st').length); row.querySelector('.mp')?.remove(); row.querySelector('.pmod')?.remove(); await applyMod(row); if (b.classList.contains('qpm')) qgDraw(); }, true);
 </script>
 <script>
 // Tempo / hold this week: big red bar under the lift name so coaches can't miss it; it carries onto modified lifts too (Rich, Dec 16)

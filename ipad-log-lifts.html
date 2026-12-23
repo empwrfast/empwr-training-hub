@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="icon-log-lifts.png"><link rel="icon" type="image/png" href="icon-log-lifts.png"><meta name="apple-mobile-web-app-title" content="Workout Tracker"><meta name="application-name" content="Workout Tracker">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mr+Dafoe&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="fw.js?v=ls1"></script>
+<script src="fw.js?v=ls2"></script>
 <script src="auth.js" data-mode="staff"></script>
 <style>
 :root{--ink:#12161F;--onyx:#12161F;--red:#EB5345;--wht:#FFFFFF;--bg:var(--wht);--fg:var(--onyx);--card:#F3F4F6;--line:#D9DCE1}
@@ -1056,10 +1056,10 @@ document.addEventListener('click', e => { const b = e.target.closest('.optp:not(
 setInterval(async () => { if (!member || typeof PM === 'undefined') return; const mid = member.id;
   const cards = [...document.querySelectorAll('.ex[data-idx]')].filter(c => c.querySelector('.swapb') && c.dataset.pm !== mid); if (!cards.length) return;
   cards.forEach(c => c.dataset.pm = mid); await PM.load([mid]);
-  cards.forEach(c => { c.querySelector('.pmod')?.remove(); if (c._mod || !member || member.id !== mid) return; const m = PM.of(mid, items[+c.dataset.idx]);
-    if (m) c.querySelector('.swapb').insertAdjacentHTML('beforebegin', PM.html(m)); }); }, 700);
+  cards.forEach(c => { c.querySelector('.pmod')?.remove(); if (c._mod || !member || member.id !== mid) return; const ms = PM.all(mid, items[+c.dataset.idx]);
+    if (ms.length) c.querySelector('.swapb').insertAdjacentHTML('beforebegin', PM.html(ms)); }); }, 700);
 document.addEventListener('click', async e => { const b = e.target.closest('.pmuse'); if (!b || !b.closest('.ex[data-idx]')) return; e.preventDefault();
-  const card = b.closest('.ex'), m = PM.of(member.id, items[+card.dataset.idx]); if (!m) return; await libLoad();
+  const card = b.closest('.ex'), m = PM.pick(member.id, items[+card.dataset.idx], b); if (!m) return; await libLoad();
   card._mod = PM.st(m, card.querySelectorAll('.set').length); card.querySelector('.swp')?.remove(); b.closest('.pmod').remove(); await applySwap(card); });
 </script>
 <script>
