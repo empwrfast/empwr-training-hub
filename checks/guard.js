@@ -8,6 +8,7 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['tv', 'what about the other screens', 'TV: video wall on every page with clips except Release, Resiliency, Reactive'],
   ['tv', 'RESISTANCE VIDEO WALL (Rich, Dec 23)', 'TV: Resistance pages show the list + video wall, one column per path'],
   ['tv', 'everyone on one screen (Rich, Dec 23)', 'TV: PR celebrations show everyone on one screen'],
   ['coach', 'whichever side of set 1 was filled fills both sides', 'Coach: Apply To All fills L & R'],
