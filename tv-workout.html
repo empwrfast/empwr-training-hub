@@ -406,6 +406,59 @@ function fitNames(){
   });
 }
 
+// ===== RESISTANCE VIDEO WALL (Rich, Dec 23): list on the left, every clip playing on the right, one column per path / pair,
+// stacked in the same order as the list (Path 1: A1 over A2, Path 2: A1 over A2, Everyone: A3 over A4). Only Resistance pages with clips.
+const wallOk = pg => pg && !pg.last && /^RESISTANCE$/i.test(String(pg.nm || '').trim()) && pg.items.some(r => vids(r).length);
+function wallHtml(pg){
+  const it = pg.items, tmp = document.createElement('div');
+  const ix = r => { let i = it.indexOf(r); if (i < 0) i = it.findIndex(x => (x.id != null && x.id === r.id) || (x.exercise === r.exercise && x.tempo === r.tempo)); return i; };   // paired runs are copies, so match by id too
+  tmp.innerHTML = groupHtml(it, r => `<div class="wli" data-i="${ix(r)}"></div>`);
+  const G = []; let solo = null;
+  tmp.querySelectorAll('.wli').forEach(el => { const r = it[+el.dataset.i]; if (!r) return; const pb = el.closest('.pairbox'), ch = el.closest('.choose');
+    let key, head, col, cls;
+    if (pb) { const pi = [...pb.parentElement.querySelectorAll(':scope > .pairbox')].indexOf(pb); key = pb; head = (pi ? 'Or ' : '') + 'Path ' + (pi + 1); col = 'Path ' + (pi + 1); cls = pi ? 'w2' : 'w1'; }
+    else if (ch) { key = ch; const t = (ch.querySelector('.chz') || {}).textContent || ''; head = t; col = /everyone/i.test(t) ? 'Everyone' : t.replace(/^Then\s+/i, '').replace(/\s*Paired$/i, ''); cls = /everyone/i.test(t) ? 'w3' : 'w1'; }
+    else { const L = letterOf(r); if (!solo || solo.L !== L) { solo = { L, k: {} }; } key = solo.k; head = ''; col = ''; cls = 'w1'; }
+    let g = G.find(x => x.key === key); if (!g) G.push(g = { key, head, col, cls, L: [] }); g.L.push(r); });
+  G.forEach((g, i) => { const lb = g.L.map(r => (r.tempo || '').replace(/\)$/, '')).filter(Boolean);
+    if (!g.col) { g.col = [...new Set(lb)].join(' + '); g.head = g.L.length > 1 ? g.col + ' Paired' : ''; }
+    if (i && g.cls === 'w1' && G[i - 1].cls === 'w1' && !/^Path/.test(g.col)) g.cls = G[i - 1].alt ? 'w1' : 'w3', g.alt = g.cls === 'w3'; });
+  const lab = r => (r.tempo || '').replace(/\)$/, '');
+  // Rich's own wording for the name when he set one in his A-section layout (e.g. OVER/UNDER GRIP CHINUP or LAT PULLDOWN)
+  const PS = (typeof PRESETS !== 'undefined' ? PRESETS : []), wname = r => { const k = String(r.exercise || '').toUpperCase().trim(), c = PS.map(P => P[k]).find(Boolean);
+    return c && c.nmT ? c.nmT.replace(/\n\s*\n+/g, '<br><span class="orw">or</span> ').replace(/\n/g, '<br>') : String(r.exercise || '').replace(/\s+\/\s+/g, '<br><span class="orw">or</span> '); };
+  const list = G.map(g => (g.head ? `<div class="wgh ${g.cls}">${g.head}</div>` : '') + g.L.map(r => `<div class="wr ${g.cls}"><div class="wlb">${lab(r)}</div><div class="wt"><div class="wnm">${wname(r)}</div>${lastLn(r)}</div><div class="ws"><div class="ww">${r.cue || ''}</div><div class="wsc">${scheme(r)}</div></div></div>`).join('')).join('');
+  const tile = (r, u, cls) => `<div class="wtl ${cls}"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video><div class="wtag">${lab(r)}</div>${u.includes('#') ? `<div class="wcap">${decodeURIComponent(u.split('#')[1])}</div>` : ''}</div>`;
+  const wall = G.filter(g => g.L.some(r => vids(r).length)).map(g => `<div class="wc ${g.cls}"><div class="wch">${g.col}</div>${g.L.filter(r => vids(r).length).map(r => `<div class="wrw">${vids(r).map(u => tile(r, u, g.cls)).join('')}</div>`).join('')}</div>`).join('');
+  return `<div class="vwall"><div class="wlist">${list}</div><div class="wwall" style="grid-template-columns:repeat(${Math.max(1, G.filter(g => g.L.some(r => vids(r).length)).length)},1fr)">${wall}</div></div>`; }
+(() => { const st = document.createElement('style'); st.textContent = `
+#lifts .vwall{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;margin-top:.6vh}
+#lifts .wlist{--k:1;display:flex;flex-direction:column;gap:.7vh;min-height:0;overflow:hidden}
+#lifts .wgh{font:800 calc(1.7vh*var(--k)) Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#EB5345;margin-top:.3vh}#lifts .wgh.w3{color:#12161F}
+#lifts .wr{flex:1 1 auto;align-self:stretch;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:.9vw;background:#fff;border-radius:1.2vh;padding:.6vh .9vw;border-left:.8vh solid #EB5345}
+#lifts .wr.w2{border-left-style:dashed}#lifts .wr.w3{border-left-color:#12161F}
+#lifts .wlb{font-family:'Bebas Neue';font-size:calc(5vh*var(--k));color:#fff;background:#EB5345;border-radius:.8vh;padding:.5vh .8vh .1vh;line-height:1;flex:0 0 auto}
+#lifts .wt{flex:1;min-width:0}#lifts .wnm{font-family:'Bebas Neue';font-size:calc(4.4vh*var(--k));line-height:1.02;letter-spacing:.02em}#lifts .wnm .orw{color:#EB5345;font-size:.7em}
+#lifts .wt .lastln{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:.5vh;font:700 calc(2.3vh*var(--k)) Montserrat,sans-serif;color:#5E6778;gap:.2vh 1.2vw}#lifts .wt .lastln *{font-size:inherit!important;line-height:1.25!important;margin:0!important}#lifts .wt .lastln b{color:#EB5345;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.8em!important}#lifts .wt .lastln i{font-style:normal;color:#12161F}#lifts .wt .lastln .tl{display:inline!important;color:#EB5345}#lifts .wt .lastln span{display:inline!important}
+#lifts .ws{text-align:right;flex:0 1 auto;max-width:50%}#lifts .ww{font-family:'Mr Dafoe';color:#EB5345;font-size:calc(5.2vh*var(--k));line-height:1}
+#lifts .wsc{font-family:'Bebas Neue';color:#EB5345;font-size:calc(3.6vh*var(--k));line-height:1.05}#lifts .vwall .wsc *{display:block!important;font-size:inherit!important;line-height:1.05!important;max-width:none!important}#lifts .vwall .wsc small,#lifts .vwall .wsc .sn2{font:600 .5em Montserrat,sans-serif!important;color:#5E6778!important;margin-top:.3vh!important;text-transform:none}#lifts .vwall .wsc .sn2.tmp{display:inline-block!important;color:#fff!important;padding:.3vh .6vw!important}
+#lifts .wwall{display:grid;gap:.7vw;min-height:0}
+#lifts .wc{display:flex;flex-direction:column;gap:.7vh;min-height:0;background:#fff;border-radius:1.4vh;padding:.7vh;border:.4vh solid #EB5345}#lifts .wc.w2{border-style:dashed}#lifts .wc.w3{border-color:#12161F}
+#lifts .wch{font:800 2.2vh Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#EB5345}#lifts .wc.w3 .wch{color:#12161F}
+#lifts .wrw{flex:1 1 0;min-height:0;display:flex;gap:.5vw}
+#lifts .wtl{position:relative;flex:1 1 0;min-width:0;border-radius:1vh;overflow:hidden;background:#12161F;border:.4vh solid #EB5345}#lifts .wtl.w2{border-style:dashed}#lifts .wtl.w3{border-color:#12161F}
+#lifts .wtl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
+#lifts .wtag{position:absolute;left:.6vh;top:.6vh;background:#EB5345;color:#fff;font-family:'Bebas Neue';font-size:5vh;line-height:1;padding:.5vh .8vh .2vh;border-radius:.8vh}
+#lifts .vwall div{max-width:none!important}#lifts .vwall .ws{max-width:50%!important;flex:0 0 auto}#lifts .vwall .wnm,#lifts .vwall .wt{text-align:left!important;color:#12161F!important}#lifts .vwall .wt .lastln,#lifts .vwall .wt .lastln *{white-space:normal!important}
+#lifts .wcap{position:absolute;left:0;right:0;bottom:0;padding:1vh .6vw;background:linear-gradient(transparent,rgba(18,22,31,.9));color:#fff;font:800 1.9vh Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase}`;
+  document.head.appendChild(st);
+  // the list shrinks its words until nothing spills over (no overlap, ever)
+  const fit = () => { const W = document.querySelector('#lifts .wlist'); if (!W) return; let k = 1; W.style.setProperty('--k', k);
+    const over = () => W.scrollHeight > W.clientHeight + 1 || [...W.querySelectorAll('.wr')].some(r => r.scrollWidth > r.clientWidth + 1);
+    while (over() && k > 0.45) { k -= 0.04; W.style.setProperty('--k', k.toFixed(2)); } };
+  let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+  const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(go).observe(el, { childList: true }); go(); };
+  start(); addEventListener('resize', go); })();
 // Same label twice in a row (B1 / B1) = choose one. New letter (B > C) = extra space.
 const letterOf = r => ((r.tempo||'').match(/^[A-Z]/i)||[''])[0].toUpperCase();
 function groupHtml(list, card){
@@ -485,7 +538,7 @@ function draw(){
   el.innerHTML =
     `<div id="band"><div class="l"><span class="nm">${pg.nm}</span><span class="q">${pg.nm === 'RELEASE' ? '' : pg.q}</span></div>`+
     `<span class="tm">${pg.tm ? pg.tm+' min' : ''}</span></div>`+
-    (pg.last ? lastHtml() : presetFor(pg) ? presetHtml(pg) : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}${vidOf(r)?' hasvid':''}">
+    (pg.last ? lastHtml() : wallOk(pg) ? wallHtml(pg) : presetFor(pg) ? presetHtml(pg) : (pg.nm === 'REACTIVE' && /intro/i.test(pg.q)) ? introHtml(pg.items) : pg.nm === 'RELEASE' ? releaseHtml(pg.items) : /^RESILIENCY/i.test(pg.nm) ? resHtml(pg.items) : groupHtml(pg.items, (r,gap)=>/\s\/\s/.test(r.exercise||'') && !maxRule(r) ? `<div class="lift stk${gap?' gap':''}${vidOf(r)?' hasvid':''}">
       <div>${String(r.exercise).split(/\s+\/\s+/).map(x=>`<div class="stkl"><span class="sn">${r.tempo||''}</span><div class="ex">${x}</div></div>`).join('')}</div>
       <div class="stc">${r.cue||''}</div><div class="scheme">${scheme(r)}</div>${lastLn(r)}${vidOf(r)}</div>` : `<div class="lift${gap?' gap':''}${vidOf(r)?' hasvid':''}"><div class="n">${r.tempo||''}</div>
       <div><div class="ex">${String(r.exercise||'').replace(/\s+\/\s+/g, ' <span class="orw">or</span> ')}${r.cue ? `<span class="cue cin">${r.cue}</span>` : ''}</div>${maxRule(r) ? `<div class="note">${maxRule(r)}</div>` : ''}</div>
@@ -521,7 +574,7 @@ const vids = r => String(r && r.video_url || '').split('|').filter(u => /\.mp4($
 const vidOf = r => { const v = vids(r); if (!v.length) return ''; if (v.length === 1) return `<video class="lv" src="${v[0].split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>`;
   return `<div class="lv lvd">${v.map(u => `<div class="lvi"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video>${u.includes('#') ? `<b>${decodeURIComponent(u.split('#')[1])}</b>` : ''}</div>`).join('')}</div>`; };
 function fitLifts(){ const L = document.getElementById('lifts'); if (!L || L.querySelector('.wucols') || L.classList.contains('many')) return;
-  if (L.querySelector('.hkw, .res, .ltwrap, .apre') || document.body.classList.contains('jpage') || document.body.classList.contains('fewpage')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
+  if (L.querySelector('.hkw, .res, .ltwrap, .apre, .vwall') || document.body.classList.contains('jpage') || document.body.classList.contains('fewpage')) { [...L.children].forEach(c => c.style.zoom = ''); return; }   // force plate intro, Resiliency, last time: own layouts, no zoom (Rich, Dec 10)
   const kids = [...L.children].filter(c => c.id !== 'band' && c.id !== 'navrow');
   const set = z => kids.forEach(c => c.style.zoom = z);
   set(1); let z = 1;
