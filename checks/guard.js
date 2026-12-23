@@ -103,6 +103,10 @@ const MUST = [
   ['prog', "eq('session_id', s.id)", 'My Progress: Program loads one session at a time (lifts never cut off at 1,000 rows)'],
   ['prog', "the phase we're in now", 'My Progress: Program opens on the current phase, day and week'],
   ['prog', '(archive|1-on-1)', 'My Progress: archive and 1-on-1 blocks hidden from members'],
+  ['prog', "P.blocks.map(x =>", 'My Progress: phases listed oldest to newest'],
+  ['prog', 'one workout per day, no class times', 'My Progress: no session times on the Program tab'],
+  ['prog', 'data-go="start"', 'My Progress: Start At The Beginning / Where I Left Off'],
+  ['prog', "'%RESISTANCE%'", 'My Progress: warm-up-only days stay hidden'],
   // Cardio tracker (iPad + phone)
   ['ipadres', "f('pace', 'Avg Pace /500m'", 'Concept 2 rower / ski: avg watts, pace, stroke rate'],
   ['ipadres', "f('top_speed', 'Top Speed (mph)'", 'Woodway: top speed instead of cals'],
