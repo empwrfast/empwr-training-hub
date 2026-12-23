@@ -408,10 +408,12 @@ function fitNames(){
 
 // ===== RESISTANCE VIDEO WALL (Rich, Dec 23): list on the left, every clip playing on the right, one column per path / pair,
 // stacked in the same order as the list (Path 1: A1 over A2, Path 2: A1 over A2, Everyone: A3 over A4). Only Resistance pages with clips.
-const wallOk = pg => pg && !pg.last && /^RESISTANCE$/i.test(String(pg.nm || '').trim()) && pg.items.some(r => vids(r).length);
+// all pages with clips and 2+ exercises (Rich, Dec 23: "what about the other screens"); not Release, Resiliency, the Reactive intro or the last-time page
+const wallOk = pg => pg && !pg.last && !/^(RELEASE|RESILIENCY)/i.test(String(pg.nm || '').trim()) && !(pg.nm === 'REACTIVE' && /intro/i.test(pg.q || '')) && (pg.items || []).length >= 2 && pg.items.some(r => vids(r).length);
 function wallHtml(pg){
   const it = pg.items, tmp = document.createElement('div');
-  tmp.innerHTML = groupHtml(it, r => `<div class="wli" data-i="${it.indexOf(r)}"></div>`);
+  const ix = r => { let i = it.indexOf(r); if (i < 0) i = it.findIndex(x => (x.id != null && x.id === r.id) || (x.exercise === r.exercise && x.tempo === r.tempo)); return i; };   // paired runs are copies, so match by id too
+  tmp.innerHTML = groupHtml(it, r => `<div class="wli" data-i="${ix(r)}"></div>`);
   const G = []; let solo = null;
   tmp.querySelectorAll('.wli').forEach(el => { const r = it[+el.dataset.i]; if (!r) return; const pb = el.closest('.pairbox'), ch = el.closest('.choose');
     let key, head, col, cls;
@@ -423,7 +425,10 @@ function wallHtml(pg){
     if (!g.col) { g.col = [...new Set(lb)].join(' + '); g.head = g.L.length > 1 ? g.col + ' Paired' : ''; }
     if (i && g.cls === 'w1' && G[i - 1].cls === 'w1' && !/^Path/.test(g.col)) g.cls = G[i - 1].alt ? 'w1' : 'w3', g.alt = g.cls === 'w3'; });
   const lab = r => (r.tempo || '').replace(/\)$/, '');
-  const list = G.map(g => (g.head ? `<div class="wgh ${g.cls}">${g.head}</div>` : '') + g.L.map(r => `<div class="wr ${g.cls}"><div class="wlb">${lab(r)}</div><div class="wt"><div class="wnm">${String(r.exercise || '').replace(/\s+\/\s+/g, '<br><span class="orw">or</span> ')}</div>${lastLn(r)}</div><div class="ws"><div class="ww">${r.cue || ''}</div><div class="wsc">${scheme(r)}</div></div></div>`).join('')).join('');
+  // Rich's own wording for the name when he set one in his A-section layout (e.g. OVER/UNDER GRIP CHINUP or LAT PULLDOWN)
+  const PS = (typeof PRESETS !== 'undefined' ? PRESETS : []), wname = r => { const k = String(r.exercise || '').toUpperCase().trim(), c = PS.map(P => P[k]).find(Boolean);
+    return c && c.nmT ? c.nmT.replace(/\n\s*\n+/g, '<br><span class="orw">or</span> ').replace(/\n/g, '<br>') : String(r.exercise || '').replace(/\s+\/\s+/g, '<br><span class="orw">or</span> '); };
+  const list = G.map(g => (g.head ? `<div class="wgh ${g.cls}">${g.head}</div>` : '') + g.L.map(r => `<div class="wr ${g.cls}"><div class="wlb">${lab(r)}</div><div class="wt"><div class="wnm">${wname(r)}</div>${lastLn(r)}</div><div class="ws"><div class="ww">${r.cue || ''}</div><div class="wsc">${scheme(r)}</div></div></div>`).join('')).join('');
   const tile = (r, u, cls) => `<div class="wtl ${cls}"><video src="${u.split('#')[0]}" muted autoplay loop playsinline preload="auto"></video><div class="wtag">${lab(r)}</div>${u.includes('#') ? `<div class="wcap">${decodeURIComponent(u.split('#')[1])}</div>` : ''}</div>`;
   const wall = G.filter(g => g.L.some(r => vids(r).length)).map(g => `<div class="wc ${g.cls}"><div class="wch">${g.col}</div>${g.L.filter(r => vids(r).length).map(r => `<div class="wrw">${vids(r).map(u => tile(r, u, g.cls)).join('')}</div>`).join('')}</div>`).join('');
   return `<div class="vwall"><div class="wlist">${list}</div><div class="wwall" style="grid-template-columns:repeat(${Math.max(1, G.filter(g => g.L.some(r => vids(r).length)).length)},1fr)">${wall}</div></div>`; }
