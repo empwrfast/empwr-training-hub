@@ -431,13 +431,13 @@ function wallHtml(pg){
 #lifts .vwall{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;margin-top:.6vh}
 #lifts .wlist{--k:1;display:flex;flex-direction:column;gap:.7vh;min-height:0;overflow:hidden}
 #lifts .wgh{font:800 calc(1.7vh*var(--k)) Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#EB5345;margin-top:.3vh}#lifts .wgh.w3{color:#12161F}
-#lifts .wr{flex:1 1 auto;min-height:0;display:flex;align-items:center;gap:.9vw;background:#fff;border-radius:1.2vh;padding:.6vh .9vw;border-left:.8vh solid #EB5345}
+#lifts .wr{flex:1 1 auto;align-self:stretch;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:.9vw;background:#fff;border-radius:1.2vh;padding:.6vh .9vw;border-left:.8vh solid #EB5345}
 #lifts .wr.w2{border-left-style:dashed}#lifts .wr.w3{border-left-color:#12161F}
 #lifts .wlb{font-family:'Bebas Neue';font-size:calc(5vh*var(--k));color:#fff;background:#EB5345;border-radius:.8vh;padding:.5vh .8vh .1vh;line-height:1;flex:0 0 auto}
 #lifts .wt{flex:1;min-width:0}#lifts .wnm{font-family:'Bebas Neue';font-size:calc(4.4vh*var(--k));line-height:1.02;letter-spacing:.02em}#lifts .wnm .orw{color:#EB5345;font-size:.7em}
-#lifts .wt .lastln{margin-top:.4vh;font-size:calc(2.2vh*var(--k));gap:.2vh 1.2vw}
+#lifts .wt .lastln{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:.5vh;font:700 calc(2.3vh*var(--k)) Montserrat,sans-serif;color:#5E6778;gap:.2vh 1.2vw}#lifts .wt .lastln *{font-size:inherit!important;line-height:1.25!important;margin:0!important}#lifts .wt .lastln b{color:#EB5345;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.8em!important}#lifts .wt .lastln i{font-style:normal;color:#12161F}#lifts .wt .lastln .tl{display:inline!important;color:#EB5345}#lifts .wt .lastln span{display:inline!important}
 #lifts .ws{text-align:right;flex:0 1 auto;max-width:50%}#lifts .ww{font-family:'Mr Dafoe';color:#EB5345;font-size:calc(5.2vh*var(--k));line-height:1}
-#lifts .wsc{font-family:'Bebas Neue';color:#EB5345;font-size:calc(3.6vh*var(--k));line-height:1.05}#lifts .wsc .sn2,#lifts .wsc small{font-size:.6em}
+#lifts .wsc{font-family:'Bebas Neue';color:#EB5345;font-size:calc(3.6vh*var(--k));line-height:1.05}#lifts .vwall .wsc *{display:block!important;font-size:inherit!important;line-height:1.05!important;max-width:none!important}#lifts .vwall .wsc small,#lifts .vwall .wsc .sn2{font:600 .5em Montserrat,sans-serif!important;color:#5E6778!important;margin-top:.3vh!important;text-transform:none}#lifts .vwall .wsc .sn2.tmp{display:inline-block!important;color:#fff!important;padding:.3vh .6vw!important}
 #lifts .wwall{display:grid;gap:.7vw;min-height:0}
 #lifts .wc{display:flex;flex-direction:column;gap:.7vh;min-height:0;background:#fff;border-radius:1.4vh;padding:.7vh;border:.4vh solid #EB5345}#lifts .wc.w2{border-style:dashed}#lifts .wc.w3{border-color:#12161F}
 #lifts .wch{font:800 2.2vh Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;color:#EB5345}#lifts .wc.w3 .wch{color:#12161F}
@@ -445,11 +445,12 @@ function wallHtml(pg){
 #lifts .wtl{position:relative;flex:1 1 0;min-width:0;border-radius:1vh;overflow:hidden;background:#12161F;border:.4vh solid #EB5345}#lifts .wtl.w2{border-style:dashed}#lifts .wtl.w3{border-color:#12161F}
 #lifts .wtl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
 #lifts .wtag{position:absolute;left:.6vh;top:.6vh;background:#EB5345;color:#fff;font-family:'Bebas Neue';font-size:5vh;line-height:1;padding:.5vh .8vh .2vh;border-radius:.8vh}
+#lifts .vwall div{max-width:none!important}#lifts .vwall .ws{max-width:50%!important;flex:0 0 auto}#lifts .vwall .wnm,#lifts .vwall .wt{text-align:left!important;color:#12161F!important}#lifts .vwall .wt .lastln,#lifts .vwall .wt .lastln *{white-space:normal!important}
 #lifts .wcap{position:absolute;left:0;right:0;bottom:0;padding:1vh .6vw;background:linear-gradient(transparent,rgba(18,22,31,.9));color:#fff;font:800 1.9vh Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase}`;
   document.head.appendChild(st);
   // the list shrinks its words until nothing spills over (no overlap, ever)
   const fit = () => { const W = document.querySelector('#lifts .wlist'); if (!W) return; let k = 1; W.style.setProperty('--k', k);
-    const over = () => W.scrollHeight > W.clientHeight + 1 || [...W.querySelectorAll('.wr')].some(r => r.scrollWidth > r.clientWidth + 1 || r.scrollHeight > r.clientHeight + 1);
+    const over = () => W.scrollHeight > W.clientHeight + 1 || [...W.querySelectorAll('.wr')].some(r => r.scrollWidth > r.clientWidth + 1);
     while (over() && k > 0.45) { k -= 0.04; W.style.setProperty('--k', k.toFixed(2)); } };
   let t; const go = () => { clearTimeout(t); t = setTimeout(fit, 120); };
   const start = () => { const el = document.getElementById('lifts'); if (!el) return setTimeout(start, 300); new MutationObserver(go).observe(el, { childList: true }); go(); };
