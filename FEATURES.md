@@ -41,4 +41,7 @@ This is the rulebook for the TV, Coach Log, member app and My Progress. Every ch
 **My Progress**
 - Program opens on the current phase, today's day and week, and loads one session at a time so the lifts always show.
 - Archive and 1-on-1 blocks never show in the Program tab.
+- Phases run oldest to newest, one workout per day, no class times.
+- Members pick Start At The Beginning (suggested) or Where I Left Off, and their spot is remembered on their phone.
+- Old days that only have a warm-up in the system stay hidden.
 - Tempo weeks are labelled and left out of est. 5RM and heaviest.

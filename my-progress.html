@@ -273,26 +273,62 @@ async function renderProgram() {
     P.b = b.id; P.d = null; P.today = true;
     P.w = Math.max(1, Math.floor((new Date(today + 'T12:00') - new Date(b.start_date + 'T12:00')) / 6048e5 + 0.01) + 1);
   }
+  P.mode = null;
+  const sv = progSaved();
+  if (sv && sv.m === 'left') return goLeftOff();
+  if (sv && sv.m === 'start' && P.blocks.some(b => b.id === sv.b)) { P.mode = 'start'; P.b = sv.b; P.d = sv.d; P.w = sv.w; P.today = false; }
   await loadBlock();
+}
+// Start at the beginning (oldest phase) or jump to where they left off at EMPWR (Rich, Dec 23). The choice and the spot are remembered on their phone.
+const progKey = () => 'empwr-prog-' + D.member.id;
+function progSaved() { try { return JSON.parse(localStorage.getItem(progKey())); } catch (e) { return null; } }
+function progSave() { if (!P.mode) return; try { localStorage.setItem(progKey(), JSON.stringify({ m: P.mode, b: P.b, d: P.d, w: P.w })); } catch (e) {} }
+function goStart() { P.mode = 'start'; P.b = P.blocks[0].id; P.d = null; P.w = 1; P.today = false; return loadBlock(); }
+async function goLeftOff() {   // the workout after the last one they logged; nothing logged yet = this week at EMPWR
+  P.mode = 'left'; P.today = false;
+  const last = D.logs.filter(l => l.session_id).slice(-1)[0];
+  const { data } = last ? await sb.from('program_sessions').select('id,block_id,day,week').eq('id', last.session_id) : { data: [] };
+  const x = (data || [])[0], i = x ? P.blocks.findIndex(b => b.id === x.block_id) : -1;
+  if (i < 0) {
+    const t = ymd(new Date()), b = P.blocks.filter(b => b.end_date >= t).pop() || P.blocks[P.blocks.length - 1];
+    P.b = b.id; P.d = null; P.today = true; P.w = Math.max(1, Math.floor((new Date(t + 'T12:00') - new Date(b.start_date + 'T12:00')) / 6048e5 + 0.01) + 1);
+    return loadBlock();
+  }
+  P.b = x.block_id; P.d = x.day; P.w = x.week; await loadBlock();
+  const pair = d => Math.floor(DAYORD.indexOf(d) / 2);   // Mon and Tue, Wed and Thu, Fri and Sat run the same workout
+  const nx = P.days.find(d => pair(d) > pair(x.day) && P.ses.some(s => s.day === d && s.week === x.week));
+  if (nx) P.d = nx;
+  else if (P.weeks.includes(x.week + 1)) { P.w = x.week + 1; P.d = P.days[0]; }
+  else if (P.blocks[i + 1]) { P.b = P.blocks[i + 1].id; P.d = null; P.w = 1; return loadBlock(); }
+  return showSession();
 }
 async function loadBlock() {
   const blk = P.b, { data: ss } = await sb.from('program_sessions').select('id,week,day,title,slot').eq('block_id', P.b).order('week');
   if (blk !== P.b) return;
-  P.ses = ss || []; P.items = {};
-  const days = [...new Set(P.ses.map(s => s.day + '|' + s.slot))].sort((a, b) => DAYORD.indexOf(a.split('|')[0]) - DAYORD.indexOf(b.split('|')[0]) || a.localeCompare(b));
+  // one workout per day, no class times (Rich, Dec 23): every class on a day runs the same workout. Use the one they logged, then the class they usually log, then the first class.
+  const did = new Set(D.logs.map(l => l.session_id)), use = {}, one = {};
+  (ss || []).forEach(s => { const k = s.day + '|' + s.slot; use[k] = (use[k] || 0) + (did.has(s.id) ? 100 : 1); });
+  const rank = s => (did.has(s.id) ? 1e6 : 0) + use[s.day + '|' + s.slot];
+  (ss || []).slice().sort((a, b) => String(a.slot).localeCompare(String(b.slot))).forEach(s => { const k = s.day + s.week; if (!one[k] || rank(s) > rank(one[k])) one[k] = s; });
+  P.ses = Object.values(one); P.items = {};
+  // a day with only a warm-up in the system (a few old ones) stays hidden, unless they logged it
+  const { data: li, error: le } = await sb.from('program_items').select('session_id').in('session_id', P.ses.map(s => s.id)).ilike('intensity', '%RESISTANCE%');
+  if (blk !== P.b) return;
+  if (!le && (li || []).length) { const ids = new Set(li.map(x => x.session_id)), ok = new Set(P.ses.filter(s => ids.has(s.id) || did.has(s.id)).map(s => s.day)); P.ses = P.ses.filter(s => ok.has(s.day)); }
+  const days = [...new Set(P.ses.map(s => s.day))].sort((a, b) => DAYORD.indexOf(a) - DAYORD.indexOf(b));
   const weeks = [...new Set(P.ses.map(s => s.week))].sort((a, b) => a - b);
   if (!weeks.includes(P.w)) P.w = P.w > weeks[weeks.length - 1] ? weeks[weeks.length - 1] : weeks[0];
   if (!days.includes(P.d)) {
     const t = P.today ? (new Date().getDay() + 6) % 7 : 0;
-    const has = days.filter(d => P.ses.some(s => s.day + '|' + s.slot === d && s.week === P.w));   // skip one-off slots with nothing that week
-    P.d = has.find(d => DAYORD.indexOf(d.split('|')[0]) >= t) || has[0] || days[0];
+    const has = days.filter(d => P.ses.some(s => s.day === d && s.week === P.w));   // skip days with nothing that week
+    P.d = has.find(d => DAYORD.indexOf(d) >= t) || has[0] || days[0];
   }
   P.today = false;
   P.days = days; P.weeks = weeks; await showSession();
 }
 // load ONE session's exercises at a time: a whole phase is 3,000+ rows and the database only sends 1,000, which cut off the lifts (Dec 22)
 async function showSession() {
-  const s = P.ses.find(x => x.day + '|' + x.slot === P.d && x.week === P.w);
+  const s = P.ses.find(x => x.day === P.d && x.week === P.w);
   if (s && !P.items[s.id]) {
     const { data: it, error } = await sb.from('program_items').select('*').eq('session_id', s.id).order('item_order');
     if (!error) {
@@ -304,16 +340,18 @@ async function showSession() {
   drawProgram();
 }
 function drawProgram() {
-  const b = P.blocks.find(x => x.id === P.b) || {}, multiSlot = new Set(P.days.map(d => d.split('|')[0])).size < P.days.length;
-  const dayLbl = d => { const [dd, sl] = d.split('|'); return multiSlot ? `${dd} ${fmtSlot(sl)}` : dd; };
-  const s = P.ses.find(x => x.day + '|' + x.slot === P.d && x.week === P.w);
+  const b = P.blocks.find(x => x.id === P.b) || {};
+  const s = P.ses.find(x => x.day === P.d && x.week === P.w);
   const items = (s && P.items[s.id]) || [];
   const log = s && D.logs.find(l => l.session_id === s.id);
   const mySets = log ? D.sets.filter(x => x.workout_log_id === log.id) : [];
-  let html = `<div class="card"><h3>The Program</h3><div class="sub">Every day from a phase, weeks 1 to 4. Repeat any workout, anywhere.</div>
-    <div class="chiprow">${P.blocks.slice().reverse().map(x => `<button data-pb="${x.id}" class="${x.id === P.b ? 'on' : ''}">${esc(x.name)}${x.end_date >= ymd(new Date()) ? ' (Now)' : ''}</button>`).join('')}</div>
+  progSave();
+  let html = `<div class="card"><h3>Where Do You Want To Start?</h3><div class="sub">We suggest the beginning: the oldest phase, Week 1, then work your way up. Or jump in where you left off at EMPWR.</div>
+    <div class="chiprow"><button data-go="start" class="${P.mode === 'start' ? 'on' : ''}">Start At The Beginning</button><button data-go="left" class="${P.mode === 'left' ? 'on' : ''}">Where I Left Off</button></div></div>
+    <div class="card"><h3>The Program</h3><div class="sub">Every phase, oldest to newest. Repeat any workout, anywhere.</div>
+    <div class="chiprow">${P.blocks.map(x => `<button data-pb="${x.id}" class="${x.id === P.b ? 'on' : ''}">${esc(x.name)}${x.end_date >= ymd(new Date()) ? ' (Now)' : ''}</button>`).join('')}</div>
     <div class="sub" style="margin:2px 0 6px">${short(b.start_date + 'T12:00')} to ${short(b.end_date + 'T12:00')}</div>
-    <div class="chiprow">${P.days.map(d => `<button data-pd="${d}" class="${d === P.d ? 'on' : ''}">${esc(dayLbl(d))}</button>`).join('')}</div>
+    <div class="chiprow">${P.days.map(d => `<button data-pd="${d}" class="${d === P.d ? 'on' : ''}">${esc(d)}</button>`).join('')}</div>
     <div class="chiprow">${P.weeks.map(w => `<button data-pw="${w}" class="${w === P.w ? 'on' : ''}">Week ${w}</button>`).join('')}</div></div>`;
   if (!s) html += '<div class="card">Nothing programmed for this day and week.</div>';
   else {
@@ -331,11 +369,11 @@ function drawProgram() {
     html += '</div>';
   }
   $('prog').innerHTML = html;
+  $('prog').querySelectorAll('[data-go]').forEach(x => x.onclick = () => { $('prog').innerHTML = '<div class="card">Loading...</div>'; x.dataset.go === 'start' ? goStart() : goLeftOff(); });
   $('prog').querySelectorAll('[data-pb]').forEach(x => x.onclick = () => { P.b = +x.dataset.pb; P.d = null; P.w = 1; $('prog').innerHTML = '<div class="card">Loading...</div>'; loadBlock(); });
   $('prog').querySelectorAll('[data-pd]').forEach(x => x.onclick = () => { P.d = x.dataset.pd; showSession(); });
   $('prog').querySelectorAll('[data-pw]').forEach(x => x.onclick = () => { P.w = +x.dataset.pw; showSession(); });
 }
-const fmtSlot = sl => { if (!sl) return ''; const [h, m] = sl.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'AM' : 'PM'); };
 
 // Coach view: staff can open any active member
 let qt; $('q').oninput = e => { clearTimeout(qt); qt = setTimeout(async () => {
