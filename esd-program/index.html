@@ -1624,7 +1624,7 @@ function stTitle(e){const S0=SYS[sysOf(e.k)],ic=S0?S0.ic+' ':'',rp=(e.ql||[]).fi
  return ic+t.replace(/\b([a-z])(?=[a-z])/g,c=>c.toUpperCase())+' | EMPWR ESD'}
 function stDesc(e){const S0=SYS[sysOf(e.k)],L=[],nm=hName(e);L.push((S0?S0.ic+' ':'')+nm.replace(/\b([a-z])(?=[a-z])/g,c=>c.toUpperCase()));if(S0)L.push(S0.nm+' bout: '+S0.how+'.');const PL=partsLines(e);if(PL.length){L.push('');PL.forEach(x=>L.push(x))}L.push('');
  const ln=(ic,a)=>{a=a.filter(Boolean);if(a.length)L.push(ic+' '+a.join(' · '))};
- ln('⏱',[e.time!=null?mss(e.time)+' min':null]);ln('📏',[hDist(e),e.spd!=null?hSpd(e.spd)+' '+hSpdU()+' avg':null,e.tops!=null?hSpd(e.tops)+' '+hSpdU()+' top':null]);
+ ln('⏱',[e.time!=null?mss(e.time)+' min':null]);ln('📏',[hDist(e),e.spd!=null?hSpd(e.spd)+' '+hSpdU()+' avg':null,e.tops!=null?hSpd(e.tops)+' '+hSpdU()+' top':null]);ln('⛰️',[e.elev!=null?e.elev+' m elev gain':null]);
  ln('⚡',[e.avgw!=null?e.avgw+' W avg':null,e.maxw!=null?e.maxw+' W max':null]);ln('🔄',[e.rpm!=null?(e.parts?'~':'')+e.rpm+' '+hCad(e)+' avg':null,e.rpmx!=null?e.rpmx+' max':null]);
  ln('❤️',[e.hr!=null?e.hr+' bpm avg':null,e.hrmax!=null?e.hrmax+' max':null]);ln('🔥',[e.cal!=null?e.cal+' cal':null]);
  const R=(e.ql||[]).filter(x=>/^Rep /.test(x.p));if(R.length){L.push('');L.push('Reps');R.forEach(x=>{const v=[x.dist!=null?x.dist+' '+(x.du||''):null,x.cal!=null?x.cal+' cal':null,x.b!=null?x.b+' '+hUnit(x,'b'):null,x.a!=null?(x.au?'~':'')+x.a+' '+hUnit(x,'a'):null,x.hrPost!=null?'HR '+(x.hrPre!=null?x.hrPre+'→':'')+x.hrPost:null,x.hrDrop!=null?'↓'+x.hrDrop+' in rest':null].filter(Boolean);if(v.length)L.push(x.p+': '+v.join(' · '))})}
@@ -1670,17 +1670,17 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
  +'<div class="pg"><div><label for="p_d">Date</label><input id="p_d" type="date" value="'+t0.toISOString().slice(0,10)+'" max="'+new Date().toISOString().slice(0,10)+'"></div>'+wkPickHTML('p')
  +'<div><label for="p_m">Machine</label><select id="p_m">'+Object.entries(MACH).map(([k,v])=>'<option value="'+k+'"'+(k===(ls.get('bpMach','bike'))?' selected':'')+'>'+esc(v.n||v.name||k)+'</option>').join('')+'</select></div>'
  +'<div><label for="p_time">Time (min:sec)</label><input id="p_time" inputmode="numeric" placeholder="60:00"></div>'
- +[['dist','Distance ('+(units==='mi'?'mi':'km')+')','decimal'],['spd','Avg speed ('+hSpdU()+')','decimal'],['avgw','Avg watts','numeric'],['maxw','Max watts','numeric'],['rpm','Avg cadence','numeric'],['hr','Avg heart rate','numeric'],['cal','Calories','numeric'],['rpe','Effort (1 to 10)','numeric']].map(f=>'<div><label for="p_'+f[0]+'">'+f[1]+'</label><input id="p_'+f[0]+'" type="number" inputmode="'+f[2]+'"></div>').join('')+'</div>'
+ +[['dist','Distance ('+(units==='mi'?'mi':'km')+')','decimal'],['spd','Avg speed ('+hSpdU()+')','decimal'],['avgw','Avg watts','numeric'],['maxw','Max watts','numeric'],['rpm','Avg cadence','numeric'],['hr','Avg heart rate','numeric'],['cal','Calories','numeric'],['elev','Elevation gain (m, Zwift)','numeric'],['rpe','Effort (1 to 10)','numeric']].map(f=>'<div><label for="p_'+f[0]+'">'+f[1]+'</label><input id="p_'+f[0]+'" type="number" inputmode="'+f[2]+'"></div>').join('')+'</div>'
  +'<label for="p_note">Notes</label><textarea id="p_note"></textarea><button class="go" id="p_save" type="button" style="width:100%;margin-top:12px">Save Bout</button><button id="p_x" type="button" style="width:100%;margin-top:8px">Cancel</button>';
  s.hidden=false;wkPickWire('p');S('p_time').oninput=ev=>{const x=ev.target,d=x.value.replace(/\D/g,'').slice(0,5);x.value=d.length>2?d.slice(0,-2)+':'+d.slice(-2):d};S('p_x').onclick=()=>s.hidden=true;
  S('p_save').onclick=()=>{const v=id=>{const x=S('p_'+id).value;return x===''?null:+x},pm=S('p_m').value,wt=wkPickRead('p',pm),e={d:S('p_d').value||t0.toISOString().slice(0,10),k:wt.k,nm:wt.nm,cu:wt.cu,m:pm,w:null,p:null,am:null,rp:null,en:null,note:S('p_note').value.trim()||null,rpe:v('rpe'),past:true};
-  e.du=duOf(e.m)||undefined;F.forEach(f=>e[f]=null);e.time=S('p_time').value?tParse(S('p_time').value):null;['dist','spd','avgw','maxw','rpm','hr','cal'].forEach(f=>e[f]=v(f));
+  e.du=duOf(e.m)||undefined;F.forEach(f=>e[f]=null);e.time=S('p_time').value?tParse(S('p_time').value):null;['dist','spd','avgw','maxw','rpm','hr','cal','elev'].forEach(f=>e[f]=v(f));
   if(units==='mi'&&!e.du){if(e.dist!=null)e.dist=Math.round(e.dist*1.609344*100)/100;if(e.spd!=null)e.spd=Math.round(e.spd*1.609344*10)/10}
   const log=ls.get('bpLog',[]);log.push(e);log.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);ls.set('bpLog',log);s.hidden=true;render();try{track('past',e.k)}catch(x){}}}
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-24d';
+const APPV='2026-12-25a';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
