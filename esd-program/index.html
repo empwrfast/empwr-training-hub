@@ -592,6 +592,22 @@ input.auto{color:#9aa0a8!important;font-style:italic}
 :root[data-theme=dark] .pickC,:root[data-theme=dark] .mvGo,:root[data-theme=dark] #logCard{background:#0d0f13!important;border:1px solid rgba(255,255,255,.07)!important}
 .pickT{font-weight:700;letter-spacing:.01em}
 :root[data-theme=dark] .tabbar{background:rgba(0,0,0,.82)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.06)!important}
+</style><style>/* ===== Premium look, rest of the app (Rich, Dec 25) ===== */
+main .card > h3,main .card > div > h3,main .card h3:first-child{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.02em;font-size:26px;line-height:1.05}main .card h2:not(.today h2){font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.02em;font-size:30px;line-height:1.05}
+.pgB h3{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em}
+.pgSt{gap:0!important;display:grid!important;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:6px 0 4px}
+.pgSt div{padding:12px 0 10px;text-align:center}.pgSt div+div{border-left:1px solid var(--line)}
+.pgSt span{font-size:10px!important;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:1!important;color:var(--mute);order:2;margin-top:4px}
+.pgSt div{display:flex;flex-direction:column}.pgSt b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400!important;font-size:36px!important;line-height:1;order:1}
+.pgBe b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:32px!important;line-height:1}
+.hbM,.hbG{gap:0!important;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.hbM div,.hbG div{background:none!important;border-radius:0!important;padding:10px 8px!important}
+.hbM div+div,.hbG div+div{border-left:1px solid var(--line)}.hbG div:nth-child(3n+1){border-left:0}.hbG div:nth-child(n+4){border-top:1px solid var(--line)}
+.hbM b,.hbG b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:22px!important;line-height:1.05;letter-spacing:.01em}
+.hbM span,.hbG span{letter-spacing:.14em!important}
+main .go:not(.startBig){border-radius:999px;font-weight:800;letter-spacing:.03em}
+.poWk{border-radius:16px}.poPh b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.03em}
+:root[data-theme=dark] .poWk.cu{background:linear-gradient(180deg,#14161b,#0b0c0f);box-shadow:0 0 0 1px #EB5345,0 8px 24px rgba(235,83,69,.15)}
 </style></head>
 <body>
 <main>
@@ -1650,7 +1666,7 @@ function mvGoTxt(){const P=mobPlan(),n=P.cat.reduce((a,b)=>a+b.length,0);const t
 S('mvGo').onclick=()=>setTab('move');try{mvGoTxt()}catch(e){}
 /* ===== History cards, past bouts, Strava posts ===== */
 var HNM={tue:'Long Ride',fri:'Recovery Ride',sat:'Short Bursts',satf:'Long Intervals'};
-function hName(e){if(e.nm&&(e.cu||!['tue','fri','sat','satf'].includes(e.k)))return String(e.nm).replace(/ · (Echo Bike|Smart Trainer|Rower|VersaClimber|SkiErg|Bike Erg|Curved Treadmill|Indoor Run|Outdoor Run).*$/,'');const HNM={tue:'Long Ride',fri:'Recovery Ride',sat:'Short Bursts',satf:'Long Intervals'};return HNM[e.k]?(e.w?'Week '+e.w+' ':'')+HNM[e.k]:String(e.nm||'Bout').replace(/ · .*$/,'')}
+function hName(e){if(e.nm&&(e.cu||!['tue','fri','sat','satf'].includes(e.k)))return String(e.nm).replace(/ · (Echo Bike|Smart Trainer|Rower|VersaClimber|SkiErg|Bike Erg|Curved Treadmill|Indoor Run|Outdoor Run).*$/,'');const HNM={tue:'Long Ride',fri:'Recovery Ride',sat:'Short Bursts',satf:'Long Intervals'};return HNM[e.k]?(e.w?'Week '+e.w+' ':'')+HNM[e.k]:String(e.nm||(()=>{try{const j=String(e.k).match(/^rs_(.+)_([a-z]+)$/);if(j)return swapSession(j[1],j[2]).name}catch(x){}return 'Bout'})()).replace(/ · .*$/,'')}
 function hDu(e){return e.du||'km'}
 function hSpdU(){return units==='mi'?'mph':'km/h'}
 function hSpd(v){return v==null?null:(units==='mi'?Math.round(v/1.609344*10)/10:v)}
@@ -1725,7 +1741,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-25j';
+const APPV='2026-12-25k';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
