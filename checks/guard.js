@@ -8,6 +8,7 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['tv', 'take the reps from the last normal week', 'TV: repeat week MAX base reps from the last normal week'],
   ['tv', 'Beat Last Week</span>', 'TV: repeat weeks (5+) show Beat Last Week on Resistance / Reinforce / skull'],
   ['tv', 'w2 = B > 4 ? B - 1 : 2', 'TV: repeat weeks use last week numbers'],
   ['coach', 'w2i = wk > 4 ? wk - 2 : 1', 'Coach: repeat weeks pre-fill last week weights'],
