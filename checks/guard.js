@@ -8,6 +8,8 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['coach', 'qw.length ? hit(e) :', 'Coach: Modify search ignores the pills'],
+  ['member', 'qw.length ? hit(e) :', 'Member: swap search ignores the pills'],
   ['coach', "['DB', 'SSB', 'Goblet']", 'Coach: Reverse Lunge load has Goblet'],
   ['member', "['DB', 'SSB', 'Goblet']", 'Member: Reverse Lunge load has Goblet'],
   ['coach', "'Front Foot Elevated Split Squat'].map(", 'Coach: Reverse Lunge setting has Front Foot Elevated Split Squat'],
