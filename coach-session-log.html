@@ -675,7 +675,8 @@ async function loadHist(memberIds){ try { await loadReady(memberIds); } catch (e
   const wk = baseWeek || (items[0] && items[0].week) || 1, d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7) - 7 * (wk - 1));
   const d1 = new Date(d0); d1.setDate(d1.getDate() + 14);   // weeks 1 and 2: their top weight from either
   (hist || []).forEach(r => { const t = new Date(r.created_at); if (t >= d0 && t < d1) { const o = (wk1[r.member_id] ||= {}); o[r.exercise_id] = Math.max(o[r.exercise_id] || 0, +r.weight); }
-    const wi = Math.floor((t - d0) / 6048e5); if (wi === 1 || wi === 2) { const o = ((wi === 1 ? wk2 : wk3)[r.member_id] ||= {}); o[r.exercise_id] = Math.max(o[r.exercise_id] || 0, +r.weight); } }); }
+    const wi = Math.floor((t - d0) / 6048e5), w3i = wk - 2, w2i = wk > 4 ? wk - 2 : 1;   // repeat weeks (5+): both = last week, so they beat last week (Rich, Dec 28)
+    [[w2i, wk2], [w3i, wk3]].forEach(([i, M]) => { if (wi === i) { const o = (M[r.member_id] ||= {}); o[r.exercise_id] = Math.max(o[r.exercise_id] || 0, +r.weight); } }); }); }
 // late arrival: search, then add their row under every exercise
 let lt; $('late').oninput = e => { clearTimeout(lt); lt = setTimeout(async () => {
   const q = e.target.value.trim(); if (q.length < 2) { $('lateRes').innerHTML = ''; return; }

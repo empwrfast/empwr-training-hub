@@ -320,7 +320,7 @@ let member=null, readiness=null, rule=null, items=[], last={}, prs={}, lastSets=
 const MAX_BASE = 6;
 const maxRange = (it, base) => { const m = String(it.reps||'').match(/MAX\s*(\d+)\s*-\s*(\d+)/i); if (m) return [+m[1], +m[2]]; const lo = Math.round((base || MAX_BASE) * 1.5); return [lo, lo + 2]; };
 const maxRule = (it, base) => { const r = String(it.reps||''); if (!/MAX/i.test(r) || !/wk\s*[12]/i.test(r)) return '';
-  if (/wk\s*2/i.test(r)) { const rg = maxRange(it, base); return `Use Your Top Weight From Last Week For All ${it.sets || 4} Sets. ${Math.max(1, (it.sets || 2) - 1)} Sets x ${base || MAX_BASE}, Then Set ${it.sets || 4}: Max Reps, Minimum ${rg[0]}, Maximum ${rg[1]}${/MAX\s*\d+\s*-\s*\d+\s*e\b/i.test(r) ? ' Each (L & R)' : ''}.`; }   // (Rich, Dec 21)
+  if (/wk\s*2/i.test(r)) { const rg = maxRange(it, base); return `${(baseWeek||0) > 4 ? 'Beat Last Week! ' : ''}Use Your Top Weight From Last Week For All ${it.sets || 4} Sets. ${Math.max(1, (it.sets || 2) - 1)} Sets x ${base || MAX_BASE}, Then Set ${it.sets || 4}: Max Reps, Minimum ${rg[0]}, Maximum ${rg[1]}${/MAX\s*\d+\s*-\s*\d+\s*e\b/i.test(r) ? ' Each (L & R)' : ''}.`; }   // (Rich, Dec 21)
   if (it.max_30) return `Use Your Week 1 Top Weight. 2 x ${base || MAX_BASE}, Then 1 x Max Reps In 30 Seconds At Week 1 Weight Minus 10 lb. Each Side.`;
   const rg = maxRange(it, base);
   const uni = /LUNGE|SPLIT|STEP\s*UP|1\s*ARM|1\s*LEG|SINGLE|OVR\s*UNDER|MIXED|EACH SIDE/i.test(it.exercise) || /\d+e\b/i.test(r);
@@ -605,7 +605,8 @@ async function loadSession(){
   // heaviest weight logged in Week 1 of this block (for 'MAX @ wk 1 wt' weeks)
   wk1Max = {}; { const d0 = new Date(); d0.setHours(0,0,0,0); d0.setDate(d0.getDate() - ((d0.getDay()+6)%7) - 7*((baseWeek||items[0].week||1)-1)); const d1 = new Date(d0); d1.setDate(d1.getDate()+14);
     wk2Max = {}; wk3Max = {}; (hist||[]).forEach(r => { const t = new Date(r.created_at); if (t >= d0 && t < d1) wk1Max[r.exercise_id] = Math.max(wk1Max[r.exercise_id]||0, +r.weight);
-      const wi = Math.floor((t - d0) / 6048e5); if (wi === 1 || wi === 2) { const o = wi === 1 ? wk2Max : wk3Max; o[r.exercise_id] = Math.max(o[r.exercise_id]||0, +r.weight); } }); }
+      const wi = Math.floor((t - d0) / 6048e5), wk = baseWeek||items[0].week||1, w3i = wk - 2, w2i = wk > 4 ? wk - 2 : 1;   // repeat weeks (5+): last week's numbers (Rich, Dec 28)
+      [[w2i, wk2Max], [w3i, wk3Max]].forEach(([i, o]) => { if (wi === i) o[r.exercise_id] = Math.max(o[r.exercise_id]||0, +r.weight); }); }); }
   const { data: pr } = await sb.from('personal_records').select('*').eq('member_id',member.id).in('exercise_id',ids);
   (pr||[]).forEach(r => { (prs[r.exercise_id] ||= {})[r.pr_type] = r.value; });
 
