@@ -8,6 +8,7 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['tv', 'choose boxes: options side by side, tall', 'TV: Choose boxes lay clips side by side'],
   ['tv', 'clips stay vertical and whole', 'TV: video wall clips vertical, not cropped'],
   ['coach', 'qw.length ? hit(e) :', 'Coach: Modify search ignores the pills'],
   ['member', 'qw.length ? hit(e) :', 'Member: swap search ignores the pills'],
