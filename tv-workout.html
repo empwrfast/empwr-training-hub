@@ -457,6 +457,8 @@ function wallHtml(pg){
 #lifts .wtl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
 #lifts .wtag{position:absolute;left:.6vh;top:.6vh;background:#EB5345;color:#fff;font-family:'Bebas Neue';font-size:5vh;line-height:1;padding:.5vh .8vh .2vh;border-radius:.8vh}
 #lifts .vwall div{max-width:none!important}#lifts .vwall .ws{max-width:50%!important;flex:0 0 auto}#lifts .vwall .wnm,#lifts .vwall .wt{text-align:left!important;color:#12161F!important}#lifts .vwall .wt .lastln,#lifts .vwall .wt .lastln *{white-space:normal!important}
+/* clips stay vertical and whole, never cropped sideways (Rich, Dec 28) */
+#lifts .wrw{justify-content:center}#lifts .wrw .wtl{flex:0 1 auto;height:100%;width:auto;aspect-ratio:9/16;max-width:100%}#lifts .wgrid{justify-items:center}#lifts .wgrid .wtl{height:100%;width:auto;aspect-ratio:9/16;max-width:100%}#lifts .wtl video{object-fit:contain!important;background:#12161F}
 #lifts .wcap{position:absolute;left:0;right:0;bottom:0;padding:1vh .6vw;background:linear-gradient(transparent,rgba(18,22,31,.9));color:#fff;font:800 1.9vh Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase}`;
   document.head.appendChild(st);
   // the list shrinks its words until nothing spills over (no overlap, ever)
