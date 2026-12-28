@@ -923,7 +923,9 @@ function openMod(row){
 
 function drawAlts(row){ const st = row._ms, mp = row.querySelector('.mp'), q = st.q.toLowerCase();
   const fam = FAMS.find(f => f.name === st.fam), arm = ARM_FAM[st.fam];
-  const list = LIB.filter(e => (arm ? armMatch(st.fam, e.name) : (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name))))
+  // typing a search looks through every exercise, whatever pills are on (Rich, Dec 28)
+  const qw = q.split(/\s+/).filter(Boolean), hit = e => qw.every(w => e.name.toLowerCase().includes(w));
+  const list = LIB.filter(e => qw.length ? hit(e) : (arm ? armMatch(st.fam, e.name) : (!fam || e.family_id === fam.id || (fam.name === 'Single Leg' && isUni(e) && famName(e.family_id) === 'Squat') || (fam.name === 'Hamstring' && HAM.test(e.name))))
     && (arm || /^Mobility/i.test(st.fam) || st.side === 'Both' || EITHER.test(e.name) || (st.side === 'Unilateral') === isUni(e)) && (!q || e.name.toLowerCase().includes(q))).slice(0, 60);
   const wsAlt = st.alt && WALLSIT.test((LIB.find(e => e.id === st.alt) || {}).name || '');
   mp.querySelector('.alts').innerHTML = (wsAlt ? `<div class="pills" data-g="ramp" style="margin-bottom:6px"><button data-v="1" class="${st.ramp ? 'on' : ''}">${st.ramp ? '✓ ' : ''}Foot Uphill On Ramp</button></div>` : '') + (list.length ? list.map(e => `<button data-alt="${e.id}" class="${st.alt === e.id ? 'on' : ''}">${esc(e.name)}</button>`).join('')
@@ -934,7 +936,7 @@ $('board').addEventListener('click', async e => {
   const mp = e.target.closest('.mp'); if (!mp) return; const row = mp.closest('.mrow'), st = row._ms;
   const pb = e.target.closest('.pills button');
   if (pb) { const g = pb.parentElement.dataset.g, v = pb.dataset.v;
-    if (g === 'tool' || g === 'why' || g === 'ramp') st[g] = st[g] === v ? '' : v; else st[g] = v;
+    if (g === 'tool' || g === 'why' || g === 'ramp' || g === 'fam') st[g] = st[g] === v ? '' : v; else st[g] = v;   // tap a category again to clear it
     if (g === 'why' && WHY_FAM[v] && st.why === v) { st.fam = WHY_FAM[v]; if (v === 'Low Back') st.side = 'Unilateral'; }
     mp.querySelectorAll('.pills').forEach(P => { const k = P.dataset.g; P.querySelectorAll('button').forEach(b => b.classList.toggle('on', st[k] === b.dataset.v)); });
     if (g !== 'tool') drawAlts(row); return; }
