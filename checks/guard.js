@@ -8,6 +8,10 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['tv', 'Beat Last Week</span>', 'TV: repeat weeks (5+) show Beat Last Week on Resistance / Reinforce / skull'],
+  ['tv', 'w2 = B > 4 ? B - 1 : 2', 'TV: repeat weeks use last week numbers'],
+  ['coach', 'w2i = wk > 4 ? wk - 2 : 1', 'Coach: repeat weeks pre-fill last week weights'],
+  ['member', 'w2i = wk > 4 ? wk - 2 : 1', 'Member: repeat weeks pre-fill last week weights'],
   ['tv', 'what about the other screens', 'TV: video wall on every page with clips except Release, Resiliency, Reactive'],
   ['tv', 'RESISTANCE VIDEO WALL (Rich, Dec 23)', 'TV: Resistance pages show the list + video wall, one column per path'],
   ['tv', 'everyone on one screen (Rich, Dec 23)', 'TV: PR celebrations show everyone on one screen'],
