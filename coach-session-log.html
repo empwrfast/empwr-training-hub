@@ -280,7 +280,9 @@ async function sessionRows(cols){ const res = await baseRows(); let rows = res.d
       if (add.length) { const last = rows.lastIndexOf(inRows[inRows.length - 1]); rows.splice(last + 1, 0, ...add); } }
     // Final week "MAX @ wk 1 wt": programmed sets at last week's reps (e.g. 3 x 6), then 1 extra set for max reps, all at week 1 top weight
     rows.forEach(r => { if (!/MAX/i.test(r.reps || '') || !/wk\s*[12]/i.test(r.reps || '') || r.max_base !== undefined) return;
-      const prev = (allp || []).filter(x => key(x) === key(r) && wkOf[x.session_id] === W - 1);
+      // repeat weeks (5+): if last week was itself the MAX week, take the reps from the last normal week (Rich, Dec 28)
+      let pw = W - 1, prev = (allp || []).filter(x => key(x) === key(r) && wkOf[x.session_id] === pw);
+      while (pw > 1 && prev.some(x => /MAX/i.test(String(x.reps || '').split('|').pop()))) { pw--; prev = (allp || []).filter(x => key(x) === key(r) && wkOf[x.session_id] === pw); }
       const pr = prev.find(x => !x.sets && (x.reps || '').replace(/[|\s]/g, '')) || prev.find(x => (x.reps || '').replace(/[|\s]/g, ''));
       r.max_base = pr ? (parseInt(String(pr.reps).split('|').pop()) || null) : null; if (r.sets && !/wk\s*2/i.test(r.reps || '')) r.sets = +r.sets + 1; });   // wk 2 style: sets stay as written (3 + 1 max set) (Rich, Dec 21)
     // Friday 1 leg squat, final week: 2 x 6, then 1 x max reps in 30s at week 1 weight minus 10 lb
