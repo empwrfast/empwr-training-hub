@@ -1746,7 +1746,7 @@ function pastOpen(){const s=S('pastSheet');const opt=[['tue','🔋 Long Ride'],[
 S('pastAdd').onclick=pastOpen;
 
 /* auto-update: check for a newer version when the app opens or comes back, reload if not mid-bout */
-const APPV='2026-12-29b';
+const APPV='2026-12-29c';
 async function updChk(){try{const t=await (await fetch('./index.html?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!==APPV&&!tick)location.reload()}catch(e){}}
 setTimeout(updChk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updChk()});
 
@@ -2216,7 +2216,7 @@ try{uMigrate()}catch(x){}
 {const lb=document.querySelector('#unitsWrap label');try{const pu=()=>{const m=curMach();if(lb)lb.textContent='Your '+((MACH[m]||{}).n||m)+' shows';S('units').value=units;unitLbl()};const r0=renderPicker;renderPicker=function(){r0.apply(this,arguments);try{pu()}catch(x){}};pu()}catch(x){}}
 
 /* Real photos of EMPWR's own machines on the share card (Rich's photos, background removed). Falls back to the drawing. */
-const MPH={run:'mach/run.webp'},MIM={};Object.entries(MPH).forEach(([k,u])=>{const im=new Image();im.src=u+'?v=1';MIM[k]=im});
+const MPH={run:'mach/run.webp',bike:'mach/bike.webp',berg:'mach/berg.webp',row:'mach/row.webp',ski:'mach/ski.webp',curve:'mach/curve.webp',versa:'mach/versa.webp',trainer:'mach/trainer.webp'},MIM={};Object.entries(MPH).forEach(([k,u])=>{const im=new Image();im.src=u+'?v=1';MIM[k]=im});
 {const sI0=shIcon;shIcon=function(g,m,x,y,s){const im=MIM[m];if(im&&im.complete&&im.naturalWidth){const r=Math.min(s/im.naturalWidth,s/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=18;g.shadowOffsetY=8;g.drawImage(im,x+(s-w)/2,y+(s-h),w,h);g.restore();return}return sI0.apply(this,arguments)}}
 
 }
