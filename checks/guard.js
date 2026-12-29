@@ -8,6 +8,7 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['member', "insertAdjacentHTML('afterbegin', '<button id=\"mqgT\"", 'Member: Quick Grid toggle sits in the sticky tab bar'],
   ['tv', 'choose boxes: options side by side, tall', 'TV: Choose boxes lay clips side by side'],
   ['tv', 'clips stay vertical and whole', 'TV: video wall clips vertical, not cropped'],
   ['coach', 'qw.length ? hit(e) :', 'Coach: Modify search ignores the pills'],
