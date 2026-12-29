@@ -1096,7 +1096,7 @@ function mqgWrite(c, txt){ const toks = String(txt || '').trim().toLowerCase().s
     [w, r, r2].forEach(el => el && el.dispatchEvent(new Event('input', { bubbles: true }))); });
   try { updVol(); } catch (e) {} }
 function mqgDraw(){ const L = $('exList'); if (!L || !$('tabs')) return;
-  if (!$('mqgT')) { $('tabs').insertAdjacentHTML('beforebegin', '<div class="mqgbar"><button id="mqgT" type="button"></button></div>');
+  if (!$('mqgT')) { $('tabs').insertAdjacentHTML('afterbegin', '<button id="mqgT" type="button"></button>'); /* grid toggle rides in the sticky tab bar (Rich, Dec 29) */
     $('mqgT').onclick = () => { MQG = !MQG; try { localStorage.setItem('empwrMQG', MQG ? '1' : '0'); } catch (e) {} mqgDraw(); scrollTo(0, 0); }; }
   $('mqgT').textContent = MQG ? '☰ Full View' : '▦ Quick Grid';
   L.querySelectorAll('.mqgw').forEach(x => x.remove()); L.querySelectorAll('.mqgin').forEach(x => x.classList.remove('mqgin'));
@@ -1116,6 +1116,7 @@ function mqgDraw(){ const L = $('exList'); if (!L || !$('tabs')) return;
 document.addEventListener('click', e => { if (e.target.closest('#tabs button, .blknav button')) setTimeout(() => { try { mqgDraw(); } catch (x) {} }, 0); });
 (() => { const st = document.createElement('style'); st.textContent = `
 .mqgbar{display:flex;justify-content:flex-end;margin:6px 0 -2px}
+#tabs #mqgT{flex:0 0 auto;background:var(--fg);border-color:var(--fg);color:var(--bg)}
 #mqgT{font-family:'Bebas Neue';font-size:18px;letter-spacing:.05em;padding:6px 12px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--fg);cursor:pointer;width:auto}
 #exList.mqg .card.ex.mqgin{display:none}
 .mqgw{margin:6px 0 14px}.mqgw .qgh{font-size:13px;opacity:.7;margin:2px 0 8px}
