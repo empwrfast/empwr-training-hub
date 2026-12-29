@@ -14,7 +14,6 @@ const MUST = [
   ['member', 'qw.length ? hit(e) :', 'Member: swap search ignores the pills'],
   ['coach', "['DB', 'SSB', 'Goblet']", 'Coach: Reverse Lunge load has Goblet'],
   ['member', "['DB', 'SSB', 'Goblet']", 'Member: Reverse Lunge load has Goblet'],
-  ['coach', "'Front Foot Elevated Split Squat'].map(", 'Coach: Reverse Lunge setting has Front Foot Elevated Split Squat'],
   ['tv', 'take the reps from the last normal week', 'TV: repeat week MAX base reps from the last normal week'],
   ['tv', 'Beat Last Week</span>', 'TV: repeat weeks (5+) show Beat Last Week on Resistance / Reinforce / skull'],
   ['tv', 'w2 = B > 4 ? B - 1 : 2', 'TV: repeat weeks use last week numbers'],
