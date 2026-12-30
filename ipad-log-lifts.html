@@ -692,7 +692,7 @@ async function loadSession(){
     if (ms && lift) { const Lm = lastSets[it.exercise_id], nS = Math.max(1, it.sets || 3);
       return `<div class="card ex${gapSet.has(idx)?' gap':''}" data-idx="${idx}" data-o="0" data-mult="1" data-prev="0" data-ms="1">${head}
       <div class="sugg"><span class="lastln">${Lm ? `Last time: ${Lm.sets.map(x => measTxt(ms, x.weight)).join(' · ')}${toolSfx(Lm.wl, Lm.sets[0] && Lm.sets[0].exercise_id)}` : 'First time logging this one. Go all out.'}</span></div>
-      <div class="sethdr ms"><span></span><span>${ms.k === 'time' && !/50m/.test(ms.lbl) ? 'Time (seconds)' : ms.lbl}${Lm ? ' <button class="fill" data-c="last">Same As Last</button>' : ''}</span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${Lm ? +(Lm.sets[s] || Lm.sets[Lm.sets.length-1]).weight || ms.ph : ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
+      <div class="sethdr ms"><span></span><span>${ms.k === 'time' && !/50m/.test(ms.lbl) ? 'Time (seconds)' : ms.lbl}${Lm ? ' <button class="fill" data-c="last">Same As Last</button>' : ''}<button class="fill" data-c="w">Apply To All ↓</button></span></div>${Array.from({length:nS},(_,s)=>`<div class="set ms"><span>${s+1}${s ? '<button class="xs" aria-label="Remove this set">✕</button>' : ''}</span><input type="number" inputmode="decimal" step="any" placeholder="${Lm ? +(Lm.sets[s] || Lm.sets[Lm.sets.length-1]).weight || ms.ph : ms.ph}" data-w><input type="hidden" data-r value="1"></div>`).join('')}
       <div class="vol" data-vol></div><button class="addset">+ Add A Set</button>
       <input type="text" class="exnote" placeholder="Setup Note (optional)" maxlength="140" value="${(lastNote[it.exercise_id]||'').replace(/"/g,'&quot;')}" data-note></div>`; }
     const opts = optsOf(it), md = modeOf(it, 0);
@@ -999,6 +999,7 @@ document.addEventListener('input', () => setTimeout(pickSyncL, 0));
       bb.innerHTML = `<div class="sh"><div class="hd"><b>Band Size</b><span><button data-clr="1">Clear</button><button data-x="1">Close</button></span></div><div class="g" style="grid-template-columns:repeat(4,1fr)">${B.map(([v, t]) => `<button data-v="${v}" class="${String(+cur) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
       bb.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === bb || (b && b.dataset.x)) return bb.remove(); if (!b) return;
         if (b.dataset.clr) { set(el, ''); return bb.remove(); } if (b.dataset.v != null) { set(el, b.dataset.v); bb.remove(); } });
+      const bsh = bb.querySelector('.sh'); bsh.style.marginBottom = '24vh'; bsh.style.borderRadius = '16px';   /* band picker sits higher (Rich, Dec 30) */
       document.getElementById('wchips')?.remove(); document.body.appendChild(bb); return;
     }
     // number pad like a calculator (Rich, Dec 7): no chips, no full keyboard

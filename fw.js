@@ -264,3 +264,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-g="p
   setInterval(() => document.querySelectorAll('.kgu:not([data-ini])').forEach(k => { k.dataset.ini = '1'; const host = k.closest('.mrow') || k.closest('.ex'); if (!host || host.dataset.kg === '1') return;
     host.querySelectorAll('[data-w]').forEach(i => { if (/^\d+(\.\d+)?$/.test(i.value || '')) { i.value = kgOf(i.value); i.dispatchEvent(new Event('input', { bubbles: true })); } if (/^\d+(\.\d+)?$/.test(i.placeholder || '')) i.placeholder = kgOf(i.placeholder); });
     const b = k.querySelector('[data-u="kg"]'); if (b) b.click(); }), 400); })();
+
+/* TV reps: onyx and bigger so they read from across the gym (Rich, Dec 30) */
+(function(){ if (!/tv-workout/.test(location.pathname)) return;
+  const st = document.createElement('style'); st.id = 'tvRepsOnyx';
+  st.textContent = "#lifts .wsc{color:var(--fg)!important;font-size:calc(4.6vh*var(--k,1))!important}.lift .scheme .sx{color:var(--fg)!important;font-size:1.4em!important}";
+  (document.head || document.documentElement).appendChild(st); })();
