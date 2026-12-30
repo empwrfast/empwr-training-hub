@@ -8,6 +8,10 @@ const F = {
 };
 // [file, text that must be in it, what it is]
 const MUST = [
+  ['member', '<button class="fill" data-c="w">Apply To All ↓</button></span></div>${Array.from({length:nS}', 'Member: sled / measure rows have Apply To All'],
+  ['member', "bsh.style.marginBottom = '24vh'", 'Member: band picker sits higher'],
+  ['coach', "bsh.style.marginBottom = '24vh'", 'Coach: band picker sits higher'],
+  ['fw', 'tvRepsOnyx', 'TV: reps onyx and bigger (style lives in fw.js)'],
   ['member', "insertAdjacentHTML('afterbegin', '<button id=\"mqgT\"", 'Member: Quick Grid toggle sits in the sticky tab bar'],
   ['tv', 'choose boxes: options side by side, tall', 'TV: Choose boxes lay clips side by side'],
   ['tv', 'clips stay vertical and whole', 'TV: video wall clips vertical, not cropped'],
